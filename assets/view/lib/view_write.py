@@ -13,6 +13,13 @@ garden's pages (a worker that imports this file from the release the garden runs
                                                            that knew only what the write takes out, with it
     {op: change, header: title | summary, value}           a header fact, rewritten (an empty summary is taken out)
     {op: change, header: tags, value: [words]}             the bean's tags, as a set (none: the key taken out)
+    {op: change, details: <a.b…>, value}                   one entry of the bean's `details` by its path (one to four
+                                                           keys, each one word), rewritten where it is, else made under
+                                                           the nearest entry that holds it: a value one line of text, a
+                                                           number, or a flat mapping of those (written on one line);
+                                                           `null` takes the entry out. Its part, for a grant's cover, is
+                                                           `details`; what it holds is no statement, so no `say` knows
+                                                           it, and the journal entry names it
     {op: held, key, entry}                                 a RECORD held off git the bean points to, on this host's store
                                                            (bin/held.py `records`): its fields by name, each one line,
                                                            a field given empty taken out; made where the bean has none
@@ -124,6 +131,109 @@ def _named(x, bean):
 def _when(r):
     at = r.get('at')
     return ', '.join(str(x) for x in at) if isinstance(at, list) else str(at)
+
+
+_DKEY = re.compile(r'^[A-Za-z0-9][A-Za-z0-9_-]*$')
+
+
+def _details_path(x):
+    """The keys of a details path, `a.b…` (one to four, each one word), or None."""
+    segs = x.split('.') if isinstance(x, str) else []
+    return segs if 0 < len(segs) <= 4 and all(_DKEY.match(g) for g in segs) else None
+
+
+def _details_value(v, where):
+    """Why `v` is not a details value this write makes — one line of text, a finite number, or a flat mapping of those,
+    or None to take the entry out — or ''."""
+    if v is None:
+        return ''
+    if isinstance(v, bool):
+        return f"`{where}` is text or a number, not a yes or no"
+    if isinstance(v, (int, float)):
+        return '' if v == v and v not in (float('inf'), float('-inf')) else f"`{where}` is a finite number"
+    if isinstance(v, str):
+        return _text_only(v, where)
+    if isinstance(v, dict) and v:
+        for k_, y in v.items():
+            if not (isinstance(k_, str) and _DKEY.match(k_)):
+                return f"`{where}` has a key {k_!r}: each key one word"
+            if isinstance(y, (dict, list)) or y is None:
+                return f"`{where}.{k_}` is text or a number: a mapping written here is flat"
+            why = _details_value(y, f"{where}.{k_}")
+            if why:
+                return why
+        return ''
+    return f"`{where}` is one line of text, a number, or a flat mapping of those"
+
+
+def _num(v):
+    """A number as YAML writes it, and so as the core reads it back: every scalar of a bean is read as its text."""
+    import yaml
+    return yaml.safe_dump(v).splitlines()[0]
+
+
+def _as_read(v):
+    """A details value as the core's reader gives it back: each number its text."""
+    if isinstance(v, dict):
+        return {k_: _as_read(y) for k_, y in v.items()}
+    return _num(v) if isinstance(v, (int, float)) and not isinstance(v, bool) else v
+
+
+def _details_at(fm, segs):
+    """(the entry's value or None, whether it is there, the first key that is not a mapping or '') in a front matter."""
+    node = fm.get('details')
+    for i, g in enumerate(segs):
+        if node is None:
+            return None, False, ''
+        if not isinstance(node, dict):
+            return None, False, '.'.join(['details'] + segs[:i])
+        if g not in node:
+            return None, False, ''
+        node = node[g]
+    return node, True, ''
+
+
+def _details_edit(text, segs, value):
+    """The bean's text with `details.<segs>` set to `value` (None: taken out): the entry's own lines replaced where it
+    is, else its keys made under the nearest entry that holds it, two spaces a level, as bin/safe.py reads a nested key."""
+    import safe
+    flow = (lambda v: _flow(v) if isinstance(v, dict) else json.dumps(v, ensure_ascii=False) if isinstance(v, str)
+            else _num(v))
+    dotted = 'details.' + '.'.join(segs)
+    hit = safe.nested_spans(text, dotted) if 'details' in safe.parse(text)[0] else []
+    if len(hit) > 1:
+        raise safe.UnsafeEdit(f"{dotted} is found {len(hit)} times: a details entry is written where it is once")
+    if hit:
+        a, e = hit[0]
+        if value is None:
+            return text[:a] + text[e:]
+        ind = len(text[a:e]) - len(text[a:e].lstrip(' '))
+        return text[:a] + f"{' ' * ind}{segs[-1]}: {flow(value)}\n" + text[e:]
+    if value is None:
+        raise safe.UnsafeEdit(f"{dotted} is not there to take out")
+    have = 0                                     # how many of the path's keys the bean holds already
+    for i in range(len(segs), 0, -1):
+        if safe.nested_spans(text, 'details.' + '.'.join(segs[:i])) if 'details' in safe.parse(text)[0] else []:
+            have = i
+            break
+    rest = segs[have:]
+    block = ''.join(f"{' ' * (2 * (have + 1 + j))}{g}:\n" for j, g in enumerate(rest[:-1])) + \
+        f"{' ' * (2 * (have + len(rest)))}{rest[-1]}: {flow(value)}\n"
+    if have:
+        a, e = safe.nested_spans(text, 'details.' + '.'.join(segs[:have]))[0]
+        head = text[a:text.index('\n', a) + 1]
+        if head.split(':', 1)[1].strip():
+            raise safe.UnsafeEdit(f"details.{'.'.join(segs[:have])} is written on its one line: it holds no entry")
+        return text[:e] + block + text[e:]
+    if 'details' in safe.parse(text)[0]:
+        a, e = safe.top_level_span(text, 'details')
+        head = text[a:text.index('\n', a) + 1]
+        if head.split(':', 1)[1].strip():
+            raise safe.UnsafeEdit("details is written on its one line: it holds no entry")
+        return text[:e] + block + text[e:]
+    lines = text.splitlines(keepends=True)
+    fence = [i for i, l in enumerate(lines) if l.rstrip('\r\n') == '---'][1]
+    return ''.join(lines[:fence]) + 'details:\n' + block + ''.join(lines[fence:])
 
 
 def _unsaid(L, b, bean, keys, plan, refuse):
@@ -335,6 +445,31 @@ def write_many(root, who, writes, may=None, what=None):
             if not isinstance(op, dict) or op.get('op') not in OPS:
                 refuse(k, n, None, "an op is one of add, change, remove")
                 continue
+            if 'details' in op:              # ONE ENTRY OF THE BEAN'S DETAILS, by its path
+                segs, v = _details_path(op.get('details')), op.get('value')
+                fact = f"details:{op.get('details')}"
+                cur, there, flat = _details_at(b.header if b is not None else {}, segs or [])
+                why = '' if segs else "`details` names an entry by its path: one to four keys, each one word, by dots"
+                why = why or (_details_value(v, 'details.' + '.'.join(segs)) if 'value' in op
+                              else "a details entry is written with its value (`null` takes it out)")
+                if why or op['op'] != 'change':
+                    refuse(k, n, fact, why or "a details entry is changed: its value given, or `null`")
+                elif fact in touched:
+                    refuse(k, n, fact, f"details.{'.'.join(segs)} is changed once in a write")
+                elif flat:
+                    refuse(k, n, fact, f"{flat} is a value, not a mapping: it holds no entry")
+                elif there and isinstance(cur, (dict, list)) and (isinstance(cur, list) or any(
+                        isinstance(y, (dict, list)) for y in cur.values())):
+                    refuse(k, n, fact, f"details.{'.'.join(segs)} holds entries of its own: each is written by its path")
+                elif there and isinstance(cur, dict) and 'held' in cur or 'held' in segs:
+                    refuse(k, n, fact, f"details.{'.'.join(segs)} points to what is held off git: written by its record")
+                elif v is None and not there:
+                    refuse(k, n, fact, f"{bean} holds no details.{'.'.join(segs)} to take out")
+                else:
+                    touched.add(fact)
+                    if not (there and cur == _as_read(v)):
+                        plan.append((n, 'details', '.'.join(segs), v, cur if there else None))
+                continue
             if 'header' in op:
                 h, v = op.get('header'), op.get('value')
                 if op['op'] != 'change' or h not in HEADERS:
@@ -460,7 +595,7 @@ def write_many(root, who, writes, may=None, what=None):
         # grant NAMES it (bin/pass.py `may_core`, `held`): its statement's id, else its verb; never by a grant of the whole
         whole = may('write', bean)
         for n, act, key, verb, x in plan:
-            if act == 'header':
+            if act in ('header', 'details'):
                 continue
             o = x if act == 'remove' else x['old']
             if not (act != 'remove' and x['held'] or o is not None and 'held' in o):
@@ -485,6 +620,8 @@ def write_many(root, who, writes, may=None, what=None):
             for n, act, key, verb, x in plan:
                 if act == 'header':              # the part a grant's `cover` names: a header key,
                     part, fact, said_as = key, f"header:{key}", f"the {key}"
+                elif act == 'details':           # the details, by that one name,
+                    part, fact, said_as = 'details', f"details:{key}", f"details.{key}"
                 elif act == 'add':               # the verb of a statement added,
                     part, fact, said_as = verb, f"{verb}#{x['id']}", f"a `{verb}`"
                 else:                            # or the statement changed or taken out, by its id (else its verb)
@@ -541,8 +678,16 @@ def write_many(root, who, writes, may=None, what=None):
                    (f"summary: {json.dumps(summary, ensure_ascii=False)}\n" if summary else '') + \
                    (f"tags: {json.dumps(tags, ensure_ascii=False)}\n" if tags else '')
             safe.write_atomic(path, head + "statements:\n" + ''.join('  ' + s for s in body) + f"---\n{title}\n")
+            for n, act, key, v, _old in plan:
+                if act == 'details':
+                    try:
+                        safe.edit(path, lambda t, key=key, v=v: _details_edit(t, key.split('.'), v))
+                    except safe.UnsafeEdit as e:
+                        refuse(k, n, f"details:{key}", f"the edit is refused, nothing written: {e}")
+                        raise
             entry.insert(0, f"- action: made [[{bean}]], a {kind}, from an empty sheet, by [[{who}]]" +
-                         ''.join(f"; added `{verb}#{x['id']}`" for _n, act, _k, verb, x in plan if act == 'add') + '.')
+                         ''.join(f"; added `{verb}#{x['id']}`" for _n, act, _k, verb, x in plan if act == 'add') +
+                         ''.join(f"; wrote `details.{key}`" for _n, act, key, _v, _x in plan if act == 'details') + '.')
             return entry
         done = []
         if unsaid:                               # by their places, as the bean was read: before any other edit moves them
@@ -575,6 +720,11 @@ def write_many(root, who, writes, may=None, what=None):
                     else:
                         safe.insert_after(path, 'title', f"{h}: {json.dumps(v, ensure_ascii=False)}\n")
                         done.append(f"wrote a {h}")
+                elif act == 'details':
+                    safe.edit(path, lambda t, key=key, v=verb: _details_edit(t, key.split('.'), v),
+                              allow_remove=(f"details.{key}",))
+                    done.append(f"took out `details.{key}`" if verb is None else
+                                f"changed `details.{key}`" if x is not None else f"wrote `details.{key}`")
                 elif act == 'remove':
                     sel = key if '#' in key else verb
                     safe.remove_statements(path, sel, expect=1)
@@ -593,7 +743,8 @@ def write_many(root, who, writes, may=None, what=None):
                     said.append(x['id'])
                     done.append(f"added `{verb}#{x['id']}`")
             except safe.UnsafeEdit as e:
-                refuse(k, n, key if act != 'header' else f"header:{key}", f"the edit is refused, nothing written: {e}")
+                refuse(k, n, key if act not in ('header', 'details') else f"{act}:{key}",
+                       f"the edit is refused, nothing written: {e}")
                 raise
             except (ValueError, KeyError, dmheld.NotHere) as e:
                 refuse(k, n, key, f"it cannot be held here, nothing written: {e}")
@@ -643,6 +794,11 @@ def write_many(root, who, writes, may=None, what=None):
                 refuse(k, r_['n'], f"held:{r_['key']}", f"what {bean} holds off git ({r_['key']}) does not read back as written")
         at = st['at'] = {r.get('id'): (i, v, r) for i, v, r in b2.items if isinstance(r, dict) and isinstance(r.get('id'), str)}
         for n, act, key, verb, x in plan:
+            if act == 'details':
+                cur, there, _flat = _details_at(b2.header, key.split('.'))
+                if (verb is None and there) or (verb is not None and (not there or cur != _as_read(verb))):
+                    refuse(k, n, f"details:{key}", f"details.{key} does not read back from {bean} as it was written")
+                continue
             if act not in ('add', 'change'):
                 continue
             hit = at.get(x['id'])
