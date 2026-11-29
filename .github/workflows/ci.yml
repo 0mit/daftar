@@ -262,6 +262,9 @@ jobs:
       - name: "view_unsay: a statement taken out through the one write path takes each knowing act that knew only it, and what still names it refuses the write before anything is written"
         if: github.event_name == 'workflow_dispatch'   # the whole list: run the workflow by hand
         run: python3 test/view_unsay.py
+      - name: "view_write_many: several beans written as one write through the one write path — one commit, one journal entry naming each bean, a new being named by its ref — and a refusal of any bean taking every bean back"
+        if: github.event_name == 'workflow_dispatch'   # the whole list: run the workflow by hand
+        run: python3 test/view_write_many.py
       - name: "view_said: the queue's leads and the timeline's sessions said in the reader's language and calendar — a step by its walk's words, a clause's day in the reader's calendar, an attendance at its own hour"
         if: github.event_name == 'workflow_dispatch'   # the whole list: run the workflow by hand
         run: python3 test/view_said.py

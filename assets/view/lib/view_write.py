@@ -4,6 +4,7 @@
 garden's pages (a worker that imports this file from the release the garden runs): one implementation.
 
     write(root, who, bean, ops, kind=None, may=None, what=None) -> {ok, bean, commit, refusals, output}
+    write_many(root, who, writes, may=None, what=None)         -> {ok, beans, commit, refusals, output}
 
 `ops` is a list for one bean, each one of:
     {op: add,    verb, roles, id?, held?, while?, read?}  a statement appended; its id minted where it gives none
@@ -21,6 +22,13 @@ garden's pages (a worker that imports this file from the release the garden runs
 only where it is the one statement of its verb. With `bean` None and `kind`, the ops make a NEW being of that kind:
 its id minted opaque (`p-<8 hex>` for a person, its title the id; `<kind>-<8 hex>` for any other), its file written
 whole.
+
+SEVERAL BEANS IN ONE WRITE (`write_many`): `writes` is a list of {bean, ops} — or {bean: None, kind, ops, ref?} for a new
+being — each bean once, and the whole is ONE write: every bean's ops read and opened as one bean's are, every edit
+made, every bean read back and judged, then ONE save, its one journal entry naming each statement of each bean; a
+refusal of any op of any bean undoes them all, nothing kept. A new being's id is minted before any op is read, so
+another bean's ops name it by its `ref`: a role's value `new:<ref>` (or `new:<ref>#<id>`, `new:<ref>/<rest>`) is that id.
+Each refusal names its write (`write`: its index; `bean`), beside its op and fact. `write` is `write_many` of one bean.
 
 WHAT HAPPENS, IN ORDER. The clone holds nothing uncommitted (its undo is git's). Each op is read against its verb's row:
 the roles and qualifiers it takes, and text that is one line. `may(act, bean, positions)` is asked for the bean — and
@@ -218,6 +226,27 @@ def default_may(root, who):
 
 
 def write(root, who, bean, ops, kind=None, may=None, what=None):
+    """One bean's write: `write_many` of that one bean, its answer as it has always been."""
+    r = write_many(root, who, [{'bean': bean, 'ops': ops, 'kind': kind}], may=may, what=what)
+    return {'ok': r['ok'], 'bean': r['beans'][0] if r['beans'] else bean, 'commit': r['commit'],
+            'refusals': [{'op': x['op'], 'fact': x['fact'], 'message': x['message']} for x in r['refusals']],
+            'output': r['output']}
+
+
+def _resolved(x, named):
+    """A role's value with each `new:<ref>` — whole, or before its `#` or `/` — the id minted for that new being."""
+    if isinstance(x, dict):
+        return {k: (v if k in BESIDE else _resolved(v, named)) for k, v in x.items()}
+    if isinstance(x, list):
+        return [_resolved(v, named) for v in x]
+    if isinstance(x, str) and x.startswith('new:'):
+        for ref, bean in named.items():
+            if x == ref or x.startswith(ref + '#') or x.startswith(ref + '/'):
+                return bean + x[len(ref):]
+    return x
+
+
+def write_many(root, who, writes, may=None, what=None):
     root = os.path.abspath(root)
     for p in (root, os.path.join(root, 'bin')):
         if p not in sys.path:
@@ -227,226 +256,278 @@ def write(root, who, bean, ops, kind=None, may=None, what=None):
     from core import engine, judge as dmjudge
     from core.check import garden_law
     refusals, made, unseal_after = [], [], []
+    writes = writes if isinstance(writes, list) else []
+    beans = [w.get('bean') if isinstance(w, dict) else None for w in writes]
 
-    def refuse(n, fact, msg):
-        refusals.append({'op': n, 'fact': fact, 'message': msg})
+    def refuse(k, n, fact, msg):
+        refusals.append({'write': k, 'bean': beans[k] if k is not None else None, 'op': n, 'fact': fact,
+                         'message': msg})
 
     def result(ok, out='', commit=None):
-        return {'ok': ok, 'bean': bean, 'commit': commit, 'refusals': refusals, 'output': out}
+        return {'ok': ok, 'beans': beans, 'commit': commit, 'refusals': refusals, 'output': out}
 
-    if not isinstance(ops, list) or not ops:
-        refuse(None, None, "nothing to write: the ops are a list of what to add, change or remove")
+    if not writes:
+        refuse(None, None, None, "nothing to write: a write is a list of beans, each with its ops")
+        return result(False)
+    refs, seen = {}, set()
+    for k, w in enumerate(writes):
+        if not isinstance(w, dict) or not isinstance(w.get('ops'), list) or not w['ops']:
+            refuse(k, None, None, "nothing to write: the ops are a list of what to add, change or remove")
+            continue
+        if isinstance(w.get('bean'), str):
+            if w['bean'] in seen:
+                refuse(k, None, None, f"{w['bean']} is written once in a write: its ops are one list")
+            seen.add(w['bean'])
+        ref = w.get('ref')
+        if ref is not None:
+            if w.get('bean') is not None or not (isinstance(ref, str) and _ID.match(ref)) or ref in refs:
+                refuse(k, None, None, "`ref` names a new being of this write, once: one kebab word")
+            else:
+                refs[ref] = k
+    if refusals:
         return result(False)
     if _git(root, 'status', '--porcelain').stdout.strip():
-        refuse(None, None, "the garden holds changes not yet committed — nothing written")
+        refuse(None, None, None, "the garden holds changes not yet committed — nothing written")
         return result(False)
     G = engine.Garden.read(root)
     L = garden_law(root)
     may = may or default_may(root, who)
-    new = bean is None
-    if new:
+    for k, w in enumerate(writes):               # each new being's id minted first, so that another bean's ops name it
+        if w.get('bean') is not None:
+            continue
+        kind = w.get('kind')
         if kind not in L.kinds:
-            refuse(None, None, f"{kind!r} is no kind of the law: a new being is a being of a kind")
-            return result(False)
+            refuse(k, None, None, f"{kind!r} is no kind of the law: a new being is a being of a kind")
+            continue
         while True:
             bean = ('p-' if kind == 'person' else f"{kind}-") + secrets.token_hex(4)
-            if bean not in G.beans and not os.path.exists(os.path.join(root, 'beans', bean + '.md')):
+            if bean not in G.beans and bean not in beans and \
+                    not os.path.exists(os.path.join(root, 'beans', bean + '.md')):
                 break
-        b, keys = None, {}
-    else:
-        b = G.beans.get(bean) if isinstance(bean, str) else None
-        if b is None or b.unread or os.path.basename(os.path.dirname(b.path or '')) != 'beans':
-            refuse(None, None, f"the garden holds no bean {bean!r} that can be read")
-            return result(False)
-        keys = _keys(b)
-    ids = {r['id'] for _i, _v, r in keys.values() if isinstance(r.get('id'), str)}
-    counts = {}                                  # how many statements of each verb the bean holds
-    for _i, v, _r in keys.values():
-        counts[v] = counts.get(v, 0) + 1
-
-    # ---- 1. EACH OP AGAINST ITS VERB'S ROW, AND THE BEAN
-    plan, touched, asked = [], set(), []
-    for n, op in enumerate(ops):
-        if isinstance(op, dict) and op.get('op') == 'held':        # a record held off git: read below, by `_records`
-            asked.append((n, op))
-            continue
-        if not isinstance(op, dict) or op.get('op') not in OPS:
-            refuse(n, None, "an op is one of add, change, remove")
-            continue
-        if 'header' in op:
-            h, v = op.get('header'), op.get('value')
-            if op['op'] != 'change' or h not in HEADERS:
-                refuse(n, f"header:{h}", "a header fact is changed: the title, the summary, or the tags")
-            elif h == 'tags':                    # A SET OF WORDS: each one line, none twice; the order as given
-                words = [x.strip() for x in v] if isinstance(v, list) and all(isinstance(x, str) for x in v) else None
-                if words is None or any(not x or _CTRL.search(x) for x in words) or len(set(words)) != len(words):
-                    refuse(n, 'header:tags', "the tags are a list of words, each one line, none empty and none twice")
-                elif 'header:tags' in touched:
-                    refuse(n, 'header:tags', "the tags are changed once in a write")
-                else:
-                    touched.add('header:tags')
-                    if b is None or sorted(b.header.get('tags') or []) != sorted(words):
-                        plan.append((n, 'header', 'tags', words, None))
-            elif not isinstance(v, str) or (h == 'title' and not v.strip()) or _CTRL.search(v):
-                refuse(n, f"header:{h}", f"the {h} is one line of text" + (", and a title is never empty" if h == 'title' else ''))
-            elif new and h == 'title' and kind == 'person':
-                refuse(n, 'header:title', "a person kept without their word is titled by their id (rule `consent`)")
-            elif f"header:{h}" in touched:
-                refuse(n, f"header:{h}", f"the {h} is changed once in a write")
-            elif b is not None and (b.header.get(h) or '') == v.strip():
-                touched.add(f"header:{h}")           # it says what the bean says already: nothing to write for it
-            else:
-                touched.add(f"header:{h}")
-                plan.append((n, 'header', h, v.strip(), None))
-            continue
-        if op['op'] in ('change', 'remove'):
-            key = op.get('key')
-            m = _KEY.match(key) if isinstance(key, str) else None
-            if not m or key not in keys:
-                refuse(n, key, f"{bean} holds no statement {key!r}")
-                continue
-            if key in touched:
-                refuse(n, key, f"{key} is changed or taken out once in a write")
-                continue
-            touched.add(key)
-            i, verb, old = keys[key]
-            if m.group(3) is not None and counts.get(verb, 0) != 1:
-                refuse(n, key, f"this `{verb}` has no id, and {bean} holds {counts.get(verb)} of its verb: a statement is "
-                               f"changed or removed by its id (bin/safe.py, one line, an expected count of 1)")
-                continue
-            if op['op'] == 'remove':
-                if 'held' in old:                # a held value is taken out where its store is: its record goes with it
-                    try:
-                        dmheld.resolve(old['held'], root=root)
-                    except (dmheld.NotHere, dmheld.Erased, ValueError, OSError) as e:
-                        refuse(n, key, f"{key} is held off git and kept elsewhere: it is taken out where it is kept ({e})")
-                        continue
-                plan.append((n, 'remove', key, verb, old))
-                continue
-            if op.get('verb') not in (None, verb):
-                refuse(n, key, f"{key} is a `{verb}`: a change keeps its verb (a new verb is a statement added)")
-                continue
-        else:
-            verb, old, key = op.get('verb'), None, None
-        row = L.verbs.get(verb) if isinstance(verb, str) else None
-        if row is None:
-            refuse(n, key, f"{verb!r} is no verb of the law")
-            continue
-        roles = op.get('roles')
-        if not isinstance(roles, dict) or not roles:
-            refuse(n, key, f"a `{verb}` is written with its roles")
-            continue
-        takes = set(row.get('roles') or {}) | set(row.get('qualifiers') or {}) | set(BESIDE)
-        stray = sorted(set(roles) - takes)
-        if stray:
-            refuse(n, key, f"`{verb}` takes no {', '.join(stray)}: it takes {', '.join(sorted(takes - set(BESIDE)))}")
-            continue
-        why = _text_only(roles, verb)
-        if why:
-            refuse(n, key, why)
-            continue
-        missing = [r_ for r_ in _listed(row.get('required')) if r_ not in roles]
-        if missing:
-            refuse(n, key, f"`{verb}` requires {', '.join(missing)} — `unknown` where nobody said")
-            continue
-        if old is not None and isinstance(old.get('id'), str):
-            sid = old['id']                      # a change keeps the statement's id
-        else:                                    # one added, or one with no id changed: the id given, or one minted
-            sid = op.get('id')
-            if sid is not None and not (isinstance(sid, str) and _ID.match(sid) and sid not in ids):
-                refuse(n, key, f"{sid!r} is no id this bean can give a statement: one kebab word, not yet used")
-                continue
-            sid = sid or _mint(ids, verb)
-            ids.add(sid)
-        sealed = old is not None and 'held' in old
-        if sealed and not op.get('held', True):
-            refuse(n, key, f"{key} is held off git: it is changed as held, or taken out — never written into the bean")
-            continue
-        wh = op.get('while', old.get('while') if old else None)
-        if wh is not None and not isinstance(wh, str):
-            refuse(n, key, "`while` names the statement it is held while: `<bean>#<id>`")
-            continue
-        if old is not None and not sealed and not op.get('held') and wh == old.get('while') and \
-                {k: y for k, y in old.items() if k not in ('id', 'while')} == roles:
-            continue                             # it says what the statement says already: nothing to write for it
-        rd = op.get('read')
-        if rd is not None:                       # read from a source: `from` a being or someone, `through` one line
-            frm = rd.get('from') if isinstance(rd, dict) else None
-            source = isinstance(frm, str) or (isinstance(frm, dict) and isinstance(frm.get('someone'), str)
-                                              and not _text_only(frm, 'read.from'))
-            why = ("`read` says where the value was read: {from, through}" if not isinstance(rd, dict)
-                   else _text_only(rd.get('through'), 'read.through')
-                   or ('' if source else "`read.from` is the being the value was read from, or `{someone: <kind>}`"))
-            if why:
-                refuse(n, key, why)
-                continue
-        plan.append((n, op['op'], key, verb, {'id': sid, 'roles': dict(roles), 'held': bool(op.get('held') or sealed),
-                                              'while': wh, 'old': old, 'read': rd}))
-    unsaid = _unsaid(L, b, bean, keys, plan, refuse) if b is not None else {}
-    rplan = _records(root, bean, b, asked, refuse, G, L) if asked else []
+        beans[k] = bean
     if refusals:
         return result(False)
-    if not plan and not rplan:
-        refuse(None, None, "nothing to write: each op says what the bean says already")
-        return result(False)
+    named = {f"new:{ref}": beans[k] for ref, k in refs.items()}
 
-    # ---- 2. MAY THE WRITER WRITE IT: the whole bean, or each part an op touches — and a held value, only where a grant
-    # NAMES it (bin/pass.py `may_core`, `held`): its statement's id, else its verb; never by a grant of the whole bean
-    whole = may('write', bean)
-    for n, act, key, verb, x in plan:
-        if act == 'header':
-            continue
-        o = x if act == 'remove' else x['old']
-        if not (act != 'remove' and x['held'] or o is not None and 'held' in o):
-            continue
-        part = o['id'] if o is not None and isinstance(o.get('id'), str) else verb
-        if not _may_held(may, root, who, bean, part):
-            refuse(n, key if act != 'add' else f"{verb}#{x['id']}",
-                   f"what {key if act != 'add' else 'a `' + verb + '`'} holds is kept off git: only the gardener, or a grant "
-                   f"that names it to {who}, opens it to write")
-    for r_ in rplan:                             # a record held off git: by the part it is pointed to from
-        if not _may_held(may, root, who, bean, r_['part']):
-            refuse(r_['n'], f"held:{r_['key']}", f"what {bean} holds off git ({r_['key']}) is opened to write only to the "
-                                               f"gardener, or to whom a grant names `{r_['part'].split('.')[0]}` of it")
-    if refusals:
-        return result(False)
-    if not whole:
+    def stage(k, bean, ops, kind, new):
+        """Steps 1 and 2 for one bean: its plan, read against its verb's rows and the bean, and the writer's rights;
+        None where anything of it is refused."""
+        before = len(refusals)
         if new:
-            refuse(None, None, f"{who} may not make a being here: a new being is the gardener's, or a grant's that opens it")
-            return result(False)
+            b, keys = None, {}
+        else:
+            b = G.beans.get(bean) if isinstance(bean, str) else None
+            if b is None or b.unread or os.path.basename(os.path.dirname(b.path or '')) != 'beans':
+                refuse(k, None, None, f"the garden holds no bean {bean!r} that can be read")
+                return None
+            keys = _keys(b)
+        ids = {r['id'] for _i, _v, r in keys.values() if isinstance(r.get('id'), str)}
+        counts = {}                              # how many statements of each verb the bean holds
+        for _i, v, _r in keys.values():
+            counts[v] = counts.get(v, 0) + 1
+
+        # ---- 1. EACH OP AGAINST ITS VERB'S ROW, AND THE BEAN
+        plan, touched, asked = [], set(), []
+        for n, op in enumerate(ops):
+            if isinstance(op, dict) and op.get('op') == 'held':    # a record held off git: read below, by `_records`
+                asked.append((n, op))
+                continue
+            if not isinstance(op, dict) or op.get('op') not in OPS:
+                refuse(k, n, None, "an op is one of add, change, remove")
+                continue
+            if 'header' in op:
+                h, v = op.get('header'), op.get('value')
+                if op['op'] != 'change' or h not in HEADERS:
+                    refuse(k, n, f"header:{h}", "a header fact is changed: the title, the summary, or the tags")
+                elif h == 'tags':                # A SET OF WORDS: each one line, none twice; the order as given
+                    words = [x.strip() for x in v] if isinstance(v, list) and all(isinstance(x, str) for x in v) else None
+                    if words is None or any(not x or _CTRL.search(x) for x in words) or len(set(words)) != len(words):
+                        refuse(k, n, 'header:tags', "the tags are a list of words, each one line, none empty and none twice")
+                    elif 'header:tags' in touched:
+                        refuse(k, n, 'header:tags', "the tags are changed once in a write")
+                    else:
+                        touched.add('header:tags')
+                        if b is None or sorted(b.header.get('tags') or []) != sorted(words):
+                            plan.append((n, 'header', 'tags', words, None))
+                elif not isinstance(v, str) or (h == 'title' and not v.strip()) or _CTRL.search(v):
+                    refuse(k, n, f"header:{h}", f"the {h} is one line of text" + (", and a title is never empty" if h == 'title' else ''))
+                elif new and h == 'title' and kind == 'person':
+                    refuse(k, n, 'header:title', "a person kept without their word is titled by their id (rule `consent`)")
+                elif f"header:{h}" in touched:
+                    refuse(k, n, f"header:{h}", f"the {h} is changed once in a write")
+                elif b is not None and (b.header.get(h) or '') == v.strip():
+                    touched.add(f"header:{h}")       # it says what the bean says already: nothing to write for it
+                else:
+                    touched.add(f"header:{h}")
+                    plan.append((n, 'header', h, v.strip(), None))
+                continue
+            if op['op'] in ('change', 'remove'):
+                key = op.get('key')
+                m = _KEY.match(key) if isinstance(key, str) else None
+                if not m or key not in keys:
+                    refuse(k, n, key, f"{bean} holds no statement {key!r}")
+                    continue
+                if key in touched:
+                    refuse(k, n, key, f"{key} is changed or taken out once in a write")
+                    continue
+                touched.add(key)
+                i, verb, old = keys[key]
+                if m.group(3) is not None and counts.get(verb, 0) != 1:
+                    refuse(k, n, key, f"this `{verb}` has no id, and {bean} holds {counts.get(verb)} of its verb: a "
+                                      f"statement is changed or removed by its id (bin/safe.py, one line, an expected "
+                                      f"count of 1)")
+                    continue
+                if op['op'] == 'remove':
+                    if 'held' in old:            # a held value is taken out where its store is: its record goes with it
+                        try:
+                            dmheld.resolve(old['held'], root=root)
+                        except (dmheld.NotHere, dmheld.Erased, ValueError, OSError) as e:
+                            refuse(k, n, key, f"{key} is held off git and kept elsewhere: it is taken out where it is kept ({e})")
+                            continue
+                    plan.append((n, 'remove', key, verb, old))
+                    continue
+                if op.get('verb') not in (None, verb):
+                    refuse(k, n, key, f"{key} is a `{verb}`: a change keeps its verb (a new verb is a statement added)")
+                    continue
+            else:
+                verb, old, key = op.get('verb'), None, None
+            row = L.verbs.get(verb) if isinstance(verb, str) else None
+            if row is None:
+                refuse(k, n, key, f"{verb!r} is no verb of the law")
+                continue
+            roles = op.get('roles')
+            if not isinstance(roles, dict) or not roles:
+                refuse(k, n, key, f"a `{verb}` is written with its roles")
+                continue
+            takes = set(row.get('roles') or {}) | set(row.get('qualifiers') or {}) | set(BESIDE)
+            stray = sorted(set(roles) - takes)
+            if stray:
+                refuse(k, n, key, f"`{verb}` takes no {', '.join(stray)}: it takes {', '.join(sorted(takes - set(BESIDE)))}")
+                continue
+            why = _text_only(roles, verb)
+            if why:
+                refuse(k, n, key, why)
+                continue
+            missing = [r_ for r_ in _listed(row.get('required')) if r_ not in roles]
+            if missing:
+                refuse(k, n, key, f"`{verb}` requires {', '.join(missing)} — `unknown` where nobody said")
+                continue
+            if old is not None and isinstance(old.get('id'), str):
+                sid = old['id']                  # a change keeps the statement's id
+            else:                                # one added, or one with no id changed: the id given, or one minted
+                sid = op.get('id')
+                if sid is not None and not (isinstance(sid, str) and _ID.match(sid) and sid not in ids):
+                    refuse(k, n, key, f"{sid!r} is no id this bean can give a statement: one kebab word, not yet used")
+                    continue
+                sid = sid or _mint(ids, verb)
+                ids.add(sid)
+            sealed = old is not None and 'held' in old
+            if sealed and not op.get('held', True):
+                refuse(k, n, key, f"{key} is held off git: it is changed as held, or taken out — never written into the bean")
+                continue
+            wh = op.get('while', old.get('while') if old else None)
+            if wh is not None and not isinstance(wh, str):
+                refuse(k, n, key, "`while` names the statement it is held while: `<bean>#<id>`")
+                continue
+            if old is not None and not sealed and not op.get('held') and wh == old.get('while') and \
+                    {k_: y for k_, y in old.items() if k_ not in ('id', 'while')} == roles:
+                continue                         # it says what the statement says already: nothing to write for it
+            rd = op.get('read')
+            if rd is not None:                   # read from a source: `from` a being or someone, `through` one line
+                frm = rd.get('from') if isinstance(rd, dict) else None
+                source = isinstance(frm, str) or (isinstance(frm, dict) and isinstance(frm.get('someone'), str)
+                                                  and not _text_only(frm, 'read.from'))
+                why = ("`read` says where the value was read: {from, through}" if not isinstance(rd, dict)
+                       else _text_only(rd.get('through'), 'read.through')
+                       or ('' if source else "`read.from` is the being the value was read from, or `{someone: <kind>}`"))
+                if why:
+                    refuse(k, n, key, why)
+                    continue
+            plan.append((n, op['op'], key, verb, {'id': sid, 'roles': dict(roles), 'held': bool(op.get('held') or sealed),
+                                                  'while': wh, 'old': old, 'read': rd}))
+
+        def refuse_k(n, fact, msg):
+            refuse(k, n, fact, msg)
+        unsaid = _unsaid(L, b, bean, keys, plan, refuse_k) if b is not None else {}
+        rplan = _records(root, bean, b, asked, refuse_k, G, L) if asked else []
+        if len(refusals) > before:
+            return None
+        if not plan and not rplan:
+            refuse(k, None, None, "nothing to write: each op says what the bean says already")
+            return None
+
+        # ---- 2. MAY THE WRITER WRITE IT: the whole bean, or each part an op touches — and a held value, only where a
+        # grant NAMES it (bin/pass.py `may_core`, `held`): its statement's id, else its verb; never by a grant of the whole
+        whole = may('write', bean)
         for n, act, key, verb, x in plan:
-            if act == 'header':                  # the part a grant's `cover` names: a header key,
-                part, fact, said_as = key, f"header:{key}", f"the {key}"
-            elif act == 'add':                   # the verb of a statement added,
-                part, fact, said_as = verb, f"{verb}#{x['id']}", f"a `{verb}`"
-            else:                                # or the statement changed or taken out, by its id (else its verb)
-                o = x if act == 'remove' else x['old']
-                part = o['id'] if isinstance(o.get('id'), str) else verb
-                fact, said_as = key, f"`{key}`"
-            if not may('write', bean, [part]):
-                refuse(n, fact, f"no grant opens {said_as} of {bean} to {who} to write — closed by default")
+            if act == 'header':
+                continue
+            o = x if act == 'remove' else x['old']
+            if not (act != 'remove' and x['held'] or o is not None and 'held' in o):
+                continue
+            part = o['id'] if o is not None and isinstance(o.get('id'), str) else verb
+            if not _may_held(may, root, who, bean, part):
+                refuse(k, n, key if act != 'add' else f"{verb}#{x['id']}",
+                       f"what {key if act != 'add' else 'a `' + verb + '`'} holds is kept off git: only the gardener, or a "
+                       f"grant that names it to {who}, opens it to write")
+        for r_ in rplan:                         # a record held off git: by the part it is pointed to from
+            if not _may_held(may, root, who, bean, r_['part']):
+                refuse(k, r_['n'], f"held:{r_['key']}", f"what {bean} holds off git ({r_['key']}) is opened to write "
+                                                       f"only to the gardener, or to whom a grant names "
+                                                       f"`{r_['part'].split('.')[0]}` of it")
+        if len(refusals) > before:
+            return None
+        if not whole:
+            if new:
+                refuse(k, None, None, f"{who} may not make a being here: a new being is the gardener's, or a grant's that "
+                                      f"opens it")
+                return None
+            for n, act, key, verb, x in plan:
+                if act == 'header':              # the part a grant's `cover` names: a header key,
+                    part, fact, said_as = key, f"header:{key}", f"the {key}"
+                elif act == 'add':               # the verb of a statement added,
+                    part, fact, said_as = verb, f"{verb}#{x['id']}", f"a `{verb}`"
+                else:                            # or the statement changed or taken out, by its id (else its verb)
+                    o = x if act == 'remove' else x['old']
+                    part = o['id'] if isinstance(o.get('id'), str) else verb
+                    fact, said_as = key, f"`{key}`"
+                if not may('write', bean, [part]):
+                    refuse(k, n, fact, f"no grant opens {said_as} of {bean} to {who} to write — closed by default")
+        if len(refusals) > before:
+            return None
+        return {'k': k, 'bean': bean, 'kind': kind, 'new': new, 'b': b, 'plan': plan, 'unsaid': unsaid, 'rplan': rplan}
+
+    stages = []
+    for k, w in enumerate(writes):
+        ops = [_resolved(op, named) if isinstance(op, dict) else op for op in w['ops']] if named else w['ops']
+        st = stage(k, beans[k], ops, w.get('kind') if w.get('bean') is None else None, w.get('bean') is None)
+        if st is not None:
+            stages.append(st)
     if refusals:
         return result(False)
 
     # ---- 3. WRITE, THROUGH bin/safe.py; HELD VALUES SEALED BEFORE THEIR STATEMENT IS WRITTEN
-    path = os.path.join(root, 'beans', bean + '.md')
-    fm = dict(b.header) if b is not None else {'bean': bean, 'kind': kind}
-    fm['statements'] = [{v: r} for _i, v, r in (b.items if b is not None else [])]
-    said, entry = [], []
+    def apply(st):
+        """One bean's edits, in its file; its entry's lines returned."""
+        k, bean, kind, new, b, plan, unsaid, rplan = (st[x] for x in ('k', 'bean', 'kind', 'new', 'b', 'plan',
+                                                                     'unsaid', 'rplan'))
+        path = os.path.join(root, 'beans', bean + '.md')
+        fm = dict(b.header) if b is not None else {'bean': bean, 'kind': kind}
+        fm['statements'] = [{v: r} for _i, v, r in (b.items if b is not None else [])]
+        said, entry = [], []
 
-    def line(n, verb, x):
-        roles = dict({'id': x['id']}, **x['roles'])
-        if x['held']:
-            seal, jl = dmheld.seal_core(bean, verb, x['id'], roles, fm, root=root, basis=x['while'])
-            made.append(seal['held'])
-            entry.append(jl)
-            if x['old'] is not None and 'held' in x['old']:
-                unseal_after.append(x['old']['held'])
-            return f"- {verb}: {dmheld._flow(seal)}\n"
-        if x['while'] is not None:
-            roles['while'] = x['while']
-        return f"- {verb}: {_flow(roles)}\n"
-    try:
+        def line(n, verb, x):
+            roles = dict({'id': x['id']}, **x['roles'])
+            if x['held']:
+                seal, jl = dmheld.seal_core(bean, verb, x['id'], roles, fm, root=root, basis=x['while'])
+                made.append(seal['held'])
+                entry.append(jl)
+                if x['old'] is not None and 'held' in x['old']:
+                    unseal_after.append(x['old']['held'])
+                return f"- {verb}: {dmheld._flow(seal)}\n"
+            if x['while'] is not None:
+                roles['while'] = x['while']
+            return f"- {verb}: {_flow(roles)}\n"
         if new:
             title = next((v for _n, a, h, v, _x in plan if a == 'header' and h == 'title'), None) or bean
             summary = next((v for _n, a, h, v, _x in plan if a == 'header' and h == 'summary'), None)
@@ -462,122 +543,135 @@ def write(root, who, bean, ops, kind=None, may=None, what=None):
             safe.write_atomic(path, head + "statements:\n" + ''.join('  ' + s for s in body) + f"---\n{title}\n")
             entry.insert(0, f"- action: made [[{bean}]], a {kind}, from an empty sheet, by [[{who}]]" +
                          ''.join(f"; added `{verb}#{x['id']}`" for _n, act, _k, verb, x in plan if act == 'add') + '.')
-        else:
-            done = []
-            if unsaid:                           # by their places, as the bean was read: before any other edit moves them
-                _unsay(path, unsaid)
-            for n, act, key, verb, x in plan:
-                try:
-                    if act == 'header':
-                        h, v = key, verb
-                        if h == 'tags':
-                            if not v:
-                                if 'tags' in b.header:
-                                    safe.remove_block(path, 'tags')
-                                    done.append("took out the tags")
-                            elif 'tags' in b.header:
-                                safe.replace_block(path, 'tags', f"tags: {json.dumps(v, ensure_ascii=False)}\n",
-                                                   allow_remove=tuple(f"tags[{i}]" for i in range(len(b.header['tags']))))
-                                done.append("changed the tags")
-                            else:
-                                safe.insert_after(path, 'summary' if 'summary' in b.header else 'title',
-                                                  f"tags: {json.dumps(v, ensure_ascii=False)}\n")
-                                done.append("wrote the tags")
-                        elif h == 'summary' and not v:
-                            if 'summary' in b.header:
-                                safe.remove_block(path, 'summary')
-                                done.append("took out the summary")
-                        elif h in b.header:
-                            safe.replace_block(path, h, f"{h}: {json.dumps(v, ensure_ascii=False)}\n",
-                                               allow_remove=(h,))
-                            done.append(f"changed the {h}")
+            return entry
+        done = []
+        if unsaid:                               # by their places, as the bean was read: before any other edit moves them
+            _unsay(path, unsaid)
+        for n, act, key, verb, x in plan:
+            try:
+                if act == 'header':
+                    h, v = key, verb
+                    if h == 'tags':
+                        if not v:
+                            if 'tags' in b.header:
+                                safe.remove_block(path, 'tags')
+                                done.append("took out the tags")
+                        elif 'tags' in b.header:
+                            safe.replace_block(path, 'tags', f"tags: {json.dumps(v, ensure_ascii=False)}\n",
+                                               allow_remove=tuple(f"tags[{i}]" for i in range(len(b.header['tags']))))
+                            done.append("changed the tags")
                         else:
-                            safe.insert_after(path, 'title', f"{h}: {json.dumps(v, ensure_ascii=False)}\n")
-                            done.append(f"wrote a {h}")
-                    elif act == 'remove':
-                        sel = key if '#' in key else verb
-                        safe.remove_statements(path, sel, expect=1)
-                        done.append(f"removed `{key}`")
-                        if 'held' in x:
-                            unseal_after.append(x['held'])
-                            entry.append(f"- held: {bean} {x.get('id')} erased")
-                    elif act == 'change':
-                        sel = key if '#' in key else verb
-                        gone = (f"statements.{key}",)
-                        safe.replace_statements(path, sel, line(n, verb, x), expect=1, allow_remove=gone)
-                        said.append(x['id'])
-                        done.append(f"changed `{key}`" + (f" (now `{verb}#{x['id']}`)" if '@' in key else ''))
+                            safe.insert_after(path, 'summary' if 'summary' in b.header else 'title',
+                                              f"tags: {json.dumps(v, ensure_ascii=False)}\n")
+                            done.append("wrote the tags")
+                    elif h == 'summary' and not v:
+                        if 'summary' in b.header:
+                            safe.remove_block(path, 'summary')
+                            done.append("took out the summary")
+                    elif h in b.header:
+                        safe.replace_block(path, h, f"{h}: {json.dumps(v, ensure_ascii=False)}\n",
+                                           allow_remove=(h,))
+                        done.append(f"changed the {h}")
                     else:
-                        safe.add_statements(path, line(n, verb, x))
-                        said.append(x['id'])
-                        done.append(f"added `{verb}#{x['id']}`")
-                except safe.UnsafeEdit as e:
-                    refuse(n, key if act != 'header' else f"header:{key}", f"the edit is refused, nothing written: {e}")
-                    raise
-                except (ValueError, KeyError, dmheld.NotHere) as e:
-                    refuse(n, key, f"it cannot be held here, nothing written: {e}")
-                    raise
-            for _i, (verb, r_, knew) in sorted(unsaid.items()):
-                done.append(f"took out the `{verb}` by {r_.get('by')} at {_when(r_)}, which knew only "
-                            f"{', '.join(f'`{k}`' for k in knew)}")
-            for r_ in rplan:
-                try:
-                    done.append(_write_record(root, path, bean, b, r_, made, unseal_after, entry))
-                except (safe.UnsafeEdit, ValueError, dmheld.NotHere) as e:
-                    refuse(r_['n'], f"held:{r_['key']}", f"it cannot be held here, nothing written: {e}")
-                    raise
-            read_ids = {x['id'] for _n, act, _k, _v, x in plan if act in ('add', 'change') and x.get('read')}
-            said = [i for i in said if i not in read_ids]
-            if said:
-                safe.add_statements(path, f"- say: {{ by: {who}, of: [{', '.join(said)}], at: now }}\n")
-            for st in reads(who, plan):
-                safe.add_statements(path, st)
-            entry.insert(0, f"- action: [[{bean}]] written from its sheet by [[{who}]]: {'; '.join(done)}.")
+                        safe.insert_after(path, 'title', f"{h}: {json.dumps(v, ensure_ascii=False)}\n")
+                        done.append(f"wrote a {h}")
+                elif act == 'remove':
+                    sel = key if '#' in key else verb
+                    safe.remove_statements(path, sel, expect=1)
+                    done.append(f"removed `{key}`")
+                    if 'held' in x:
+                        unseal_after.append(x['held'])
+                        entry.append(f"- held: {bean} {x.get('id')} erased")
+                elif act == 'change':
+                    sel = key if '#' in key else verb
+                    gone = (f"statements.{key}",)
+                    safe.replace_statements(path, sel, line(n, verb, x), expect=1, allow_remove=gone)
+                    said.append(x['id'])
+                    done.append(f"changed `{key}`" + (f" (now `{verb}#{x['id']}`)" if '@' in key else ''))
+                else:
+                    safe.add_statements(path, line(n, verb, x))
+                    said.append(x['id'])
+                    done.append(f"added `{verb}#{x['id']}`")
+            except safe.UnsafeEdit as e:
+                refuse(k, n, key if act != 'header' else f"header:{key}", f"the edit is refused, nothing written: {e}")
+                raise
+            except (ValueError, KeyError, dmheld.NotHere) as e:
+                refuse(k, n, key, f"it cannot be held here, nothing written: {e}")
+                raise
+        for _i, (verb, r_, knew) in sorted(unsaid.items()):
+            done.append(f"took out the `{verb}` by {r_.get('by')} at {_when(r_)}, which knew only "
+                        f"{', '.join(f'`{k_}`' for k_ in knew)}")
+        for r_ in rplan:
+            try:
+                done.append(_write_record(root, path, bean, b, r_, made, unseal_after, entry))
+            except (safe.UnsafeEdit, ValueError, dmheld.NotHere) as e:
+                refuse(k, r_['n'], f"held:{r_['key']}", f"it cannot be held here, nothing written: {e}")
+                raise
+        read_ids = {x['id'] for _n, act, _k, _v, x in plan if act in ('add', 'change') and x.get('read')}
+        said = [i for i in said if i not in read_ids]
+        if said:
+            safe.add_statements(path, f"- say: {{ by: {who}, of: [{', '.join(said)}], at: now }}\n")
+        for st_ in reads(who, plan):
+            safe.add_statements(path, st_)
+        entry.insert(0, f"- action: [[{bean}]] written from its sheet by [[{who}]]: {'; '.join(done)}.")
+        return entry
+
+    entry = []
+    try:
+        for st in stages:
+            entry += apply(st)
     except Exception as e:                              # what bin/safe.py or bin/held.py refused: undone, said
         if not refusals:
-            refuse(None, None, f"nothing written: {e}")
+            refuse(None, None, None, f"nothing written: {e}")
         _undo(root, made)
         return result(False)
 
-    # ---- 4. READ BACK, AND JUDGED BY THE GATE'S OWN JUDGE, STATEMENT BY STATEMENT
+    # ---- 4. READ BACK, AND JUDGED BY THE GATE'S OWN JUDGE, STATEMENT BY STATEMENT: every bean of the write, read once
     G2 = engine.Garden.read(root)
-    b2 = G2.beans.get(bean)
-    if b2 is None or b2.unread:
-        refuse(None, None, f"{bean} does not read back: {getattr(b2, 'unread', 'not there')}")
-        _undo(root, made)
-        return result(False)
-    back = dmheld.records(os.path.join(root, 'beans', bean + '.md'), root=root) if rplan else []
-    for r_ in rplan:                             # each record written reads back from where the bean points to it
-        hit = next((x for x in back if x['pointer'] == r_['new']), None)
-        if hit is None or (hit['record'] or {}).get('entry') != r_['record']['entry']:
-            refuse(r_['n'], f"held:{r_['key']}", f"what {bean} holds off git ({r_['key']}) does not read back as written")
     J = engine.Judge(L, G2)
-    at = {r.get('id'): (i, v, r) for i, v, r in b2.items if isinstance(r, dict) and isinstance(r.get('id'), str)}
-    for n, act, key, verb, x in plan:
-        if act not in ('add', 'change'):
+    for st in stages:
+        k, bean, plan, rplan = st['k'], st['bean'], st['plan'], st['rplan']
+        b2 = G2.beans.get(bean)
+        st['at'] = {}
+        if b2 is None or b2.unread:
+            refuse(k, None, None, f"{bean} does not read back: {getattr(b2, 'unread', 'not there')}")
             continue
-        hit = at.get(x['id'])
-        if hit is None or hit[1] != verb:
-            refuse(n, key or f"{verb}#{x['id']}", f"`{verb}#{x['id']}` does not read back from {bean}")
-            continue
-        i, v, r = hit
-        if not x['held'] and {k: y for k, y in r.items() if k not in ('id', 'while')} != x['roles']:
-            refuse(n, key or f"{verb}#{x['id']}", f"`{verb}#{x['id']}` reads back otherwise than it was written: "
-                                                  f"{_flow({k: y for k, y in r.items() if k != 'id'})}")
-            continue
-        for rule, _where, msg in dmjudge.statement(L, G2, b2, i, v, r, by=J):
-            refuse(n, key or f"{verb}#{x['id']}", f"{rule}: {msg}")
+        back = dmheld.records(os.path.join(root, 'beans', bean + '.md'), root=root) if rplan else []
+        for r_ in rplan:                         # each record written reads back from where the bean points to it
+            hit = next((x for x in back if x['pointer'] == r_['new']), None)
+            if hit is None or (hit['record'] or {}).get('entry') != r_['record']['entry']:
+                refuse(k, r_['n'], f"held:{r_['key']}", f"what {bean} holds off git ({r_['key']}) does not read back as written")
+        at = st['at'] = {r.get('id'): (i, v, r) for i, v, r in b2.items if isinstance(r, dict) and isinstance(r.get('id'), str)}
+        for n, act, key, verb, x in plan:
+            if act not in ('add', 'change'):
+                continue
+            hit = at.get(x['id'])
+            if hit is None or hit[1] != verb:
+                refuse(k, n, key or f"{verb}#{x['id']}", f"`{verb}#{x['id']}` does not read back from {bean}")
+                continue
+            i, v, r = hit
+            if not x['held'] and {k_: y for k_, y in r.items() if k_ not in ('id', 'while')} != x['roles']:
+                refuse(k, n, key or f"{verb}#{x['id']}", f"`{verb}#{x['id']}` reads back otherwise than it was written: "
+                                                         f"{_flow({k_: y for k_, y in r.items() if k_ != 'id'})}")
+                continue
+            for rule, _where, msg in dmjudge.statement(L, G2, b2, i, v, r, by=J):
+                refuse(k, n, key or f"{verb}#{x['id']}", f"{rule}: {msg}")
     if refusals:
         _undo(root, made)
         return result(False)
 
-    # ---- 5. ONE SAVE: one journal entry naming each statement, judged whole by the gate
-    what = what or (f"{bean}, made from an empty sheet" if new else f"{bean}, written from its sheet")
+    # ---- 5. ONE SAVE: one journal entry naming each statement of each bean, judged whole by the gate
+    if not what:
+        if len(stages) == 1:
+            st = stages[0]
+            what = f"{st['bean']}, made from an empty sheet" if st['new'] else f"{st['bean']}, written from its sheet"
+        else:
+            what = f"{len(stages)} beans written together from their sheets ({', '.join(beans)})"
     r = subprocess.run([sys.executable, os.path.join(root, 'bin', 'save.py'), who, what, '--body', *entry],
                        cwd=root, capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=600)
     out = (r.stdout + r.stderr)[-6000:]
     if r.returncode != 0:
-        _tie(out, bean, plan, at, refuse)
+        _tie(out, stages, refuse)
         _undo(root, made)
         return result(False, out)
     for p in unseal_after:                          # the record a changed held statement no longer points to
@@ -742,26 +836,29 @@ def reads(who, plan):
             for (_k, through), (frm, ids) in by_source.items()]
 
 
-def _tie(out, bean, plan, at, refuse):
-    """Each finding of the gate's, tied to the op whose statement it names (`<bean>[<i>] <verb>`), else to none."""
-    by_index = {i: x_id for x_id, (i, _v, _r) in at.items()}
-    owner = {}
-    for n, act, key, verb, x in plan:
-        if act in ('add', 'change'):
-            owner[x['id']] = (n, key or f"{verb}#{x['id']}")
-    pat = re.compile(r'^(\S+)\s+(%s)(?:\[(\d+)\]|: statements\[(\d+)\])?[^:]*:\s*(.*)$' % re.escape(bean))
+def _tie(out, stages, refuse):
+    """Each finding of the gate's, tied to the bean and the op whose statement it names (`<bean>[<i>] <verb>`), else to
+    the bean, else to none."""
     tied = False
-    for ln in out.splitlines():
-        m = pat.match(ln.strip())
-        if not m:
-            continue
-        i = m.group(3) or m.group(4)
-        sid = by_index.get(int(i)) if i is not None else None
-        n, fact = owner.get(sid, (None, None))
-        refuse(n, fact, f"{m.group(1)}: {m.group(5)}")
-        tied = True
+    for st in stages:
+        bean, k, at = st['bean'], st['k'], st.get('at') or {}
+        by_index = {i: x_id for x_id, (i, _v, _r) in at.items()}
+        owner = {}
+        for n, act, key, verb, x in st['plan']:
+            if act in ('add', 'change'):
+                owner[x['id']] = (n, key or f"{verb}#{x['id']}")
+        pat = re.compile(r'^(\S+)\s+(%s)(?:\[(\d+)\]|: statements\[(\d+)\])?[^:]*:\s*(.*)$' % re.escape(bean))
+        for ln in out.splitlines():
+            m = pat.match(ln.strip())
+            if not m:
+                continue
+            i = m.group(3) or m.group(4)
+            sid = by_index.get(int(i)) if i is not None else None
+            n, fact = owner.get(sid, (None, None))
+            refuse(k, n, fact, f"{m.group(1)}: {m.group(5)}")
+            tied = True
     if not tied:
-        refuse(None, None, "the gate refused the save — nothing kept")
+        refuse(None, None, None, "the gate refused the save — nothing kept")
 
 
 def _undo(root, made):

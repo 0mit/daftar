@@ -226,7 +226,12 @@ place a lookup found), by the writer's `read` from it; each written statement re
 A refusal undoes everything — the tree, the index, every store record the write made — and each message is returned
 tied to the op whose statement it names. `view serve` calls it for `/api/write` with `ops`; a host that serves a
 garden's pages imports it from the release the garden runs. The entry forms of today's words (`{term, attrs}`) stay
-beside it.
+beside it. **Several beans as one write** (`write_many(root, who, writes, may=None, what=None)`, `writes` a list of
+`{bean, ops}`, or `{bean: null, kind, ref?, ops}` for a new being): each bean's ops read and opened as one bean's are,
+every edit made, every bean read back and judged, then ONE save, its one journal entry naming each bean; a refusal of
+any op of any bean undoes them all, and names its write and its bean. A new being's id is minted first, so another
+bean's ops name it as `new:<ref>` (or `new:<ref>#<id>`, `new:<ref>/<rest>`) — a drawing's draft of several beings,
+saved whole. `write` is `write_many` of one bean.
 
 **Held values on a page.** A card's fact may name a verb whose statements are sealed (`held`). The host whose store
 holds one — the host bean whose `roots` declare it — sends its value only to the gardener, or to a viewer a grant NAMES
