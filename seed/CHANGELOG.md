@@ -251,6 +251,17 @@ run oldest first and those from 17.0 newest first, as they were written; a new v
   repetitions with no change to the gate. `each` requires `in:`, because a level belongs to its system. An extent may
   name a system too, and then carries a measure where the system is metered and its aspect is not.
 
+- **daftar v4.17.1** (2026-11-29, code, core 4.17) — **several beans written as one write.** The view's one write path
+  (assets/view/lib/view_write.py) wrote one bean a call, each call its own save, so a page whose one edit touches several
+  beings — a drawing's draft that makes a point, places it in a zone and moves another — could only make several writes,
+  each kept or refused alone: a refusal of the second left the first written. `write_many` makes them one write. Each
+  bean's ops are read against its verbs' rows and the bean and opened by the writer's rights as one bean's are, every
+  edit is made through bin/safe.py, every bean is read back and judged by the gate's own judge, and then one save, whose
+  one entry names each statement of each bean. A refusal of any op of any bean undoes them all, naming its write beside
+  its op. A new being's id is minted first, so another bean's ops name it by its `ref` (`new:<ref>`). `write` is
+  `write_many` of one bean, and answers as it did (#309). test/view_write_many.py holds it, in CI's whole list. No file
+  of the law changed.
+
 - **daftar v4.17.0** (2026-11-29, core 4.17, RULE-CHANGE) — **an open and a close, a schedule read at a value, and what a
   store keeps read where it is kept.** Four suggestions by shamimabdi, ratified by the steward. `stands_for` gains `first`
   and `last`, the value at the start and at the end of a row's region, read there and nowhere else in it: a candle's open
