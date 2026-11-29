@@ -2077,10 +2077,16 @@ class Reckoner:
         path = s[key]
         if '#' in path and dmseq.runs_core(self.g.root):          # a series of the core: `<bean>#<id>`
             bean, k = path.split('#', 1)
-            node = (self.g.bean(bean or self.bean).get('series') or {}).get(k)
+            bean = bean or self.bean
+            try:
+                node, parts = (self.g.bean(bean).get('series') or {}).get(k), None
+            except Refused:
+                node, parts = None, None                          # no bean in git: a being a store keeps, perhaps
+            if not isinstance(node, dict):
+                node, parts = self._series_kept(bean, k)
             if not isinstance(node, dict):
                 raise Refused(f"step {s['id']}: `{path}` records no series")
-            ser = dmseq.Series(law(), bean or self.bean, k, node, self.g.parts(bean or self.bean, k))
+            ser = dmseq.Series(law(), bean, k, node, parts if parts is not None else self.g.parts(bean, k))
             bad = [p for p in ser.problems if p[0] == 'error']
             if bad:
                 raise Refused(f"step {s['id']}: the series {path} is not read — {bad[0][2]}")
@@ -2089,15 +2095,37 @@ class Reckoner:
         bean = segs[0].bean or self.bean
         if not bean:
             raise Refused(f"step {s['id']}: `{key}: {path}` starts at a bean, `<bean>:<term>.<key>`")
-        found = walk(self.g, self.g.bean(bean), path.split(':', 1)[-1], at=bean)
-        if len(found) != 1 or not isinstance(found[0][0], dict):
-            raise Refused(f"step {s['id']}: `{path}` holds no one series")
         k = path.rsplit('.', 1)[-1]
-        ser = dmseq.Series(law(), bean, k, found[0][0], self.g.parts(bean, k))
+        try:
+            found, missing = walk(self.g, self.g.bean(bean), path.split(':', 1)[-1], at=bean), None
+        except Refused as e:
+            found, missing = [], e                        # no bean in git: a being a store keeps, perhaps
+        parts = None
+        if (len(found) != 1 or not isinstance(found[0][0], dict)) and path.split(':', 1)[-1] == f"series.{k}":
+            node, parts = self._series_kept(bean, k)      # a record a store keeps, its parts there (core 4.17)
+            if isinstance(node, dict):
+                found = [(node, None)]
+        if len(found) != 1 or not isinstance(found[0][0], dict):
+            if missing is not None:
+                raise missing
+            raise Refused(f"step {s['id']}: `{path}` holds no one series")
+        ser = dmseq.Series(law(), bean, k, found[0][0], parts if parts is not None else self.g.parts(bean, k))
         bad = [p for p in ser.problems if p[0] == 'error']
         if bad:
             raise Refused(f"step {s['id']}: the series {bean}:{k} is not read — {bad[0][2]}")
         return ser, f"{bean}:{k}"
+
+    def _series_kept(self, bean, k):
+        """(series, parts) of the record `bean#k` a store this host keeps holds, its parts those the store keeps beside
+        the garden's files (core 4.17) — or (None, None). Read now: a store is not read at a pinned commit."""
+        if self.pin is not None:
+            return None, None
+        for st in self._stores('any'):
+            got = st.statement(bean, k) if st.has_being(bean) else None
+            if got and got[0] == 'record' and isinstance(got[1].get('series'), dict):
+                from core import lines as core_lines     # typed as a bean's record is (core/lines.py `series_of`)
+                return core_lines.typed(got[1]['series']), dict(st.series_parts(bean, k), **(self.g.parts(bean, k) or {}))
+        return None, None
 
     def _channel(self, ser, s, name, sid):
         ch = s.get('channel')
@@ -2119,16 +2147,34 @@ class Reckoner:
                 out.append((p if p is not None else a, x, r['source']))
         return out
 
+    def _position(self, x, sid):
+        """A step's position as the line reads it: written, or taken from an input or an earlier step (core 4.17) — a
+        position as text, or an amount, which lies on a line of amounts as `amount:<count> <unit>`."""
+        v = self.operand(x)
+        if isinstance(v, list):
+            if len(v) != 1:
+                raise Refused(f"step {sid}: the position holds {len(v)} members, where one is read")
+            v = v[0]
+        if isinstance(v, V):
+            if isinstance(v.v, Fraction):
+                n = dmseq.show(v.v)
+                if '/' in n:
+                    raise Refused(f"step {sid}: the position {n} is no decimal, and a position is written in digits")
+                return f"amount:{n} {v.unit}" if v.unit else n
+            return str(v.v)
+        return v
+
     def op_at(self, s):
         ser, name = self._series(s)
         ch = self._channel(ser, s, name, s['id'])
-        x = ser.offset_of(s['position'])
+        pos = self._position(s['position'], s['id'])
+        x = ser.offset_of(pos)
         if x is None:
-            raise Refused(f"step {s['id']}: {s['position']!r} is no position on the line of {name}")
+            raise Refused(f"step {s['id']}: {pos!r} is no position on the line of {name}")
         r = ser.read(x)[ch]
         if r['value'] is None:
-            raise Refused(f"step {s['id']}: {name}.{ch} at {s['position']} is not read — {r['why']}")
-        self.lines.append(f"  {name}.{ch} at {s['position']}: {r['how']} ({', '.join(map(str, r['rows']))})")
+            raise Refused(f"step {s['id']}: {name}.{ch} at {pos} is not read — {r['why']}")
+        self.lines.append(f"  {name}.{ch} at {pos}: {r['how']} ({', '.join(map(str, r['rows']))})")
         v = r['value'] if isinstance(r['value'], Fraction) else dmseq.exact(r['value'])
         return V(v if v is not None else r['value'], ser.channels[ch].get('unit'), ser.u_of(ch))
 
@@ -2264,9 +2310,10 @@ class Reckoner:
                     self.lines.append(f"  read back between the ties {r0} and {r1}")
                     return V(x, ser.unit)
             raise Refused(f"step {s['id']}: {dmseq.show(y)} lies beyond the outermost ties, and nothing is extrapolated")
-        x = ser.offset_of(s['position'])
+        pos = self._position(s['position'], s['id'])
+        x = ser.offset_of(pos)
         if x is None or x < ties[0][0] or x > ties[-1][0]:
-            raise Refused(f"step {s['id']}: {s['position']!r} lies beyond the outermost ties, and nothing is extrapolated")
+            raise Refused(f"step {s['id']}: {pos!r} lies beyond the outermost ties, and nothing is extrapolated")
         for (p0, y0, r0), (p1, y1, r1) in zip(ties, ties[1:]):
             if p0 <= x <= p1:
                 self.lines.append(f"  read between the ties {r0} and {r1}")

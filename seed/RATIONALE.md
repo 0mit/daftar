@@ -7072,3 +7072,65 @@ so nothing checked that it met its own amount. `USD/EUR` was refused as no price
 money for a thing, and has a factor where its unit under the line has. A rate has none. It is a form of its own, so that
 "no factor joins two currencies" stays exactly as it was: a rate is what someone observed, it converts only into itself, and
 dividing one amount by another in the reader does not make one.
+
+## core/law/lines.yaml: forms.series.attrs.holds
+
+(core 4.17) `first` and `last` in `stands_for`. An hour's candle holds an open, a high, a low and a close. The high and the
+low were `max` and `min` over the hour, but the open and the close were not a `point` of one position under either
+placement: under `following` a row's position is the hour's start, where a close would be read an hour early, and two
+series, one under each placement, said one candle twice. `first` and `last` are the value at the start and at the end of
+the row's region, read there and nowhere else in it: inside the hour neither is known. They were kept apart from `point`,
+rather than letting `point` take a side, because a point under `following` already means the start, and a channel that
+meant its end under one placement and its start under another would be one word for two things. `state` was weighed and
+refused: it says a value holds over the region, which an open does not. The aggregates `first` and `last` a window reads
+are the same words, over rows rather than within one.
+
+## core/law/measures.yaml: lines[amount]
+
+(core 4.17) A schedule is a table read by a value a reading already has: an exchange's fee is the rate of the highest tier
+at or below a month's volume, and a bot's table of profit by a deal's age has the same shape. The law's lines were time,
+place, walk, routine, ordinal, temperature and potential, so no line was metered in volume. The mechanism is whole ahead
+of its occupants: one line of amounts, metered in whatever quantity its series' unit measures (`metered: any`) — money, a
+count, a mass — rather than one line a quantity, which would be a row of the law for each thing someone counts. Its rows
+lie at the amount each begins at, and `stands_for: state` under `following` reads the tier a value falls in. An amount
+converts only between units the law gives a factor, so a series counted in USD reads no amount in EUR: two currencies are
+two lines, as no factor joins them anywhere in the law (`composed` `rate`). A listed series' last row runs to its span's
+`to`, so a top tier holds up to the end its writer states; nothing beyond it is read. Neighbours weighed: a new tier
+operation in the closed list of operations, more specific than a line and a reading the reader already has; `lookup`,
+which selects a row of `coefficients` by a code, in release files a garden cannot change.
+
+## core/law/systems.yaml: systems[amount-scale]
+
+(core 4.17) The positions of the line of amounts, `amount:<count> <unit>`. Tagged, as `ordinal:` is, because a bare number
+is a port's and a geohash's spelling too, and its unit written beside the count, because an amount without one says
+nothing of which line it lies on.
+
+## core/law/lines.yaml: operations[at]
+
+(core 4.17) `at` took a written position only: its reader passed the position on unread, where every other operand is read
+through an input or an earlier step. So a series could hold a schedule and be read at a row someone had already chosen,
+and could not choose the row. Its position is now an operand like any other, and a value taken there lies on a line of
+amounts as `amount:<count> <unit>`. `through` takes its position the same way.
+
+## core/law/lines.yaml: forms.series.attrs.rows
+
+(core 4.17) Long series kept on one host — hourly rows by the thousand, thousands of them — do not belong in git, and a store
+could keep their rows two ways, neither settled: inline in its `record`, which the check reads row by row and the law
+warns about past `inline_most`; or as the parts `Store.series_import` wrote into the store, which rule `line` never read,
+so a record whose rows were there alone was refused as holding none, and a reading could not reach them. A record a store
+keeps now has its rows in that store's parts, each held to the digest it was kept with, read by rule `line` (in the
+store's check, whole and a row at a time) and by a reading, beside any parts in files. Neighbours weighed: parts under
+`series/`, which git carries; the `held` pointer, the sealed layer for what must not sit in git, which the flow
+`sealed-not-stored` refuses in a store.
+
+## core/law/core.yaml: shapes[statement]
+
+(core 4.17) A statement of a being a store keeps is named as another bean's is, `<being>#<id>`, whichever store on the host
+keeps it. A report worked out from rows that live only in a store, or a run's act in one store that read rows in a second,
+was refused at `bin/store.py put`, which looked in the store being written and in git alone; and a large store, judged a row
+at a time, could not see a second store in the check either. The shape did not change: in the union every being a store
+keeps is a bean, so `<being>#<id>` already said it. What changed is where it is looked for: a row's judge looks in the
+other stores the host keeps, and in a check in the stores checked beside it. Neighbours weighed: `from: unknown` with a
+note, which says less than is known; a `read` on the bean, which makes a bean carry what only the store knows;
+`through: <host>` beside `unknown`, which names the host and not the rows; a coarser statement in git listing each source
+with the digest of its rows, true and less exact.

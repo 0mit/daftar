@@ -217,7 +217,8 @@ Four things are asked of every being, each its own statement, never one:
   `"2026-09-12 19:30+03:00"`, `192.0.2.10`, `tcp-port:445`, `ordinal:3`. Where two systems read one spelling, it
   carries its system's name before a colon (`uri:https://example.org`); a spelling no system reads is refused. The
   systems are the standards' (`core/law/`): calendars, reference systems, filesystems, address spaces,
-  the ordinal line.
+  the ordinal line, and the line of amounts (`amount:50000 USD`), where a schedule's tiers lie at the amount each
+  begins at.
 - **An extent** is two positions of one system, as ISO 8601 writes an interval: `2026-10-01/2027-09-30`,
   `persian:1405-07-09/1406-07-08`.
 - **A day finds its other half** by its system's complement: stated (an offset), the bearer's (the garden's `zone`),
@@ -483,6 +484,10 @@ as it stood kept below it as history.
   rule that is a reading of the law by its reading compiled to SQL (core/union.py), with the engine's words at the
   engine's places, and the rest by queries where it has them, naming each rule it did not judge. The gate never reads
   a store, so its verdict on git is the same on every host.
+- **What a store keeps is read where it is kept.** A row names another being's statement as a bean's is named,
+  `<being>#<id>`, whichever store on the host keeps that being: a run's act in one store derived from rows in another.
+  A record a store keeps may keep its rows there too, as parts held to their digests (`bin/store.py series`), which
+  rule `line` and a reading read beside the parts in files; git carries none of them.
 
 ## Imports and exports: one machinery
 - **One way in and out.** Another system's records come in, and the garden's statements go out, through one

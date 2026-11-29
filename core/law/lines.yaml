@@ -269,7 +269,7 @@ operations:
     takes:
       series: { required: "true", in: { type: field_path }, meaning: "`<bean>:<term>.<key>`" }
       channel: { in: { type: kebab } }
-      position: { required: "true", in: any }
+      position: { required: "true", in: any, meaning: "the position, in the line's form, or taken from an input or an earlier step (`{ input: <name> }`, `{ step: <id> }`) as other operands are: an amount taken lies on a line of amounts as `amount:<count> <unit>`" }
     meaning: "what a channel holds at a position, as the channel says it is read between rows"
   - op: window
     gives: value
@@ -786,8 +786,8 @@ forms:
               meaning: "a CODE: every cell is a code of this published scheme"
             stands_for:
               required: "true"
-              in: [point, mean, sum, min, max, state, instant]
-              meaning: "what a cell stands for over its row's place: point — the value at the row's position | mean, sum, min, max — over the row's region | state — the value holds from the row until the next, or over the row's region | instant — something happened at the row's position, and nothing is held between rows"
+              in: [point, mean, sum, min, max, first, last, state, instant]
+              meaning: "what a cell stands for over its row's place: point — the value at the row's position | mean, sum, min, max — over the row's region | first, last — the value at the start and at the end of the row's region, read there and nowhere else in it | state — the value holds from the row until the next, or over the row's region | instant — something happened at the row's position, and nothing is held between rows"
             between:
               in: [none, linear]
               meaning: "what is read between two rows: none, the reading when silent | linear — on a straight line between two neighbouring readings of a point, only where the line and the channel are both metered"
@@ -825,7 +825,7 @@ forms:
             note: { in: prose, meaning: "optional prose" }
       rows:
         in: { type: rows }
-        meaning: "the table, inline: its header names the position columns (`at`, or `from` and `to` under `bounds`; none on a grid) and each channel once, then one line per row. Absent, the rows are the parts `series/<bean>/<key>/<part>.tsv`: a grid's part named by the number of its first row, a listed series' by any kebab name"
+        meaning: "the table, inline: its header names the position columns (`at`, or `from` and `to` under `bounds`; none on a grid) and each channel once, then one line per row. Absent, the rows are the parts `series/<bean>/<key>/<part>.tsv`: a grid's part named by the number of its first row, a listed series' by any kebab name — or, for a record a store keeps, the parts that store keeps of it (`bin/store.py series`), each held to its digest, which git never carries"
       excluded:
         in:
           entries:
@@ -1010,7 +1010,7 @@ types:
     inline_most: 100
     gaps: gaps
     refusal: "is not a table in its one form: a header line naming each column once, then one line per row, as many cells as the header, one tab between two, each line ending in a line feed alone — no empty line, no empty cell, no cell beginning or ending in a space. A value nobody read is a gap token (`gap_tokens`), never a blank"
-    meaning: "a TABLE of rows, written in a bean as a block (`rows: |`): text, with one tab between two cells. What a cell means is its column's; a cell that holds no value says why, with a gap token. It is read and written by one reader and one writer, byte for byte, and a table of more than `inline_most` rows is warned about: its rows belong in the parts of a file"
+    meaning: "a TABLE of rows, written in a bean as a block (`rows: |`): text, with one tab between two cells. What a cell means is its column's; a cell that holds no value says why, with a gap token. It is read and written by one reader and one writer, byte for byte, and a table of more than `inline_most` rows is warned about: its rows belong in the parts of a file, or, for a record a store keeps, in that store's parts"
 gaps:
   - { token: "-", gap: not-read, meaning: "no reading was made here" }
   - { token: "?", gap: unreadable, meaning: "a reading was made, and it cannot be read here" }

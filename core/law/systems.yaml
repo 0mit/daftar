@@ -627,6 +627,16 @@ systems:
     example: "V:5@gnd"
     establishes: "false"
     why: "a potential says how high against its ground, never what the node is"
+  - system: amount-scale
+    dimension: amount
+    neighbours: metered
+    restrictions: { lines: open, order: total, metered: any }
+    meaning: "an amount of one quantity as a position on its line: its count and its unit, a currency, a count's `1` or `{…}`, or any unit of the law. The line is metered in the quantity the unit measures"
+    pattern: "^amount:-?(0|[1-9][0-9]*)(\\.[0-9]+)? [^ ]+$"
+    form_note: "`amount:` and a count in plain decimal digits, then one space and its unit: `amount:50000 USD`, `amount:40 {crate}` — tagged, as an ordinal is, because a bare number is a port's and a geohash's spelling too"
+    example: "amount:50000 USD"
+    establishes: "false"
+    why: "an amount says how much, never of what"
   - system: celsius-scale
     dimension: temperature
     same_ground_as: [kelvin-scale]

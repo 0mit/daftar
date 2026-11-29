@@ -427,8 +427,14 @@ def problems(J, b):
             out += got
             if not got:
                 entry = series_of(b)[r['id']]
-                for level, w, what in dmseq.check_series(lw(), b.id, r['id'], entry,
-                                                         dmseq.parts_of(G.root, b.id, r['id']) if G.root else None):
+                parts = dmseq.parts_of(G.root, b.id, r['id']) if G.root else None
+                # A RECORD A STORE KEEPS HAS ITS PARTS THERE (core 4.17): the judge of a store's row, or the union of the
+                # stores checked, says what they keep of it, beside its files
+                keep = getattr(J, 'series_parts', None) or getattr(G, 'series_parts', None)
+                kept = keep(b.id, r['id']) if callable(keep) else None
+                if kept:
+                    parts = dict(kept, **(parts or {}))
+                for level, w, what in dmseq.check_series(lw(), b.id, r['id'], entry, parts):
                     if level == 'error':
                         out.append((f"{where}.series{w}", what))
         elif verb == 'step':

@@ -143,6 +143,68 @@ statements:
 The balcony's rain gauge.
 """
 
+CANDLE = """---
+bean: price-sheet
+kind: document
+title: "price-sheet — one market's hours, as candles"
+summary: "Each hour's open, high, low and close of one market."
+statements:
+  - read: { by: sam, at: now }
+  - own:  { by: sam, of: self }
+  - record:
+      id: hours
+      of: self
+      series:
+        grid: { of: time, in: gregorian-civil, every: { count: "1", unit: h }, from: "2026-11-02 10:00+00:00" }
+        unit: h
+        placement: following
+        holds:
+          - { name: open, quantity: money, unit: EUR, stands_for: first }
+          - { name: high, quantity: money, unit: EUR, stands_for: max }
+          - { name: low, quantity: money, unit: EUR, stands_for: min }
+          - { name: close, quantity: money, unit: EUR, stands_for: last }
+        rows: |
+          open	high	low	close
+          100	104	99	103
+          103	105	101	102
+          102	102	97	98
+---
+One market's hours.
+"""
+
+FEES = """---
+bean: fee-schedule
+kind: document
+title: "fee-schedule — a market's fee by the volume traded in a month"
+summary: "The rate of the highest tier at or below a month's volume."
+statements:
+  - read: { by: sam, at: now }
+  - own:  { by: sam, of: self }
+  - record:
+      id: tiers
+      of: self
+      series:
+        span: { of: amount, in: amount-scale, from: "amount:0 USD", to: "amount:10000000 USD" }
+        unit: USD
+        placement: following
+        holds:
+          - { name: rate, quantity: ratio, unit: "%", stands_for: state }
+        rows: |
+          at	rate
+          0	0.10
+          50000	0.08
+          1000000	0.05
+---
+A market's fees by volume.
+"""
+
+FEE = """what: "the fee rate for a month's volume"
+inputs:
+  - { name: volume, origin: { act: say }, quantity: money }
+steps:
+  - { id: rate, op: at, series: "fee-schedule#tiers", channel: rate, position: { input: volume } }
+"""
+
 WALK = """---
 bean: walk-bike-repair
 kind: procedure
@@ -293,6 +355,44 @@ try:
     r = run(PY, 'bin/seq.py', 'at', 'rain-gauge', 'september', '2026-09-14 07:30+02:00')
     check("seq: a series of the core read between rows — the battery on the line, the rain the sum over its hour",
           r.returncode == 0 and 'battery: 83.5 %' in r.out and 'rain: 1.4 mm — over the row' in r.out, r.out)
+    # FIRST AND LAST (core 4.17): a candle's open is the value at its hour's start, its close the value at its end
+    write('beans/price-sheet.md', CANDLE)
+    r = save('a market\'s hours as candles', '- action: wrote [[price-sheet]]')
+    check("gate: a candle's open (`first`) and close (`last`) sit beside its high and low, saved through the gate",
+          r.returncode == 0 and clean(), r.out[-900:])
+    r0 = run(PY, 'bin/seq.py', 'at', 'price-sheet', 'hours', '2026-11-02 11:00+00:00')
+    r1 = run(PY, 'bin/seq.py', 'at', 'price-sheet', 'hours', '2026-11-02 11:30+00:00')
+    r2 = run(PY, 'bin/seq.py', 'at', 'price-sheet', 'hours', '2026-11-02 13:00+00:00')
+    check("seq: at the hour between two candles the close is the first one's and the open the next one's; inside an hour "
+          "neither is read, and its high is over the hour; at the last hour's end its close alone",
+          "close: 103 EUR — at the end of the row's region, as its last (.rows line 2)" in r0.out
+          and "open: 103 EUR — at the start of the row's region, as its first (.rows line 3)" in r0.out
+          and "close: — — not read — the channel stands for 'last'" in r1.out
+          and "open: — — not read — the channel stands for 'first'" in r1.out
+          and "high: 105 EUR — over the row's region, as its max" in r1.out
+          and "close: 98 EUR — at the end of the row's region, as its last (.rows line 4)" in r2.out
+          and "open: — — not read" in r2.out, (r0.out, r1.out, r2.out))
+    ok, out = refused('beans/price-sheet.md', 'placement: following', 'placement: point', "'first' is over a region")
+    check("gate: rule `line` refuses a `first` on rows that sit at points, which have no start", ok, out)
+    # A LINE OF AMOUNTS, AND `at` AT AN INPUT (core 4.17): a fee is the rate of the highest tier at or below a volume
+    write('beans/fee-schedule.md', FEES)
+    r = save('a market\'s fees by volume', '- action: wrote [[fee-schedule]]')
+    check("gate: a schedule's tiers lie on the line of amounts, counted in USD, saved through the gate",
+          r.returncode == 0 and clean(), r.out[-900:])
+    write('fee.yaml', FEE, T)
+    fees = {v: run(PY, 'bin/reckon.py', '--ad-hoc', os.path.join(T, 'fee.yaml'), '--input', f'volume={v}')
+            for v in ('75000 USD', '50000 USD', '2000000 USD', '75000 EUR')}
+    check("reckon: `at` takes its position from an input — 75000 USD reads the 50000 tier's rate, held from it; 50000 "
+          "its own; 2000000 the top tier's, up to the span's end",
+          fees['75000 USD'].returncode == 0 and '= 0.08 %' in fees['75000 USD'].out
+          and 'state, held from the row before' in fees['75000 USD'].out
+          and '= 0.08 %' in fees['50000 USD'].out and '= 0.05 %' in fees['2000000 USD'].out,
+          {k: v.out[-400:] for k, v in fees.items()})
+    check("...and an amount in another currency lies on another line: refused, naming it",
+          fees['75000 EUR'].returncode != 0 and "'amount:75000 EUR' is no position on the line" in fees['75000 EUR'].out,
+          fees['75000 EUR'].out[-400:])
+    ok, out = refused('beans/fee-schedule.md', 'unit: USD', 'unit: lira', "is no unit of the law")
+    check("gate: rule `line` refuses a line of amounts counted in no unit of the law", ok, out)
     r = run(PY, 'bin/seq.py', 'show', 'rain-gauge', 'september')
     check("seq: `show` prints each row at its moment, a gap as a gap, its unit by name",
           r.returncode == 0 and 'counted in hours' in r.out and '2026-09-14 09:00+02:00' in r.out
