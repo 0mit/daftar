@@ -251,6 +251,18 @@ run oldest first and those from 17.0 newest first, as they were written; a new v
   repetitions with no change to the gate. `each` requires `in:`, because a level belongs to its system. An extent may
   name a system too, and then carries a measure where the system is metered and its aspect is not.
 
+- **daftar v4.17.2** (2026-11-30, code, core 4.17) — **one entry of a bean's details written through the one write
+  path.** The view's write path wrote a bean's statements and its title, summary and tags, never its details, so a page
+  whose draft makes a being that holds its own shape in `details` — a rack lending a line its panels are placed along —
+  could not write it. An op `{op: change, details: <a.b…>, value}` now writes one entry of a bean's details by its path,
+  one to four keys of one word each. It is rewritten where it is, or made under the nearest entry that holds it, and
+  every other line of the bean is kept byte for byte; `null` takes it out. Its value is one line of text, a finite
+  number, or a flat mapping of those, written on one line and read back as the core reads it. Its part, for a grant's
+  cover, is `details`. It is no statement, so no `say` knows it, and the journal entry names it. A malformed path, a
+  nested or multi-line value, an entry that holds entries of its own, a key under a value, what points to a held value,
+  or one entry twice in a write is refused, naming its op, with nothing written (#311). test/view_write_details.py holds
+  it, in CI's whole list. No file of the law changed.
+
 - **daftar v4.17.1** (2026-11-29, code, core 4.17) — **several beans written as one write.** The view's one write path
   (assets/view/lib/view_write.py) wrote one bean a call, each call its own save, so a page whose one edit touches several
   beings — a drawing's draft that makes a point, places it in a zone and moves another — could only make several writes,
