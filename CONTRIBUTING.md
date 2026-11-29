@@ -137,6 +137,7 @@ parts, changes).
    python3 test/view_tags.py
    python3 test/view_unsay.py
    python3 test/view_write_many.py
+   python3 test/view_write_details.py
    python3 test/view_said.py
    python3 test/names.py
    python3 test/view_sheet_words.py

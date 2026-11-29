@@ -231,7 +231,10 @@ beside it. **Several beans as one write** (`write_many(root, who, writes, may=No
 every edit made, every bean read back and judged, then ONE save, its one journal entry naming each bean; a refusal of
 any op of any bean undoes them all, and names its write and its bean. A new being's id is minted first, so another
 bean's ops name it as `new:<ref>` (or `new:<ref>#<id>`, `new:<ref>/<rest>`) — a drawing's draft of several beings,
-saved whole. `write` is `write_many` of one bean.
+saved whole. `write` is `write_many` of one bean. **One entry of a bean's details** (`{op: change, details: <a.b…>,
+value}`): rewritten where it is, else made under the nearest entry that holds it, `null` taking it out; its value one
+line of text, a number or a flat mapping of those; its part `details`, for a grant's cover; what it holds is no
+statement, so no `say` knows it and the journal entry names it — a line a drawn being lends, made with the being.
 
 **Held values on a page.** A card's fact may name a verb whose statements are sealed (`held`). The host whose store
 holds one — the host bean whose `roots` declare it — sends its value only to the gardener, or to a viewer a grant NAMES
