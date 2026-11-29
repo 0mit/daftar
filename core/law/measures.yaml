@@ -66,6 +66,12 @@ lines:
     lines: 1
     systems: potential
     meaning: "how high an electric potential: a position on the line whose zero is a chosen ground, a net the placement names. A voltage is the measure of a region of it, as a temperature difference is of temperature"
+  - line: amount
+    region: "true"
+    metered: any
+    lines: open
+    systems: amount
+    meaning: "how much: a position on the line of one quantity, counted from nothing in its units — an amount traded, a stock held, a number of things — where the rows of a schedule lie, each at the amount it begins at. A series on it is metered in the quantity its `unit` measures, one line a quantity; an amount in a unit that does not convert into that one, another currency among them, lies on another line"
 takes:
   - { placement: place, takes: none }
   - { placement: order, takes: none }

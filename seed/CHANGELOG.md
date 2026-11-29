@@ -251,6 +251,19 @@ run oldest first and those from 17.0 newest first, as they were written; a new v
   repetitions with no change to the gate. `each` requires `in:`, because a level belongs to its system. An extent may
   name a system too, and then carries a measure where the system is metered and its aspect is not.
 
+- **daftar v4.17.0** (2026-11-29, core 4.17, RULE-CHANGE) — **an open and a close, a schedule read at a value, and what a
+  store keeps read where it is kept.** Four suggestions by shamimabdi, ratified by the steward. `stands_for` gains `first`
+  and `last`, the value at the start and at the end of a row's region, read there and nowhere else in it: a candle's open
+  and close beside its `max` and `min` (#301). A line of amounts, `amount`, metered in whatever quantity its series' unit
+  measures, its positions `amount:<count> <unit>` (system `amount-scale`); an amount converts only between units with a
+  factor, so two currencies are two lines; a listed series' last row runs to its span's `to`; and `at` (and `through`)
+  take their position from an input or an earlier step, so a fee is the rate of the highest tier at or below a volume
+  (#302). A record a store keeps has its rows in that store's parts, held to their digests, read by rule `line` in the
+  store's check, whole and a row at a time, and by a reading, beside any parts in files (#299). A row names a statement
+  another store on the host keeps as `<being>#<id>`, at `put` and in the check (#300). And, from #307, the view's write
+  path takes out each knowing act that knew only the statement a page removes. Additive: nothing that passed before stops
+  passing. test/core_read.py and test/store.py hold each.
+
 - **daftar v4.16.1** (2026-11-28, code, core 4.16) — **standard input read as UTF-8 on every system, and a hook event
   read whole.** On Windows, outside UTF-8 mode, a Python reads a piped standard input in the ANSI code page, strictly: in
   cp1252 the bytes of `ف`, `”` and the marks RLM and ZWJ are no letter, so the hook failed closed on any event holding

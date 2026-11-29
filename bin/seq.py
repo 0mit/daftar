@@ -70,6 +70,7 @@ SERIES_DIR = 'series'                     # a series' parts: series/<bean>/<key>
 PART = re.compile(r'^[a-z0-9]+(-[a-z0-9]+)*$')
 WHOLE = re.compile(r'^(0|[1-9][0-9]{0,39})$')
 SIGNED = re.compile(r'^-?(0|[1-9][0-9]{0,39})$')
+AMOUNT = re.compile(r'^(?:amount-scale:)?amount:(-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?) (\S+)$')    # a position on `amount`
 POSITION_COLUMNS = ('at', 'from', 'to')
 K = 2                                     # the coverage factor two readings are compared at: D42's k, overridden by --k
 
@@ -267,6 +268,8 @@ class Series:
         # the system's meter where one is named (27.0: a meter is the system's); else the aspect's
         m = ((self.system.get('restrictions') or {}).get('metered') if self.system else self.aspect.get('metered'))
         self.metered = None if m in (None, 'none') else m
+        # A LINE OF AMOUNTS (core 4.17): metered in whatever quantity the series' unit measures — money, a count, a mass
+        self.amount = m == 'any'
         # A LINE COUNTED BY NEIGHBOURS (28.0): no measure between two positions, and a row lies a number of neighbours
         # after `from` — the ordinal line's nodes, the third meeting of a series of them
         self.counted = not self.metered and bool(self.system) and self.system.get('neighbours') == 'counted'
@@ -292,7 +295,18 @@ class Series:
                                       f"positions in a unit of the line's length, or by neighbours on a line that counts "
                                       f"them (`ordinal-number`); a walk's steps are a course's")
         elif not self.unit:
-            self.err('', f"states no `unit`: what an offset counts, and the resolution held — a unit of {self.metered}")
+            self.err('', f"states no `unit`: what an offset counts, and the resolution held — "
+                         + ("the unit of the amounts it lies at" if self.amount else f"a unit of {self.metered}"))
+        elif self.amount:
+            # the whole law's row of a unit, where the reader has it: a currency and a count are units there too
+            q = self.law.quantity_of(self.unit) or ((getattr(self.law, 'row_of', None) or (lambda _u: None))(self.unit)
+                                                    or {}).get('quantity')
+            if q is None:
+                self.err('.unit', f"'{self.unit}' is no unit of the law: a line of amounts is metered in the quantity "
+                                  f"its series' unit measures")
+            else:
+                self.metered = q
+                self._stride()
         elif self.law.factor(self.unit) is None or not self.law.measures(self.unit, self.metered):
             self.err('.unit', f"'{self.unit}' measures {self.law.quantity_of(self.unit)}, and the line is metered in "
                               f"{self.metered}: an offset counts a unit of the line's own length")
@@ -304,7 +318,7 @@ class Series:
 
     def _stride(self):
         """The grid's stride in whole units, and a listed series' length where the extent states one."""
-        n, u = self.node, self.law.factor(self.unit)
+        n, u = self.node, self._factor(self.unit)
         if self.counted:
             return self._stride_counted()
         if self.kind == 'grid':
@@ -314,7 +328,7 @@ class Series:
                                            f"`{k}` is a repetition's, not a series'")
             ev, each = n.get('every'), n.get('each')
             if isinstance(ev, dict) and ev.get('unit') is not None:
-                f = self.law.factor(ev.get('unit'))
+                f = self._factor(ev.get('unit'))
                 if f is None or not isinstance(ev.get('count'), int):
                     return                                   # the recurrence's own check refuses it
                 s = ev['count'] * f / u
@@ -339,8 +353,9 @@ class Series:
             self.stride = int(s)
         else:
             m = n.get('measure')
-            if isinstance(m, dict) and self.law.factor(m.get('unit')) is not None and exact(m.get('count')) is not None:
-                self.length = exact(m['count']) * self.law.factor(m['unit']) / u
+            if isinstance(m, dict) and self._factor(m.get('unit')) is not None and exact(m.get('count')) is not None \
+                    and u is not None:
+                self.length = exact(m['count']) * self._factor(m['unit']) / u
             elif n.get('to') is not None:
                 a, b = self.offset_of(n.get('from')), self.offset_of(n.get('to'))
                 if a is not None and b is not None:
@@ -433,6 +448,26 @@ class Series:
             return None if '/' in s else m.group(1) + s
         return None
 
+    def _factor(self, unit):
+        """A unit's exact ratio to its quantity's coherent unit; on a line of amounts the series' own unit, a currency's
+        among them, is one: an amount converts only into a unit of its own quantity that has a factor, or into itself."""
+        f = self.law.factor(unit)
+        return Fraction(1) if f is None and getattr(self, 'amount', False) and unit == self.unit else f
+
+    def _amount_held(self, position):
+        """An amount written `amount:<count> <unit>`, in the unit held — a Fraction — or None where it is not one, or
+        its unit does not convert into the one held."""
+        m = AMOUNT.match(str(position))
+        c = exact(m.group(1)) if m else None
+        if c is None:
+            return None
+        if m.group(2) == self.unit:
+            return c
+        f, g = self.law.factor(m.group(2)), self.law.factor(self.unit)
+        if f is None or g is None or self.law.quantity_of(m.group(2)) != self.law.quantity_of(self.unit):
+            return None
+        return c * f / g
+
     def offset_of(self, position):
         """The offset of a position on the line, in units held — a Fraction — or None."""
         start = (self.node or {}).get('from')
@@ -443,6 +478,9 @@ class Series:
             return Fraction(b - a) if a is not None and b is not None else None
         if SIGNED.match(str(position)):
             return Fraction(int(str(position)))
+        if getattr(self, 'amount', False):
+            a, b = self._amount_held(start), self._amount_held(position)
+            return b - a if a is not None and b is not None else None
         if self.metered == 'time':
             ms = self._ms()
             if not ms:
@@ -518,7 +556,7 @@ class Series:
             sf = ch.get('stands_for')
             region = self.cells in ('bounds', 'preceding', 'following')
             position = self.cells in ('point', 'preceding', 'following')
-            if sf in ('mean', 'sum', 'min', 'max') and not region:
+            if sf in ('mean', 'sum', 'min', 'max', 'first', 'last') and not region:
                 self.err(w + '.stands_for', f"'{sf}' is over a region, and the series' rows sit at points (`placement: "
                                             f"{self.cells}`): say where a row's region is with `placement`")
             if sf in ('point', 'instant') and not position:
@@ -574,7 +612,8 @@ class Series:
                 sources.append(('part', name, text))
         else:
             self.err('', f"holds no rows: write them inline (`rows: |`, a table), or in its parts "
-                         f"`{SERIES_DIR}/{self.bean}/{self.key}/<part>.tsv`")
+                         f"`{SERIES_DIR}/{self.bean}/{self.key}/<part>.tsv` — for a record a store keeps, in that store "
+                         f"(`bin/store.py series <store> import {self.bean} {self.key} <part>`)")
             return
         cols = self.columns()
         want = cols + sorted(self.channels)
@@ -802,10 +841,13 @@ class Series:
         if self.cells not in ('following', 'preceding'):
             return pts
         step = self.stride if self.kind == 'grid' and self.stride else 0
+        # A LISTED SERIES' LAST ROW RUNS TO ITS SPAN'S END (core 4.17): a schedule's top tier holds up to the `to` it states
+        end = self.offset_of(self.node.get('to')) if self.kind == 'span' and isinstance(self.node, dict) else None
         out = []
         for i, (p, _a, _b, r) in enumerate(pts):
             if self.cells == 'following':
-                out.append((p, p, pts[i + 1][0] if i + 1 < len(pts) else p + step, r))
+                last = end if end is not None and p is not None and end > p else p + step
+                out.append((p, p, pts[i + 1][0] if i + 1 < len(pts) else last, r))
             else:
                 out.append((p, pts[i - 1][0] if i else p - step, p, r))
         return out
@@ -834,6 +876,16 @@ class Series:
             return {'value': None, 'how': 'not read', 'rows': [], 'why': "beyond the first or the last row: nothing is "
                                                                           "extrapolated"}
         sf, cells = ch.get('stands_for'), self.cells
+        if sf in ('first', 'last'):
+            # THE VALUE AT ONE END OF A REGION: an hour's open is read at its start and its close at its end, never at the
+            # row's own position (under `following` that is the start, where a close would be read an hour early)
+            for p, a, b, r in live:
+                if a != b and x == (a if sf == 'first' else b):
+                    return said(r['cells'][name], f"at the {'start' if sf == 'first' else 'end'} of the row's region, "
+                                                  f"as its {sf}", [r['source']])
+            return {'value': None, 'how': 'not read', 'rows': [],
+                    'why': f"the channel stands for '{sf}', the value at the {'start' if sf == 'first' else 'end'} of a "
+                           f"row's region, and no region {'starts' if sf == 'first' else 'ends'} there"}
         for p, a, b, r in live:                              # a row's own position
             if p is not None and p == x:
                 return said(r['cells'][name], 'row', [r['source']])
@@ -844,6 +896,8 @@ class Series:
                     return said(r['cells'][name], f"over the row's region, as its {sf}", [r['source']])
         before = [t for t in live if t[0] is not None and t[0] < x]
         after = [t for t in live if t[0] is not None and t[0] > x]
+        if sf == 'state' and cells == 'following' and before and not after and before[-1][1] <= x < before[-1][2]:
+            return said(before[-1][3]['cells'][name], 'state, held from the row before', [before[-1][3]['source']])
         if not before or not after:
             return {'value': None, 'how': 'not read', 'rows': [], 'why': "no row's position or region holds it"}
         (p0, _a0, _b0, r0), (p1, _a1, _b1, r1) = before[-1], after[0]

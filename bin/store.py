@@ -236,10 +236,16 @@ class _RowJudge(engine.Judge):
             return None
         being, _, sid = ref.partition('#') if '#' in ref else (b.id, '', ref)
         st = self.S.statement(being, sid)
+        if st is None and '#' in ref:
+            st = self.S.kept_statement(being, sid)     # another store this host keeps (core 4.17)
         if st is None:
             return None
         verb, roles = st
         return (engine.Bean(being, header={'bean': being, 'statements': [{verb: roles}]}), 0, verb, roles)
+
+    def series_parts(self, bean, key):
+        """A series' parts kept in the store this row is put in (rule `line`, core 4.17)."""
+        return self.S.series_parts(bean, key)
 
 
 class Store:
@@ -1070,6 +1076,47 @@ class Store:
                             (bean_id, key, part, sha, data))
         return sha
 
+    def series_parts(self, bean_id, key):
+        """{part: text} of every part of a series this store keeps (`series_import`), each held to the digest it was kept
+        with, as UTF-8: where the rows of a record kept here are read from, by the check and by a reading (core 4.17)."""
+        try:
+            rows = self.db.execute(f"SELECT part, sha256, bytes FROM {self._t('series_part')} WHERE being=? AND key=?",
+                                   (bean_id, key)).fetchall()
+        except sqlite3.OperationalError:
+            return {}                                   # a store made before parts were kept here keeps none
+        out = {}
+        for part, sha, data in rows:
+            data = bytes(data)
+            if hashlib.sha256(data).hexdigest() != sha:
+                raise StoreError(f"the part {bean_id}/{key}/{part} no longer has the bytes it was kept with")
+            out[part] = data.decode('utf-8')
+        return out
+
+    def others(self):
+        """The other stores this host keeps, each opened to be read: what a statement named `<being>#<id>` is found in
+        when this store does not keep that being. In a check, the stores checked beside it (`check`)."""
+        if getattr(self, '_siblings', None) is not None:
+            return self._siblings
+        if getattr(self, '_others', None) is None:
+            self._others = []
+            for n in sorted(kept_here(self.root)):
+                if n == self.name:
+                    continue
+                try:
+                    self._others.append(open_store(n, root=self.root, create=False))
+                except (StoreError, NotHere, sqlite3.Error, OSError):
+                    continue                            # a store this host declares and does not hold here
+        return self._others
+
+    def kept_statement(self, being, sid):
+        """(verb, roles) of the statement `(being, id)` another store on this host keeps, or None."""
+        for other in self.others():
+            if other.has_being(being):
+                st = other.statement(being, sid)
+                if st is not None:
+                    return st
+        return None
+
     def series_export(self, bean_id, key, part, dest=None):
         r = self.db.execute('SELECT sha256, bytes FROM series_part WHERE being=? AND key=? AND part=?',
                             (bean_id, key, part)).fetchone()
@@ -1121,9 +1168,14 @@ def check(stores, *, root=ROOT, law=None, garden=None):
         law = dmjudge.garden_law(root, dmjudge.carried(root))
     for s in stores:
         s._law, s._garden, s._judge = law, garden, None
-    with one_snapshot(stores):
-        return dmjudge.judge(law, dmjudge.Scope.union(garden, lambda law, garden, base: _check(stores, garden, law, base),
-                                                      root=root))
+        s._siblings = [x for x in stores if x is not s]     # a `<being>#<id>` another of them keeps (core 4.17)
+    try:
+        with one_snapshot(stores):
+            return dmjudge.judge(law, dmjudge.Scope.union(garden, lambda law, garden, base: _check(stores, garden, law,
+                                                                                                   base), root=root))
+    finally:
+        for s in stores:
+            s._siblings = None
 
 
 @contextlib.contextmanager
@@ -1570,6 +1622,13 @@ def _union_garden(stores, garden):
                 added[bid] = 0
             nb = engine.Bean(bid, path=(bean.path if bean is not None else None), header=header, raw=None)
             G.beans[bid] = nb
+
+    def parts(bean_id, key):                 # A RECORD'S PARTS KEPT IN A STORE (core 4.17): rule `line` reads them there
+        out = {}
+        for s in stores:
+            out.update(s.series_parts(bean_id, key))
+        return out
+    G.series_parts = parts
     return G, added
 
 

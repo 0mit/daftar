@@ -227,6 +227,38 @@ elif step == 'here':
     vm.ROOT = os.path.abspath('.')
     say(kept={k: [v[0], v[2]] for k, v in kept.items()}, path=s.path, titled=titled, fm=vm.stored_fm('vol-t'),
         none=vm.stored_fm('vol-nowhere'), made=vm.stored_fm('c-1'))
+elif step == 'kept':
+    # a record kept only in a store, its rows only in that store's parts (core 4.17, #299)
+    t, u = store.open_store('t', root='.'), store.open_store('u', root='.')
+    t.being('logger-k', 'document', 'a logger')
+    t.put('logger-k', 'read', {'id': 'm', 'by': 'nas', 'at': '2026-11-02T10:00:00+00:00'})
+    rec = {'id': 'hours', 'of': 'self', 'series': {
+        'grid': {'of': 'time', 'in': 'gregorian-civil', 'every': {'count': '1', 'unit': 'h'}, 'from': '2026-11-02 10:00+00:00'},
+        'unit': 'h', 'placement': 'point', 'holds': [{'name': 'level', 'quantity': 'ratio', 'unit': '%', 'stands_for': 'point'}]}}
+    t.put('logger-k', 'record', rec, act='logger-k#m')
+    os.makedirs('series/logger-k/hours', exist_ok=True)
+    open('series/logger-k/hours/0.tsv', 'w', newline='\n').write('level\n84\n83\n81\n')
+    sha = t.series_import('logger-k', 'hours', '0')
+    os.remove('series/logger-k/hours/0.tsv')
+    os.rmdir('series/logger-k/hours'); os.rmdir('series/logger-k')
+    parts = t.series_parts('logger-k', 'hours')
+    open('level.yaml', 'w').write('what: "the level at eleven"\nsteps:\n  - { id: v, op: at, series: "logger-k#hours", '
+                                  'channel: level, position: "2026-11-02 11:00+00:00" }\n')
+    level = subprocess.run([sys.executable, 'bin/reckon.py', '--ad-hoc', 'level.yaml'], capture_output=True, text=True)
+    # a knowing act in one store whose `from` is a statement another store on this host keeps (core 4.17, #300)
+    u.being('report-k', 'document', 'a report')
+    try:
+        derived = u.put('report-k', 'derive', {'id': 'worked', 'by': 'nas', 'from': ['logger-k#m'],
+                                               'at': '2026-11-02T12:00:00+00:00'})
+    except store.StoreError as e:
+        derived = 'refused: ' + str(e)
+    gone = refused(lambda: u.put('report-k', 'derive', {'id': 'nowhere', 'by': 'nas', 'from': ['logger-k#zz'],
+                                                        'at': '2026-11-02T12:00:00+00:00'}))
+    mine = lambda fs: [f for f in fs if any(b in str(f) for b in ('logger-k', 'report-k'))]
+    whole = mine(store.check([t, u]))
+    store.UNION_ROWS = 1                                    # each store judged a row at a time, as a large one is
+    by_row = mine(store.check([t, u]))
+    say(sha=sha, parts=parts, level=level.stdout + level.stderr, derived=derived, gone=gone, whole=whole, by_row=by_row)
 '''
 
 
@@ -414,6 +446,23 @@ try:
           and j['none'] == {} and j['made'].get('statements') and 'make' in j['made']['statements'][0], j and j.get('fm'))
     r = grow.run(PY, 'bin/store.py', 'check', 't', cwd=G)
     check("...and `store.py check` judges it over git", 'store check: 1 store(s)' in r.out, r.out[-600:])
+
+    # ---- kept: a record and its rows kept only in a store; a knowing act in one store from a statement in another
+    write('beans/nas.md', doc('nas', 'host', 'say: { by: sam, at: now }',
+                              f'name: {{ by: dns, of: self, as: "{me}.example.org" }}',
+                              details=f"details:\n  roots:\n    test:\n      system: unix-filesystem\n      at: \"{me}:{S}\"\n"
+                                      f"  stores:\n    t:\n      at: \"root:test/t.sqlite\"\n      form: sqlite\n"
+                                      f"    u:\n      at: \"root:test/u.sqlite\"\n      form: sqlite\n"))
+    r = save('a second store on the host', '- action: [[nas]] keeps a second store, u')
+    j, r = probe('kept', S)
+    check("kept: a series whose record and rows a store alone keeps — its part kept there by its digest, read back",
+          j and j['parts'] == {'0': 'level\n84\n83\n81\n'} and len(j['sha']) == 64, (j, r.out[-1200:]))
+    check("...a reading reads it at a position, from the store's part", j and '= 83 %' in j['level'], j and j['level'])
+    check("...a knowing act in one store takes `from` a statement another store on the host keeps; one kept nowhere is "
+          "refused", j and isinstance(j['derived'], str) and not j['derived'].startswith('refused')
+          and 'is no statement' in (j.get('gone') or ''), j and (j['derived'], j['gone']))
+    check("...and the check finds nothing of either, judged whole and a row at a time as a large store is",
+          j and j['whole'] == [] and j['by_row'] == [], j and (j['whole'], j['by_row']))
     shutil.rmtree(S)
     shutil.rmtree(os.path.join(G, 'series'), ignore_errors=True)
     r = grow.run(PY, 'core/check.py', cwd=G)
