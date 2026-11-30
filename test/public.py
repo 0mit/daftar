@@ -35,7 +35,8 @@ def run(*a, cwd=None):
 
 T = tempfile.mkdtemp(prefix="dmpub-")
 G = os.path.join(T, "g")
-_g = grow.garden(grow.release(os.path.join(T, "release")), G, "keeper")
+_rel = grow.release(os.path.join(T, "release"))
+_g = grow.garden(_rel, G, "keeper")
 assert _g.returncode == 0, _g.out
 write(os.path.join(G, "beans", "someone.md"), bean("someone", "person", "a person", "own: { by: theone, of: self }",
                                                    'name: { by: mail, of: self, as: "a@example.org" }'))
@@ -202,6 +203,98 @@ os.remove(os.path.join(G, "PUBLIC-DENY"))
 
 _dead = [c for cells in _scoped for c in cells[1:] if not os.path.isfile(os.path.join(ROOT, *c.split("/")))]
 check("every file a line of this repository's PUBLIC-ALLOW is scoped to exists", not _dead, _dead)
+
+# ---- a title the seed's templates give a bean is the law's text: a garden that keeps it took it from the seed ----------
+with open(os.path.join(ROOT, "seed", "agents-work.md.template"), encoding="utf-8") as fh:
+    _seed_title = next(l for l in fh if l.startswith("title:")).split(":", 1)[1].strip().strip('"')
+write(os.path.join(G, "beans", "rulebook.md"), bean("rulebook", "contract", _seed_title, "own: { by: someone, of: self }"))
+commit("the seed's template says: %s\n" % _seed_title, "neutral")
+r = dmpublic()
+check("a bean's title that a seed template gives (agents-work's) is not a leak where the seed says it",
+      r.returncode == 0, r.stdout + r.stderr)
+_own_title = _seed_title.replace("every agent", "each helper")
+write(os.path.join(G, "beans", "rulebook.md"), bean("rulebook", "contract", _own_title, "own: { by: someone, of: self }"))
+commit("the garden wrote: %s\n" % _own_title, "neutral")
+r = dmpublic()
+check("...while a title the garden wrote itself stays guarded, though it share words with the seed's",
+      r.returncode == 1 and _own_title.lower() in r.stdout, r.stdout + r.stderr)
+os.remove(os.path.join(G, "beans", "rulebook.md"))
+
+# ---- the pre-push hook: every garden a clone names (`git config --get-all daftar.garden`) -------------------------------
+# A clone edited beside two gardens can leak either's names, and `git config --get` gives the LAST value alone: the hook
+# reads every value, runs the guard for each, and refuses the push if any refuses it. Driven by a real push to a bare
+# remote, so git runs the hook as it does on every machine; the hook's clone holds this repository's tools untracked, so
+# the guard reads only what the test commits. The second rehearsal garden is grown from the same release as the first.
+G2 = os.path.join(T, "other")                 # neither garden's path holds the other's, so each is found in what is said
+_g2 = grow.garden(_rel, G2, "keeper")
+assert _g2.returncode == 0, _g2.out
+write(os.path.join(G2, "beans", "lindenhall.md"), bean("lindenhall", "host", "a machine", "own: { by: keeper, of: self }"))
+H, B = os.path.join(T, "hooked"), os.path.join(T, "remote.git")
+run("git", "init", "-q", "--bare", B)
+run("git", "init", "-q", H)
+run("git", "-C", H, "symbolic-ref", "HEAD", "refs/heads/master")
+run("git", "-C", H, "remote", "add", "origin", B)
+for _part in ("bin", "core", os.path.join("seed", "knowledge")):       # the guard, the core it reads a garden by
+    shutil.copytree(os.path.join(ROOT, _part), os.path.join(H, _part),
+                    ignore=shutil.ignore_patterns("__pycache__"))
+shutil.copy(os.path.join(ROOT, "seed", "PUBLIC-ALLOW"), os.path.join(H, "seed", "PUBLIC-ALLOW"))
+write(os.path.join(H, ".gitignore"), "bin/\nseed/\ncore/\n")
+_hooks = os.path.join(H, ".git", "hooks")
+os.makedirs(_hooks, exist_ok=True)
+for _name in ("pre-push", "python.sh"):                       # as bin/install.py copies them: LF, the hook executable
+    with open(os.path.join(ROOT, "bin", "hooks", _name), "rb") as fh:
+        _src = fh.read().replace(b"\r\n", b"\n")
+    with open(os.path.join(_hooks, _name), "wb") as fh:
+        fh.write(_src)
+os.chmod(os.path.join(_hooks, "pre-push"), 0o755)
+run("git", "-C", H, "config", "core.hooksPath", _hooks.replace("\\", "/"))   # a global hooksPath must not hide it
+run("git", "-C", H, "config", "daftar.python", sys.executable.replace("\\", "/"))
+
+def hcommit(text, msg="a neutral message"):
+    write(os.path.join(H, "doc.md"), text)
+    run("git", "-C", H, "add", "-A")
+    return run("git", "-C", H, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", msg)
+
+def hpush():
+    r = run("git", "-C", H, "push", "-q", "origin", "HEAD:refs/heads/master")
+    return r.returncode, r.stdout + r.stderr
+
+def hundo():
+    run("git", "-C", H, "reset", "-q", "--hard", "origin/master")
+
+hcommit("an example on host-a\n")
+code, out = hpush()
+check("the hook with no daftar.garden says nothing was checked, and lets the push through",
+      code == 0 and "NOTHING was checked" in out, out)
+run("git", "-C", H, "config", "daftar.garden", G)
+run("git", "-C", H, "config", "--add", "daftar.garden", G2)
+_last = run("git", "-C", H, "config", "--get", "daftar.garden").stdout.strip()
+hcommit("we measured this on quietbox\n")
+code, out = hpush()
+check("a push naming a bean of the FIRST garden daftar.garden names is refused, though `--get` gives only the last",
+      _last == G2 and code != 0 and "quietbox" in out and G in out, (_last, out))
+hundo()
+hcommit("the tree sits on lindenhall\n")
+code, out = hpush()
+check("...and one naming a bean of the second", code != 0 and "lindenhall" in out and G2 in out, out)
+hundo()
+hcommit("quietbox and lindenhall\n")
+code, out = hpush()
+check("one push naming both is refused with what it names of each: every garden is checked",
+      code != 0 and "quietbox" in out and "lindenhall" in out, out)
+hundo()
+hcommit("an example on host-a, and another machine\n", "moved it to lindenhall")
+code, out = hpush()
+check("a commit message naming the second garden's bean is refused too", code != 0 and "commit message" in out, out)
+hundo()
+hcommit("an example on host-a, and another machine\n")
+code, out = hpush()
+check("a push that names neither garden passes, each garden read", code == 0 and G in out and G2 in out, out)
+run("git", "-C", H, "config", "--add", "daftar.garden", os.path.join(T, "nowhere"))
+hcommit("one more example on host-a\n")
+code, out = hpush()
+check("a value that names no garden refuses the push, as a single one did: nothing passes that was not checked",
+      code != 0 and "is not a garden" in out, out)
 
 shutil.rmtree(T, ignore_errors=True)
 print("\npublic: %d failed" % len(FAILS))
