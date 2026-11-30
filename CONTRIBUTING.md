@@ -169,20 +169,23 @@ A garden is private; this is not, and the two are edited in the same sessions. W
 beans — it is the prose around them: an example path in a comment, a measurement written with the machines'
 real names, a commit message, a pull request body. Those are the places nobody greps.
 
-    git config daftar.garden /path/to/your/garden     # once per clone
+    git config daftar.garden /path/to/your/garden            # once per clone
+    git config --add daftar.garden /path/to/another/garden   # each further garden the same hands edit
     python3 bin/public.py --garden <path> [--range origin/master..HEAD] [--text pr-body.md]
 
 `bin/install.sh` installs a **pre-push hook** that runs it over the files and over the messages of the
-commits being pushed. It derives the forbidden names from the garden itself — every bean and mapping id,
-the value of every identity anchor, root names — so a bean added tomorrow is covered tomorrow, and nobody
-maintains a denylist. It guards names of three letters and more, bean titles of three words and more, and every network
-and email address a bean holds (those kept for documentation aside). A word the published technology catalogue carries,
-or the law's own name for a kind of being, is not a leak; a word of the other published tables is public only in its
-own table; anything else that is genuinely public goes in `seed/PUBLIC-ALLOW` with its reason.
+commits being pushed, once for every garden `daftar.garden` names (`git config --get-all`), and refuses the push if
+it refuses it for any one: a clone edited beside two gardens can leak either's names. It derives the forbidden names
+from the garden itself — every bean and mapping id, the value of every identity anchor, root names — so a bean added
+tomorrow is covered tomorrow, and nobody maintains a denylist. It guards names of three letters and more, bean titles
+of three words and more, and every network and email address a bean holds (those kept for documentation aside). A word
+the published technology catalogue carries, the law's own name for a kind of being, or a title the seed's templates
+give a bean, is not a leak; a word of the other published tables is public only in its own table; anything else that
+is genuinely public goes in `seed/PUBLIC-ALLOW` with its reason.
 
-**Check the pull request body too.** The hook cannot see it: write it to a file, run `--text` over it, then
-open the pull request. This rule exists because five estate names reached this repository in one night, in
-comments and pull request text, and were found by the operator rather than by a diff.
+**Check the pull request body too.** The hook cannot see it: write it to a file, run `--text` over it for each
+garden, then open the pull request. This rule exists because five estate names reached this repository in one night,
+in comments and pull request text, and were found by the operator rather than by a diff.
 
 Say it without the name: "one host", "another machine", `/home/user/tree`, `host-a` and `host-b`.
 
@@ -253,7 +256,7 @@ site/board.py`, and commit the page. `python3 test/site.py` builds the page agai
 until the committed page agrees with it. It also checks that the page parses under a policy that runs no script and
 loads no style but the site's own, that every link inside the site resolves, that nothing is loaded from outside it,
 and that every issue form asks for the situation and warns against pasting from a garden; with `git config
-daftar.garden` set, it runs the leak guard over every file of the site.
+daftar.garden` set, it runs the leak guard over every file of the site, for each garden it names.
 
 To ask rather than propose (a need, a use case, a suggestion, a question, a bug), open an issue. Each form asks for
 the situation in your own words, and for nothing from your garden.

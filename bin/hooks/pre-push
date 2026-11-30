@@ -5,12 +5,16 @@
 # code: an example path in a comment, a measurement written with the machines' real names, a commit
 # message. This runs on every push, over the files and over the messages of the commits being pushed.
 #
-# It needs to know which garden to derive the names from:
+# It needs to know which gardens to derive the names from:
 #     git config daftar.garden /path/to/your/garden
-# With no such config it says so once and lets the push through: a repository with no garden beside it
-# has nothing to leak, and a hook that blocks work it cannot judge is a hook people disable.
-GARDEN=$(git config --get daftar.garden || true)
-[ -n "$GARDEN" ] || { echo "pre-push: no daftar.garden configured — NOTHING was checked for estate names; if you keep a garden, run: git config daftar.garden <its path>"; exit 0; }
+#     git config --add daftar.garden /path/to/another/garden     # each further garden the same hands edit
+# Every value is read, and the push is refused if the guard refuses it for any one of them: a clone edited
+# beside two gardens leaks either's names, and a hook that read one value alone would guard one garden and
+# say nothing of the other. With no such config it says so once and lets the push through: a repository
+# with no garden beside it has nothing to leak, and a hook that blocks work it cannot judge is a hook
+# people disable.
+GARDENS=$(git config --get-all daftar.garden || true)
+[ -n "$GARDENS" ] || { echo "pre-push: no daftar.garden configured — NOTHING was checked for estate names; if you keep a garden, run: git config daftar.garden <its path> (and git config --add daftar.garden <path> for each further one)"; exit 0; }
 REPO=$(git rev-parse --show-toplevel)
 # WHICH PYTHON: the first that runs AND imports yaml (python.sh, installed beside this hook, says how).
 _here=$(dirname "$0")
@@ -19,8 +23,18 @@ _here=$(dirname "$0")
 daftar_choose_python || exit 1
 RANGE="origin/master..HEAD"
 git rev-parse --verify -q origin/master >/dev/null 2>&1 || RANGE=""
-if [ -n "$RANGE" ]; then
-  daftar_py "$REPO/bin/public.py" --garden "$GARDEN" --repo "$REPO" --range "$RANGE" || exit 1
-else
-  daftar_py "$REPO/bin/public.py" --garden "$GARDEN" --repo "$REPO" || exit 1
-fi
+# One value a line (a path may hold a space). The loop reads a here-document, so it runs in this shell and
+# REFUSED outlives it; each guard is given no standard input, since the loop's is the here-document. Every
+# garden is checked, so one push reports what it names of each.
+REFUSED=
+while IFS= read -r GARDEN; do
+  [ -n "$GARDEN" ] || continue
+  if [ -n "$RANGE" ]; then
+    daftar_py "$REPO/bin/public.py" --garden "$GARDEN" --repo "$REPO" --range "$RANGE" </dev/null || REFUSED=yes
+  else
+    daftar_py "$REPO/bin/public.py" --garden "$GARDEN" --repo "$REPO" </dev/null || REFUSED=yes
+  fi
+done <<EOF
+$GARDENS
+EOF
+[ -z "$REFUSED" ] || exit 1

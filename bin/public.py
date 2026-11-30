@@ -32,7 +32,9 @@ already says). The other tables — occupations, fields of education — are tho
 `manager` among them, and a host a garden calls `manager` is its own name: they are public only in their own files. Anything else that is genuinely public — the account name, the project name — goes in
 `seed/PUBLIC-ALLOW`, one word per line, which is a decision recorded rather than a special case in code. A line
 may name the files the word is public IN (`<word> <path> ...`): a consent given for one page is not a consent
-given for every file, commit message and pull request.
+given for every file, commit message and pull request. A title one of the seed's templates gives the bean it makes
+(seed/*.template: `agents-work`'s) is the law's text, which a garden that keeps it took from the seed; it is not a
+leak either, and PUBLIC-ALLOW, a word a line, could not say it.
 
     python3 bin/public.py --garden <path> [--repo <path>] [--range origin/master..HEAD] [--text FILE]
 
@@ -217,7 +219,30 @@ def public_words(garden):
     ok |= _table_words(os.path.join(HERE, '..', 'seed', 'knowledge', 'technology.tsv'))
     ok |= _law_words()
     ok |= {w for w, paths in _allow_lines() if not paths}
+    ok |= _seed_titles()
     return ok
+
+
+@functools.lru_cache(maxsize=None)
+def _seed_titles():
+    """The title each of the seed's templates gives the bean it makes (`agents-work`'s): a garden that keeps it took it
+    from the law, as it took the bean's id, and the seed this repository publishes says it. Written as a title is
+    guarded, its words one space apart and in lower case, so it is subtracted whole; a title a garden wrote itself
+    stays guarded, though it share a word with one."""
+    out = set()
+    seed = os.path.join(HERE, '..', 'seed')
+    try:
+        names = sorted(n for n in os.listdir(seed) if n.endswith('.template'))
+    except OSError:
+        return frozenset()
+    for name in names:
+        try:                                       # a placeholder (`@@GARDENER@@`) is no YAML until germination fills it
+            fm = yaml.safe_load(re.sub(r'@@[A-Z_]+@@', 'x', dmparse.read(os.path.join(seed, name))[0])) or {}
+        except Exception:
+            continue
+        if isinstance(fm, dict) and isinstance(fm.get('title'), str) and len(fm['title'].split()) >= 3:
+            out.add(' '.join(fm['title'].split()).lower())
+    return frozenset(out)
 
 
 @functools.lru_cache(maxsize=None)

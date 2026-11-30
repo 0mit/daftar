@@ -343,15 +343,22 @@ def issue_forms():
 
 # ---- 8. the leak guard ----------------------------------------------------------------------------------------------
 def leak_guard():
-    garden = os.environ.get("DAFTAR_GARDEN", "").strip() or \
-        run("git", "-C", ROOT, "config", "--get", "daftar.garden").stdout.strip()
-    if not garden:
+    """Every garden `$DAFTAR_GARDEN` names, or else every value of `git config daftar.garden` (the pre-push hook reads
+    them all: a clone edited beside two gardens leaks either's names)."""
+    configured = run("git", "-C", ROOT, "config", "--get-all", "daftar.garden").stdout.splitlines()
+    gardens = [g for g in [os.environ.get("DAFTAR_GARDEN", "").strip()] if g] or [g.strip() for g in configured if g.strip()]
+    if not gardens:
         check("no garden to derive estate names from (CI has none): the leak check runs where a garden is — "
               "git config daftar.garden <path>", True)
         return
+    for garden in gardens:
+        leak_guard_one(garden)
+
+
+def leak_guard_one(garden):
     if not os.path.isdir(os.path.join(garden, "beans")):
         check("the garden $DAFTAR_GARDEN or git config daftar.garden names is a garden", False,
-              "it has no beans/, so no estate names can be derived from it")
+              f"{garden} has no beans/, so no estate names can be derived from it")
         return
     sys.path.insert(0, os.path.join(ROOT, "bin"))
     import public as dmpublic
@@ -369,8 +376,8 @@ def leak_guard():
         here = words - dmpublic.allowed_in(f)
         bad += [f"{f}:{line}: {w}" for w, line in dmpublic.hits(read(path), here).items()]
         bad += [f"{f} (its name): {w}" for w in dmpublic.hits(f, here)]
-    check(f"no file under site/ or .github/ISSUE_TEMPLATE/ names the estate of the configured garden ({n} files, "
-          f"{len(words)} names; a word seed/PUBLIC-ALLOW makes public in one file is public there only)",
+    check(f"no file under site/ or .github/ISSUE_TEMPLATE/ names the estate of the configured garden {garden} "
+          f"({n} files, {len(words)} names; a word seed/PUBLIC-ALLOW makes public in one file is public there only)",
           not bad, "; ".join(sorted(bad)))
 
 

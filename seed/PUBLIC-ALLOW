@@ -35,6 +35,17 @@ rights@ilo.org seed/knowledge/SOURCES.md  # the International Labour Organizatio
                  # rights in its works, named where ISCO-08's source says whom it asked.
 smb              # a row of the law's own `net_protocols` registry: a garden that names a bean after the protocol
                  # took the name from the law.
+lan              # the law's own word, an `exposure` (core/law/forms.yaml: loopback, lan, link, internet), and the
+                 # ordinary one, a local area network, which this repository's prose and tests say: a garden that names a
+                 # service or a network so took the word from the law and the world. With siemens, paging and networking
+                 # below, the steward's word, 2026-11-30 ("Guard both gardens", "All four, global"): one garden's guard
+                 # refused this repository's own law over the four.
+siemens          # the SI unit of conductance, a row of the law's own `units` (core/law/units.yaml): a garden whose maker
+                 # is called so names a word the law says.
+paging           # an ordinary word of the law's meanings ("paging space", core/law/systems.yaml): a garden that names a
+                 # system so took the word from the world.
+networking       # an ordinary word, in the law's name tables (seed/names/) and a library the view vendors: a garden that
+                 # names a class of products so took the word from the world.
 git@github.com   # GitHub's SSH user and host, the same for every repository there: a remote begins with it and
                  # names no one. The address pattern reads it as an email address.
 192.168.0.0/24   # RFC 1918's private range, the default network of countless routers: it identifies no estate,
