@@ -294,6 +294,11 @@ try:
           and crosswalk.follow(B['flu'], 'use.of/hold.of/title', B) == 'Sick time off',
           [crosswalk.follow(B['flu'], p, B) for p in ('use.of/hold.of', 'use.of/hold[by=sam].of', 'use.of/part.of',
                                                        'use.of/hold.of/title')])
+    keyed = [crosswalk.follow(B['walk-leave'], p, B) for p in ('step[id=approved].walk.final', 'step[id=asked].walk.final',
+                                                               'step.walk.exit')]
+    check("a path may read a key inside the form its role holds (`<verb>.<role>.<key>`): of a walk's steps, the one it "
+          "names, nothing where that one's form holds no such key, and without a filter the first whose form holds it",
+          keyed == ['true', None, 'true'], keyed)
 
     L = Law.load(('VOCAB.md', {}))
     kept = dict(L.crosswalks)
@@ -320,6 +325,32 @@ try:
           and any('`many` is true, with the `model`' in m for m in probs) and any('`position` is one of' in m for m in probs)
           and any('`stands` names' in m for m in probs), probs)
     check("...and the law as it stands passes", not L.crosswalk_problems(), L.crosswalk_problems())
+    L.crosswalks['odoo-17.0-hr.leave'] = dict(kept['odoo-17.0-hr.leave'], fields={
+        'a': {'from': 'obligatory.clause.due'}, 'b': {'from': 'use.of/step.walk.final'}})
+    good = [m for _w, m in L.crosswalk_problems()]
+    L.crosswalks['odoo-17.0-hr.leave'] = dict(kept['odoo-17.0-hr.leave'], fields={
+        'a': {'from': 'obligatory.clause.dew'}, 'b': {'from': 'use.of.due'}, 'c': {'from': 'obligatory.clause.due/title'}})
+    bad_keys = [m for _w, m in L.crosswalk_problems()]
+    L.crosswalks.clear(); L.crosswalks.update(kept)
+    check("...a path to a key inside the form a role holds, as the form names it, is in form; a key the form does not "
+          "name, a key of a role that holds no form, and a path going on from a key are not",
+          not good and any('dew is no key of the form clause' in m for m in bad_keys)
+          and any('of of use holds no form, so no key is read inside it' in m for m in bad_keys)
+          and any("'obligatory.clause.due' reads no being, so no path goes on from it" in m for m in bad_keys),
+          (good, bad_keys))
+    due_row = {'crosswalk': 'tasks-1-task', 'system': 'tasks', 'series': '1', 'model': 'task', 'kind': 'event',
+               'format': 'json', 'act': {'verb': 'read'}, 'meaning': "a task and the day it falls due",
+               'fields': {'id': {'from': 'bean'}, 'due': {'from': 'obligatory.clause.due'}}}
+    LD = Law.load(('VOCAB.md', {'crosswalks': [due_row]}))
+    carry = crosswalk.Carry(LD, 'tasks-1-task')
+    being, sts, listed, _n, _a, _h = carry.into({'id': 'task-a', 'due': '2026-12-05'})
+    ob = next((r for v, r in sts if v == 'obligatory'), {})
+    back = carry.back('task-a', [('obligatory', {'of': 'task-a#asked', 'through': 'self', 'clause': {'due': '2026-12-05'}})])
+    check("...and read both ways: an import writes the value inside the form, `obligatory: { …, clause: { due } }`, and "
+          "an export reads it back from there",
+          not [m for _w, m in LD.crosswalk_problems()] and being == 'task-a' and ob.get('clause') == {'due': '2026-12-05'}
+          and 'clause.due' not in ob and not listed and back == [({'id': 'task-a', 'due': '2026-12-05'}, [])],
+          (LD.crosswalk_problems(), being, sts, listed, back))
     L.crosswalks['odoo-17.0-hr.leave'] = dict(kept['odoo-17.0-hr.leave'], fields={
         'state': {'stands': 'step', 'map': {'asked': 'confirm'}}, 'kind': {'stands': {'final': 'validate'}}})
     good = [m for _w, m in L.crosswalk_problems()]

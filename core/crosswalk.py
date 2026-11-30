@@ -29,6 +29,10 @@ names a statement (`<bean>#<id>`) reaches that statement: the next step, where i
 alone — `use.of/hold.of` is what the allowance an absence uses holds, never the employment's first allowance — and one
 of another verb reads the bean it is in, as `use.of/part.of` reads the employment's department.
 
+A PATH MAY READ A KEY INSIDE A FORM: `obligatory.clause.due` is the day the clause of the bean's first `obligatory` that
+holds one falls due, `due` a key of the form `clause` that role holds (core/law/measures.yaml) — read, and written back,
+where the role's own value would be.
+
 A ROW MAY SELECT WHAT REACHES IT (`reached`), the other side of `within`: the beans the records of another model reach
 by a path, through any of their statements its last step reads — an employment holds several allowances, each of one
 kind of time off.
@@ -50,7 +54,8 @@ from core import formats  # noqa: F401 — the records a row reads and writes (2
 from core.check import garden_law
 from core.inforce import InForce
 
-PATH = re.compile(r'^(?P<verb>[a-z][a-z-]*)(\[(?P<filters>[a-z-]+=[^,\]]+(,[a-z-]+=[^,\]]+)*)\])?\.(?P<role>[a-z]+)$')
+PATH = re.compile(r'^(?P<verb>[a-z][a-z-]*)(\[(?P<filters>[a-z-]+=[^,\]]+(,[a-z-]+=[^,\]]+)*)\])?'
+                  r'\.(?P<role>[a-z]+(\.[a-z][a-z0-9_]*)*)$')
 OWN = ('title', 'summary', 'bean')
 
 
@@ -59,12 +64,13 @@ class Refused(Exception):
 
 
 def parse_path(path):
-    """(verb, {role: (value, …)}, role) of a statement path, or None where it is the bean's own title, summary or id."""
+    """(verb, {role: (value, …)}, role) of a statement path, or None where it is the bean's own title, summary or id. The
+    role is `<role>.<key>…` where the path reads a key inside the form the role holds (`obligatory.clause.due`)."""
     if path in OWN:
         return None
     m = PATH.match(str(path))
     if not m:
-        raise Refused(f"{path!r} is no path: title, summary, bean, or <verb>[<role>=<value>,…].<role>")
+        raise Refused(f"{path!r} is no path: title, summary, bean, or <verb>[<role>=<value>,…].<role>[.<key>…]")
     filters = {k: tuple(v.split('|')) for k, v in (f.split('=', 1) for f in (m.group('filters') or '').split(',') if f)}
     return m.group('verb'), filters, m.group('role')
 
@@ -121,10 +127,11 @@ def read_step(bean, step, named=None, unseal=None, held=False, every=False, hold
             r = unseal(bean.id, v, r) if unseal else None
             if not isinstance(r, dict):
                 continue
-        if all(str(r.get(k)) in vals for k, vals in filters.items()) and role in r:
+        v = _getp(r, role)                              # the role, or a key inside the form it holds
+        if all(str(r.get(k)) in vals for k, vals in filters.items()) and v is not None:
             if not every:
-                return r[role]
-            out.append(r[role])
+                return v
+            out.append(v)
     return out if every else None
 
 
@@ -449,7 +456,7 @@ class Carry:
                 self._paths[f] = (verb, (verb, tuple(sorted(one.items()))), one, role)
         self._named = {}                                   # a statement's group -> the roles fields of the row write in it
         for f, (verb, key, one, role) in self._paths.items():
-            self._named.setdefault(key, set()).update({role} | set((self.fields[f].get('with') or {})))
+            self._named.setdefault(key, set()).update({role.split('.', 1)[0]} | set((self.fields[f].get('with') or {})))
         if self.verb:
             self._named[(self.verb, tuple(sorted(self.filters.items())))] = {
                 str(sp['from']).split('.')[0] for sp in self.fields.values() if isinstance(sp, dict) and 'from' in sp
@@ -631,7 +638,7 @@ class Carry:
             roles = groups.get(key)
             if roles is None:
                 roles = groups[key] = dict(one)
-            roles[role] = v
+            _setp(roles, role, v)                                   # the role, or a key inside the form it holds
             for r2, f2 in (spec.get('with') or {}).items():
                 if f2 in vals:
                     roles[r2] = vals[f2]
@@ -757,8 +764,8 @@ class Carry:
                         continue
                     pverb, flt, role = p
                     hit = next((r for vv, r in statements if vv == pverb
-                                and all(str(r.get(k)) in vs for k, vs in flt.items()) and role in r), None)
-                    v = hit.get(role) if hit else None
+                                and all(str(r.get(k)) in vs for k, vs in flt.items()) and _getp(r, role) is not None), None)
+                    v = _getp(hit, role) if hit else None
                     if isinstance(v, dict) and spec.get('unit') is not None:
                         v = v.get('count')
                     v = self._out(fname, spec, v) if v is not None else None
