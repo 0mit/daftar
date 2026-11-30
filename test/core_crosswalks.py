@@ -84,6 +84,13 @@ try:
     check("...the same bean is the same record number every time, and different beans differ",
           crosswalk.number('hr.department', 'eng') == eng.get('id') != qa.get('id')
           and crosswalk.Reader(G, 'odoo', '17.0').records('hr.department', beans={'qa'})[0]['id'] == qa.get('id'))
+    D = crosswalk.Reader(G, 'odoo', '17.0')
+    D.rows['res.company'] = dict(D.rows['res.company'], fields={
+        'name': {'from': 'title'}, 'email': {'drop': "a company's mail is not this row's to give"}})
+    dropped = D.records('res.company')
+    check("a field dropped (`drop`, with its why) in a row read one way is carried into no record, never read as the "
+          "bean's title: the records hold the row's other fields alone",
+          [sorted(c) for c in dropped] == [['id', 'name']] and dropped[0]['name'] == 'Acme', dropped)
     try:
         R.records('hr.job')
         check("a model the law does not cross is refused, never guessed", False)
