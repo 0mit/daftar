@@ -16,7 +16,8 @@ writes is the row's, and nothing of a standard is known here by name.
 A FIELD MAY READ WHAT A STATEMENT HOLDS AS ODOO WRITES IT: a position (`position: from | to | days | moment-from |
 moment-to`: an extent's first or last day, the days it spans, or the first or last moment of its days in the garden's
 zone, given in UTC), the records of a model a path reaches (`many`), or where the bean's course stands on its walk, by
-the walk's own form (`stands`: no move yet, a step, a final step, an exit).
+the walk's own form (`stands`: no move yet, a step, a final step, an exit) or as the step itself (`stands: step`, its
+id, which a `map` writes as the system names it).
 
 WHAT IS IN FORCE is read by core/inforce.py, the one reader of it: a path reads only statements that hold (their
 `while`), and a `statements` form names the statements in force wherever they are written — one record each, the beans
@@ -360,17 +361,21 @@ class Reader:
     def stands(self, b, kinds):
         """Where the bean's course stands on its walk, by the walk's own form (core/lines.py, the walk's one reading):
         `none` before its first move, `final` or `exit` at such a step, `step` at any other — each given as `kinds`
-        names it. A course on a walk this reader does not hold stands nowhere it can say: False."""
+        names it; or, where `kinds` is the word `step`, the step itself, by its id on its walk, and nothing before its
+        first move. A course on a walk this reader does not hold stands nowhere it can say: False."""
         from core import lines
+        none = kinds.get('none', False) if isinstance(kinds, dict) else False
         courses = lines.courses_of(b, self.G)
         if not courses:
             placed = any(v == 'be' and r.get('as') == 'order' for _i, v, r in b.items)
-            return False if placed else kinds.get('none', False)
+            return False if placed else none
         cid, course = next(iter(courses.items()))
         moves = [m for _i, m in lines.moves_of(b) if m.get('course') == cid]
         if not moves:
-            return kinds.get('none', False)
+            return none
         st = next((s for s in lines.steps_of(self.G.beans[course['walk']]) if s.get('id') == moves[-1].get('step')), {})
+        if not isinstance(kinds, dict):                 # `step`: the step itself, one its walk holds
+            return st.get('id') or False
         return kinds.get('final' if st.get('final') else 'exit' if st.get('exit') else 'step', False)
 
     def records(self, model, beans=None):

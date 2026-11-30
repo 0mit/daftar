@@ -210,6 +210,15 @@ try:
           "a step, to submit before its first move",
           [lv.get(n, {}).get('state') for n in ('Summer', 'Autumn', 'Summer, in the Persian calendar', 'Winter')]
           == ['validate', 'refuse', 'confirm', 'draft'], {n: x.get('state') for n, x in lv.items()})
+    S = crosswalk.Reader(G, 'odoo', '17.0')
+    S.rows['hr.leave'] = dict(S.rows['hr.leave'], fields={
+        'name': {'from': 'title'}, 'step': {'stands': 'step'},
+        'state': {'stands': 'step', 'map': {'asked': 'confirm', 'approved': 'validate'}}})
+    st_ = {x['name']: (x['step'], x['state']) for x in S.records('hr.leave')}
+    check("...or the step itself (`stands: step`), by its id on its walk, and as the system names it through a `map`: "
+          "nothing before its first move, and nothing where the map names no such step",
+          [st_.get(n) for n in ('Summer', 'Autumn', 'Summer, in the Persian calendar', 'Winter')]
+          == [('approved', 'validate'), ('refused', False), ('asked', 'confirm'), (False, False)], st_)
 
     # ---- hr.leave.type: which allowance an absence uses. A kind of time off is the terms an employer gives, a document
     #      it owns; an employment holds an allowance of one (`hold … of`, its statement); an absence uses one of the
@@ -342,6 +351,16 @@ try:
           not [m for _w, m in LD.crosswalk_problems()] and being == 'task-a' and ob.get('clause') == {'due': '2026-12-05'}
           and 'clause.due' not in ob and not listed and back == [({'id': 'task-a', 'due': '2026-12-05'}, [])],
           (LD.crosswalk_problems(), being, sts, listed, back))
+    L.crosswalks['odoo-17.0-hr.leave'] = dict(kept['odoo-17.0-hr.leave'], fields={
+        'state': {'stands': 'step', 'map': {'asked': 'confirm'}}, 'kind': {'stands': {'final': 'validate'}}})
+    good = [m for _w, m in L.crosswalk_problems()]
+    L.crosswalks['odoo-17.0-hr.leave'] = dict(kept['odoo-17.0-hr.leave'], fields={
+        'a': {'stands': 'final'}, 'b': {'stands': 'step', 'from': 'title'}, 'c': {'stands': {}}})
+    bad_st = [m for _w, m in L.crosswalk_problems()]
+    L.crosswalks.clear(); L.crosswalks.update(kept)
+    check("...a field that reads the step itself (`stands: step`, mapped or not) is in form; `stands` of another word, "
+          "with a path, or naming nothing is not",
+          not good and sum('`stands` names' in m for m in bad_st) == 3, (good, bad_st))
     L.crosswalks['odoo-17.0-hr.leave.type'] = dict(
         kept.get('odoo-17.0-hr.leave.type') or kept['odoo-17.0-hr.department'], crosswalk='odoo-17.0-hr.leave.type',
         model='hr.leave.type', select={'reached': {'along': 'hold.over', 'model': 'res.partner'},

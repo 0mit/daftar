@@ -1337,10 +1337,10 @@ class Law:
                     out.append((fw, "`position` is one of from, to, days, moment-from, moment-to"))
                 if 'stands' in spec:
                     st = spec['stands']
-                    if not isinstance(st, dict) or not st or set(st) - {'none', 'step', 'final', 'exit'} or \
-                            {'from', 'model', 'value'} & set(spec):
-                        out.append((fw, "`stands` names, of none, step, final and exit, the value each gives, and reads "
-                                        "nothing else"))
+                    if not (st == 'step' or isinstance(st, dict) and st and not set(st) - {'none', 'step', 'final', 'exit'}) \
+                            or {'from', 'model', 'value'} & set(spec):
+                        out.append((fw, "`stands` names, of none, step, final and exit, the value each gives, or is `step`, "
+                                        "the step itself; and reads nothing else"))
                 if 'held' in spec:
                     from core.crosswalk import steps
                     last = steps(spec.get('from', 'title'))[-1]

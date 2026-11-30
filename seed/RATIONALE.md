@@ -6024,6 +6024,19 @@ Considered and set aside:
   is read through `unit`);
 - the role's whole form read, and the key picked by the system's client (the system would learn the law's forms).
 
+## core/law/crosswalks.yaml: forms.field.stands
+
+THE STEP ITSELF (2026-11-30, proposed). `stands` read where a course stands by the walk's own form — before its first
+move, at a step, a final step, an exit — so a system whose records hold one status of several open ones (an issue
+tracker's open, active and resolved, none final and none an exit) could tell none of them apart: every step neither
+final nor an exit gave the one value. `stands: step` reads the step itself, by its id on its walk, the reading
+core/lines.py already gives, so no status is stored beside the moves; a `map` writes it as the system names it, and a
+step the map does not name is nothing, never guessed.
+
+Considered and set aside:
+- a mapping keyed by the steps' ids beside the four kinds (a step whose id is `final` or `exit` would read two ways);
+- a path to the last move's `at` (a path reads a bean's first statement of a verb, never its last).
+
 ## core/law/crosswalks.yaml: crosswalks[odoo-17.0-hr.employee]
 
 AN EMPLOYEE IS AN EMPLOYMENT, NOT A PERSON (2026-10-11, the unified-tools design's P5.4; DECISIONS-NEXT §4, C4). Odoo's
