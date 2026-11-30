@@ -6009,6 +6009,34 @@ Considered and set aside:
 - records kept in a store of their own (read twice, kept twice).
 Still to move onto it: bin/routines.py reads a need's `while` by itself, and keeps a need whose reading cannot be read.
 
+## core/law/crosswalks.yaml: forms.field.from
+
+A KEY INSIDE A FORM (2026-11-30, proposed). A path ended at a role, so what a role holds in a form — the day a clause
+falls due (`clause.due`), whether a step is final (`walk.final`) — was read by no row whose records are beans, though a
+row whose records are statements reads `<role>.<key>` already. A path's last step may name keys inside the form its
+role holds, each one the form names (as core/law.py reads a form's attributes), read where the role's own value would
+be: from the first statement of the verb, its filters allowing, whose form holds the key; and an import writes it back
+inside the form. A role that holds no form has no key to read, and a path goes on from a being, never from a key inside
+a form.
+
+Considered and set aside:
+- any key of any mapping (a key the form does not name is a misspelling the gate would not see, and a quantity's count
+  is read through `unit`);
+- the role's whole form read, and the key picked by the system's client (the system would learn the law's forms).
+
+## core/law/crosswalks.yaml: forms.field.stands
+
+THE STEP ITSELF (2026-11-30, proposed). `stands` read where a course stands by the walk's own form — before its first
+move, at a step, a final step, an exit — so a system whose records hold one status of several open ones (an issue
+tracker's open, active and resolved, none final and none an exit) could tell none of them apart: every step neither
+final nor an exit gave the one value. `stands: step` reads the step itself, by its id on its walk, the reading
+core/lines.py already gives, so no status is stored beside the moves; a `map` writes it as the system names it, and a
+step the map does not name is nothing, never guessed.
+
+Considered and set aside:
+- a mapping keyed by the steps' ids beside the four kinds (a step whose id is `final` or `exit` would read two ways);
+- a path to the last move's `at` (a path reads a bean's first statement of a verb, never its last).
+
 ## core/law/crosswalks.yaml: crosswalks[odoo-17.0-hr.employee]
 
 AN EMPLOYEE IS AN EMPLOYMENT, NOT A PERSON (2026-10-11, the unified-tools design's P5.4; DECISIONS-NEXT §4, C4). Odoo's

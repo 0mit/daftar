@@ -16,7 +16,8 @@ writes is the row's, and nothing of a standard is known here by name.
 A FIELD MAY READ WHAT A STATEMENT HOLDS AS ODOO WRITES IT: a position (`position: from | to | days | moment-from |
 moment-to`: an extent's first or last day, the days it spans, or the first or last moment of its days in the garden's
 zone, given in UTC), the records of a model a path reaches (`many`), or where the bean's course stands on its walk, by
-the walk's own form (`stands`: no move yet, a step, a final step, an exit).
+the walk's own form (`stands`: no move yet, a step, a final step, an exit) or as the step itself (`stands: step`, its
+id, which a `map` writes as the system names it).
 
 WHAT IS IN FORCE is read by core/inforce.py, the one reader of it: a path reads only statements that hold (their
 `while`), and a `statements` form names the statements in force wherever they are written — one record each, the beans
@@ -27,6 +28,10 @@ may name alternatives, `[by=tr-tckn|ir-national-code]`, so no one country's numb
 names a statement (`<bean>#<id>`) reaches that statement: the next step, where it is of that statement's verb, reads it
 alone — `use.of/hold.of` is what the allowance an absence uses holds, never the employment's first allowance — and one
 of another verb reads the bean it is in, as `use.of/part.of` reads the employment's department.
+
+A PATH MAY READ A KEY INSIDE A FORM: `obligatory.clause.due` is the day the clause of the bean's first `obligatory` that
+holds one falls due, `due` a key of the form `clause` that role holds (core/law/measures.yaml) — read, and written back,
+where the role's own value would be.
 
 A ROW MAY SELECT WHAT REACHES IT (`reached`), the other side of `within`: the beans the records of another model reach
 by a path, through any of their statements its last step reads — an employment holds several allowances, each of one
@@ -49,7 +54,8 @@ from core import formats  # noqa: F401 — the records a row reads and writes (2
 from core.check import garden_law
 from core.inforce import InForce
 
-PATH = re.compile(r'^(?P<verb>[a-z][a-z-]*)(\[(?P<filters>[a-z-]+=[^,\]]+(,[a-z-]+=[^,\]]+)*)\])?\.(?P<role>[a-z]+)$')
+PATH = re.compile(r'^(?P<verb>[a-z][a-z-]*)(\[(?P<filters>[a-z-]+=[^,\]]+(,[a-z-]+=[^,\]]+)*)\])?'
+                  r'\.(?P<role>[a-z]+(\.[a-z][a-z0-9_]*)*)$')
 OWN = ('title', 'summary', 'bean')
 
 
@@ -58,12 +64,13 @@ class Refused(Exception):
 
 
 def parse_path(path):
-    """(verb, {role: (value, …)}, role) of a statement path, or None where it is the bean's own title, summary or id."""
+    """(verb, {role: (value, …)}, role) of a statement path, or None where it is the bean's own title, summary or id. The
+    role is `<role>.<key>…` where the path reads a key inside the form the role holds (`obligatory.clause.due`)."""
     if path in OWN:
         return None
     m = PATH.match(str(path))
     if not m:
-        raise Refused(f"{path!r} is no path: title, summary, bean, or <verb>[<role>=<value>,…].<role>")
+        raise Refused(f"{path!r} is no path: title, summary, bean, or <verb>[<role>=<value>,…].<role>[.<key>…]")
     filters = {k: tuple(v.split('|')) for k, v in (f.split('=', 1) for f in (m.group('filters') or '').split(',') if f)}
     return m.group('verb'), filters, m.group('role')
 
@@ -120,10 +127,11 @@ def read_step(bean, step, named=None, unseal=None, held=False, every=False, hold
             r = unseal(bean.id, v, r) if unseal else None
             if not isinstance(r, dict):
                 continue
-        if all(str(r.get(k)) in vals for k, vals in filters.items()) and role in r:
+        v = _getp(r, role)                              # the role, or a key inside the form it holds
+        if all(str(r.get(k)) in vals for k, vals in filters.items()) and v is not None:
             if not every:
-                return r[role]
-            out.append(r[role])
+                return v
+            out.append(v)
     return out if every else None
 
 
@@ -286,6 +294,8 @@ class Reader:
         for name, spec in (r.get('fields') or {}).items():
             if fields is not None and name not in fields:
                 continue
+            if isinstance(spec, dict) and 'drop' in spec:  # carried nowhere, as `back` carries it: in no record
+                continue
             v = self.field(model, b, spec, roles)
             out[name] = (spec['map'].get(str(v), False) if isinstance(spec.get('map'), dict) and not isinstance(v, (list, bool))
                          else v)
@@ -353,17 +363,21 @@ class Reader:
     def stands(self, b, kinds):
         """Where the bean's course stands on its walk, by the walk's own form (core/lines.py, the walk's one reading):
         `none` before its first move, `final` or `exit` at such a step, `step` at any other — each given as `kinds`
-        names it. A course on a walk this reader does not hold stands nowhere it can say: False."""
+        names it; or, where `kinds` is the word `step`, the step itself, by its id on its walk, and nothing before its
+        first move. A course on a walk this reader does not hold stands nowhere it can say: False."""
         from core import lines
+        none = kinds.get('none', False) if isinstance(kinds, dict) else False
         courses = lines.courses_of(b, self.G)
         if not courses:
             placed = any(v == 'be' and r.get('as') == 'order' for _i, v, r in b.items)
-            return False if placed else kinds.get('none', False)
+            return False if placed else none
         cid, course = next(iter(courses.items()))
         moves = [m for _i, m in lines.moves_of(b) if m.get('course') == cid]
         if not moves:
-            return kinds.get('none', False)
+            return none
         st = next((s for s in lines.steps_of(self.G.beans[course['walk']]) if s.get('id') == moves[-1].get('step')), {})
+        if not isinstance(kinds, dict):                 # `step`: the step itself, one its walk holds
+            return st.get('id') or False
         return kinds.get('final' if st.get('final') else 'exit' if st.get('exit') else 'step', False)
 
     def records(self, model, beans=None):
@@ -444,7 +458,7 @@ class Carry:
                 self._paths[f] = (verb, (verb, tuple(sorted(one.items()))), one, role)
         self._named = {}                                   # a statement's group -> the roles fields of the row write in it
         for f, (verb, key, one, role) in self._paths.items():
-            self._named.setdefault(key, set()).update({role} | set((self.fields[f].get('with') or {})))
+            self._named.setdefault(key, set()).update({role.split('.', 1)[0]} | set((self.fields[f].get('with') or {})))
         if self.verb:
             self._named[(self.verb, tuple(sorted(self.filters.items())))] = {
                 str(sp['from']).split('.')[0] for sp in self.fields.values() if isinstance(sp, dict) and 'from' in sp
@@ -626,7 +640,7 @@ class Carry:
             roles = groups.get(key)
             if roles is None:
                 roles = groups[key] = dict(one)
-            roles[role] = v
+            _setp(roles, role, v)                                   # the role, or a key inside the form it holds
             for r2, f2 in (spec.get('with') or {}).items():
                 if f2 in vals:
                     roles[r2] = vals[f2]
@@ -752,8 +766,8 @@ class Carry:
                         continue
                     pverb, flt, role = p
                     hit = next((r for vv, r in statements if vv == pverb
-                                and all(str(r.get(k)) in vs for k, vs in flt.items()) and role in r), None)
-                    v = hit.get(role) if hit else None
+                                and all(str(r.get(k)) in vs for k, vs in flt.items()) and _getp(r, role) is not None), None)
+                    v = _getp(hit, role) if hit else None
                     if isinstance(v, dict) and spec.get('unit') is not None:
                         v = v.get('count')
                     v = self._out(fname, spec, v) if v is not None else None
