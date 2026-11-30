@@ -294,6 +294,8 @@ class Reader:
         for name, spec in (r.get('fields') or {}).items():
             if fields is not None and name not in fields:
                 continue
+            if isinstance(spec, dict) and 'drop' in spec:  # carried nowhere, as `back` carries it: in no record
+                continue
             v = self.field(model, b, spec, roles)
             out[name] = (spec['map'].get(str(v), False) if isinstance(spec.get('map'), dict) and not isinstance(v, (list, bool))
                          else v)
