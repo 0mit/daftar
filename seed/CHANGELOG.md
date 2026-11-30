@@ -251,6 +251,19 @@ run oldest first and those from 17.0 newest first, as they were written; a new v
   repetitions with no change to the gate. `each` requires `in:`, because a level belongs to its system. An extent may
   name a system too, and then carries a measure where the system is metered and its aspect is not.
 
+- **daftar v4.18.0** (2026-11-30, core 4.18, RULE-CHANGE) — **the leak guard over every garden a clone names, and four
+  words made public.** The pre-push hook read `git config --get daftar.garden`, which gives the last value alone, so a
+  clone edited beside two gardens was guarded for one of them and said nothing of the other. It now reads every value
+  (`--get-all`), runs bin/public.py for each, and refuses the push if any refuses it; with none it lets the push through,
+  as before, and a value that names no garden refuses it, as a single one did. test/site.py's leak check reads every
+  value too, and CONTRIBUTING.md says `git config --add daftar.garden`. A title a seed template gives the bean it makes
+  (`agents-work`'s) is the law's text, which a garden that keeps it took from the seed: bin/public.py no longer reads
+  it as the garden's, and seed/PUBLIC-ALLOW, a word a line, could not say it. And seed/PUBLIC-ALLOW: `lan`, the law's
+  own `exposure` and the ordinary word; `siemens`, the SI unit `units` names; `paging` and `networking`, ordinary words
+  the law's meanings and name tables say. One garden's guard refused this repository's own law over the four. Ratified
+  by the steward on 2026-11-30. test/public.py holds each, the hook driven by a real push to a bare remote. No verdict
+  moves.
+
 - **daftar v4.17.2** (2026-11-30, code, core 4.17) — **one entry of a bean's details written through the one write
   path.** The view's write path wrote a bean's statements and its title, summary and tags, never its details, so a page
   whose draft makes a being that holds its own shape in `details` — a rack lending a line its panels are placed along —
