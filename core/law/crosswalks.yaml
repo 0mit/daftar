@@ -23,6 +23,8 @@
 #   model: <model>, many: true         the records of that model the path reaches, a list
 #   stands: { none: …, step: …, final: …, exit: … }   where the bean's course stands on its walk, by the walk's own
 #                                      form: before its first move, at a step, a final step, an exit
+#   stands: step                       ...or the step itself, by its id on its walk (with `map`, as the system names
+#                                      it); before its first move, none
 #     held: true                       ...from a SEALED statement only, as the host that keeps it resolves it: never from
 #                                      git. A reader the host resolves none for reads none
 #   value: <scalar>                    given, the same for every record
