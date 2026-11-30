@@ -14,6 +14,8 @@
 #   from: title | summary | bean       the bean's own title, summary or id
 #   from: <verb>[<role>=<value>,…].<role>   the role of the bean's first own statement of that verb (and those roles;
 #                                      a value may name alternatives, `<role>=<a>|<b>`)
+#   from: <verb>[…].<role>.<key>[.<key>…]   a key inside the form that role holds, as the form names it
+#                                      (`obligatory.clause.due`: the day the clause falls due)
 #   from: <path>/<path>                the second read from the bean the first reaches: a path runs through beans.
 #                                      Where the first names a statement (`<bean>#<id>`), a second of that statement's
 #                                      verb reads it alone, and one of another verb the bean it is in
@@ -66,8 +68,8 @@
 #   given: { <path>: <value> }          a value every statement written has, and every one read back holds
 #   self: <role>                        the role `self` fills, where the verb leaves two
 # A FIELD READ BOTH WAYS. A path `<verb>[<role>=<value>,…].<role>` names a statement: an import writes it, its filters
-# as roles, the field's value in the role the path ends in, and `self` in the one required role of a being the verb
-# leaves; fields of one verb and the same filters write one statement. A row whose records are statements writes one
+# as roles, the field's value in the role the path ends in (or in the key inside its form the path names), and `self`
+# in the one required role of a being the verb leaves; fields of one verb and the same filters write one statement. A row whose records are statements writes one
 # of its verb, each field into its own role (`from: <role>`, `<role>.<key>` a key of a mapping, `id` its id). A path
 # that runs through beans, a position, `stands`, `join`, `inverse` and `chain` are read one way only, and an import lists
 # such a field as not carried, never guessed. A field also says:
