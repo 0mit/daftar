@@ -162,6 +162,7 @@ verbs:book	قَيْد	ق-ي-د (to fetter: what is bound down in the books): ا�
 verbs:match	مُطابَقة	ط-ب-ق (to fit one upon another): المطابقة البنكية — a bank's line and the payment said, one movement counted once	proposed	agent (claude opus-5.5), by hand
 verbs:renew	تَجْدِيد	ج-د-د (to be new): a registration renewed	proposed	agent (claude opus-5.5), by hand
 verbs:mark	تَحْدِيد	ح-د-د (to set a limit: حدّ, a boundary): a cell's boundary fixed by a mark at a position	proposed	agent (claude opus-5.5), by hand
+verbs:depict	تَصْوِير	ص-و-ر (to form, to picture: صورة, an image): a place of one being shown at a place of another	proposed	agent (claude opus-5.5), by hand
 verbs:produce	إنشاء	ن-ش-أ (to arise, to grow): bringing into being an artifact — a file, a build, a report; and the art of composing words (الإنشاء)	proposed	agent (claude opus-5.5), by hand
 verbs:draw	رَسْم	ر-س-م (to trace, to mark): a page draws — each drawing a رسم of what it draws	proposed	agent (claude opus-5.5), by hand
 qualifiers:channel	قَناة	قناة (a channel, a conduit — and a spear-shaft): what a listening surface, a link or a treatment is as a channel	proposed	agent (claude opus-5.5), by hand

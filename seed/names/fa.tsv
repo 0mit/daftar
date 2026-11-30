@@ -162,6 +162,7 @@ verbs:book	ثبت حسابداری	ثبت (sabt: writing down) + حسابدار�
 verbs:match	تطبیق	ط-ب-ق (Arabic: to fit one upon another): تطبیق صورتحساب بانک — a bank's line and the payment said, one movement counted once	confirmed	agent (claude opus-5.5), by hand; confirmed by 0mit (2026-10-13)
 verbs:renew	تمدید	م-د-د (to stretch): extending	confirmed	agent (claude opus-5.5), by hand; confirmed by 0mit (2026-10-11)
 verbs:mark	نشانه‌گذاری	نشانه (neshāne: a sign) + گذاشتن (to set): a boundary set by a mark	confirmed	agent (claude opus-5.5), by hand; confirmed by 0mit (2026-10-11)
+verbs:depict	بازنمایی	باز (again) + نمودن (to show): a place of one being shown at a place of another	proposed	agent (claude opus-5.5), by hand
 verbs:produce	پدیدآوردن	پدید (padid: come forth) + آوردن (to bring): to bring into being — beside پدید آمدن (come)	confirmed	agent (claude opus-5.5), by hand; confirmed by 0mit (2026-10-11)
 verbs:draw	ترسیم	ر-س-م (to trace, to mark): drawing	confirmed	agent (claude opus-5.5), by hand; confirmed by 0mit (2026-10-11)
 qualifiers:channel	کانال	the trade's word, from canalis	confirmed	agent (claude opus-5.5), by hand; confirmed by 0mit (2026-10-11)

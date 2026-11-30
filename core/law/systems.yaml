@@ -853,6 +853,19 @@ systems:
     example: "core-b/depth+0"
     establishes: "false"
     why: "a distance along a being says where on it, never which being"
+  - system: across
+    dimension: place
+    covers: { point: "^[^.;]*(\\.[0-9][^.;]*)*$", area: "\\.\\.|;" }
+    complement: [stated, bearer]
+    resolves_through: local-frame
+    neighbours: metered
+    restrictions: { metered: length, ends: bounded }
+    meaning: "a position ACROSS LINES A BEING LENDS, as many as the position names (`along`, grown past one line): the being says once in its `details.lines` where each of its lines starts and which way it runs, and a position names the being, the lines it is read across, and a distance in metres along each — a point, or an area between two of them, a window, or a path through two or more of them in order: a line through its vertices (a cable's run), or, where its last vertex is its first, the ring that bounds an area (a zone's corners), as GeoJSON and WKT close a polygon's ring. No line is privileged and none is named by this system: a storey's plan, a wall's face, a rack's front, a site, each lends its own"
+    pattern: "^[a-z0-9][a-z0-9-]*/[a-z0-9][a-z0-9-]*(,[a-z0-9][a-z0-9-]*)+\\+-?(0|[1-9][0-9]{0,39})(\\.[0-9]{1,40})?(,-?(0|[1-9][0-9]{0,39})(\\.[0-9]{1,40})?)+(\\.\\.-?(0|[1-9][0-9]{0,39})(\\.[0-9]{1,40})?(,-?(0|[1-9][0-9]{0,39})(\\.[0-9]{1,40})?)+|(;-?(0|[1-9][0-9]{0,39})(\\.[0-9]{1,40})?(,-?(0|[1-9][0-9]{0,39})(\\.[0-9]{1,40})?)+)+)?$"
+    form_note: "`<being>/<line>,<line>[,…]+<metres>,<metres>[,…]` for a point, one distance a line in the order the lines are named, `…+<a>,<b>..<c>,<d>` for an area between two opposite corners, and `…+<a>,<b>;<c>,<d>[;…]` for a path, its vertices in order, a closed ring where its last vertex is its first; metres always, as `along` writes them"
+    example: "storey-a/line-a,line-b+3.19,2.79"
+    establishes: "false"
+    why: "a position across a being's lines says where on it, never which being is there"
   - system: geohash
     dimension: place
     covers: area

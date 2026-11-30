@@ -251,6 +251,19 @@ run oldest first and those from 17.0 newest first, as they were written; a new v
   repetitions with no change to the gate. `each` requires `in:`, because a level belongs to its system. An extent may
   name a system too, and then carries a measure where the system is metered and its aspect is not.
 
+- **daftar v4.19.0** (2026-11-30, core 4.19, RULE-CHANGE) — **a position across a being's lines, and a place of one being
+  shown at a place of another.** Two rows a garden wrote in its own law and used, promoted into the core together. The
+  system `across` (systems.yaml, beside `along`): a position across two or more lines a being lends in its
+  `details.lines`, a distance in metres along each, `<being>/<line>,<line>[,…]+<m>,<m>[,…]` — a point, an area between
+  two opposite corners (`..`), or a path through its vertices in order (`;`), a ring where its last is its first. `along`
+  keeps its one line and its spelling. The verb `depict` (verbs.yaml, beside `mark`): a drawing (`by`) shows the position
+  across a being's lines (`of`) at a position across its own (`at`); two at opposite corners calibrate a drawing, and
+  four place a storey in a model's world, x, y and z in metres, as BCF's viewpoints read it. seed/RATIONALE.md says why
+  each; seed/names names `depict` in each of its languages, proposed. test/core_across.py grows a garden of the core's
+  rows alone — a storey, its plan, its model and a camera mounted on it — saved through the gate, each wrong form
+  refused by name. Additive: nothing that passed before stops passing; a garden that holds either row in its own
+  `VOCAB.md` takes it out when it adopts this release, since a row never takes a name the law has.
+
 - **daftar v4.18.0** (2026-11-30, core 4.18, RULE-CHANGE) — **a crosswalk reads the step a course stands at and a key
   inside a role's form, and carries a dropped field nowhere; the leak guard reads every garden a clone names, and four
   words are made public.** Ratified by the steward on 2026-11-30, each pull request merged. A crosswalk field

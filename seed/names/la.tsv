@@ -162,6 +162,7 @@ verbs:book	imputare	in + putare (to reckon into): in rationem imputare, to put t
 verbs:match	conferre	con + ferre (to bring together: rationes conferre, to compare accounts): records of one movement, counted once	proposed	agent (claude opus-5.5), by hand
 verbs:renew	renovare	re + novare (to make new again): a registration renewed	proposed	agent (claude opus-5.5), by hand
 verbs:mark	terminare	terminus (a boundary stone, and its god): a cell's boundary fixed by a mark at a position	proposed	agent (claude opus-5.5), by hand
+verbs:depict	depingere	pingere (to paint): a place of one being shown at a place of another	proposed	agent (claude opus-5.5), by hand
 verbs:produce	producere	pro + ducere (to lead forth): an artifact brought into being	proposed	agent (claude opus-5.5), by hand
 verbs:draw	delineare	de + linea (to sketch in outline): a page draws	proposed	agent (claude opus-5.5), by hand
 qualifiers:channel	canalis	canalis (a pipe, a groove): coined for a network channel — where it is bound, what it protects, who may reach it	proposed	agent (claude opus-5.5), by hand

@@ -81,6 +81,7 @@ parts, changes).
    python3 test/core_write.py
    python3 test/core_read.py
    python3 test/core_measure.py
+   python3 test/core_across.py
    python3 test/core_between.py
    python3 test/relay.py
    python3 test/core_law.py

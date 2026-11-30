@@ -162,6 +162,7 @@ verbs:book	Buchen	Buch (a book): an amount moved from one account to another, or
 verbs:match	Abgleichen	gleich (alike): der Kontenabgleich — a bank's line and the payment said, one movement counted once	proposed	agent (claude opus-5.5), by hand
 verbs:renew	Verlängern	lang (long): a registration lengthened; erneuern (to make new)	proposed	agent (claude opus-5.5), by hand
 verbs:mark	Abgrenzen	Grenze (a boundary): a cell's boundary fixed by a mark at a position	proposed	agent (claude opus-5.5), by hand
+verbs:depict	Abbilden	Bild (a picture): a place of one being shown at a place of another	proposed	agent (claude opus-5.5), by hand
 verbs:produce	Erzeugen	zeugen (to beget): an artifact brought into being — a file, a build, a report	proposed	agent (claude opus-5.5), by hand
 verbs:draw	Zeichnen	zeichnen (to mark, to draw — Zeichen, a sign): a page draws	proposed	agent (claude opus-5.5), by hand
 qualifiers:channel	Kanal	canalis (a pipe, a groove): what a listening surface, a link or a treatment is as a channel	proposed	agent (claude opus-5.5), by hand

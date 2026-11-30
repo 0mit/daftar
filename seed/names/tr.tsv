@@ -162,6 +162,7 @@ verbs:book	muhasebe kaydı	muhasebe (Arabic: an accounting) + kayıt (a record)	
 verbs:match	eşleştirme	eş (a mate, a pair): banka mutabakatı — a bank's line and the payment said, one movement counted once	proposed	agent (claude opus-5.5), by hand
 verbs:renew	yenileme	yeni (new)	proposed	agent (claude opus-5.5), by hand
 verbs:mark	işaretleme	işaret (Persian: a sign)	proposed	agent (claude opus-5.5), by hand
+verbs:depict	tasvir	تصوير (Arabic: to give a form, to picture)	proposed	agent (claude opus-5.5), by hand
 verbs:produce	üretme	üremek (to multiply, to arise)	proposed	agent (claude opus-5.5), by hand
 verbs:draw	çizme	çizmek (to draw a line)	proposed	agent (claude opus-5.5), by hand
 qualifiers:channel	kanal	canalis	proposed	agent (claude opus-5.5), by hand
