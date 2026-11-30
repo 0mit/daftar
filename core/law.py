@@ -1217,7 +1217,7 @@ class Law:
             if spec.get('standing') is not None and str(spec['standing']).lower() not in ('true', 'false'):
                 out.append((where, "`standing` is true or false"))
             return verb
-        path = re.compile(r'^([a-z][a-z-]*)(\[([a-z-]+=[^,\]]+(,[a-z-]+=[^,\]]+)*)\])?\.([a-z]+)$')
+        path = re.compile(r'^([a-z][a-z-]*)(\[([a-z-]+=[^,\]]+(,[a-z-]+=[^,\]]+)*)\])?\.([a-z]+)((\.[a-z][a-z0-9_]*)*)$')
         roles = set(self.roles)
 
         def path_ok(where, p):
@@ -1241,13 +1241,22 @@ class Law:
                 return
             m = path.match(str(p))
             if not m:
-                out.append((where, f"{p!r} is no path: title, summary, bean, or <verb>[<role>=<value>,…].<role>"))
+                out.append((where, f"{p!r} is no path: title, summary, bean, or <verb>[<role>=<value>,…].<role>[.<key>…]"))
                 return
-            verb, role = m.group(1), m.group(5)
+            verb, role, keys = m.group(1), m.group(5), m.group(6)
             if verb not in self.verbs:
                 out.append((where, f"{p!r}: {verb} is no verb of the law"))
             elif role not in roles and role not in verb_roles(verb) | {'while', 'why', 'note'}:
                 out.append((where, f"{p!r}: {role} is no role of {verb}"))
+            elif keys:                              # a key inside the form the role holds, as the form names it
+                v = self.verbs.get(verb) or {}
+                spec = (v.get('roles') or {}).get(role) or (v.get('qualifiers') or {}).get(role) or {}
+                shape = spec.get('shape') if isinstance(spec, dict) else None
+                form = spec.get('form') if 'form' in (shape if isinstance(shape, list) else [shape]) else None
+                if form is None:
+                    out.append((where, f"{p!r}: {role} of {verb} holds no form, so no key is read inside it"))
+                elif self.form_attr(str(form), keys[1:]) is None:
+                    out.append((where, f"{p!r}: {keys[1:]} is no key of the form {form}"))
         for name, r in rows.items():
             where = f"crosswalk {name}"
             out += self._carried_row_problems(where, r)
@@ -1328,10 +1337,10 @@ class Law:
                     out.append((fw, "`position` is one of from, to, days, moment-from, moment-to"))
                 if 'stands' in spec:
                     st = spec['stands']
-                    if not isinstance(st, dict) or not st or set(st) - {'none', 'step', 'final', 'exit'} or \
-                            {'from', 'model', 'value'} & set(spec):
-                        out.append((fw, "`stands` names, of none, step, final and exit, the value each gives, and reads "
-                                        "nothing else"))
+                    if not (st == 'step' or isinstance(st, dict) and st and not set(st) - {'none', 'step', 'final', 'exit'}) \
+                            or {'from', 'model', 'value'} & set(spec):
+                        out.append((fw, "`stands` names, of none, step, final and exit, the value each gives, or is `step`, "
+                                        "the step itself; and reads nothing else"))
                 if 'held' in spec:
                     from core.crosswalk import steps
                     last = steps(spec.get('from', 'title'))[-1]
