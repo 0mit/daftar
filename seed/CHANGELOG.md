@@ -251,6 +251,23 @@ run oldest first and those from 17.0 newest first, as they were written; a new v
   repetitions with no change to the gate. `each` requires `in:`, because a level belongs to its system. An extent may
   name a system too, and then carries a measure where the system is metered and its aspect is not.
 
+- **daftar v4.20.0** (2026-11-30, core 4.20, RULE-CHANGE) — **a point carried into a model's world and back, exactly, and
+  a field that reads two roles.** A BCF viewpoint's camera is a point and two directions in the model's world, and a
+  garden says a camera's eye and what it looks at across a storey's lines, the storey placed in the model by `depict`.
+  Two conversions (formats.yaml): `world`, a point across a being's lines to a number for each of the world's own lines
+  (`x`, `y`, `z`), through the frame its `depict`s make — n + 1 points of n lines, or two at opposite corners — every
+  number the fraction its digits write, so the point is exact, and an import reads one back onto the being it is given
+  through the frame's inverse; a number with no end in decimals is not carried and the account lists it with why. And
+  `direction`, the second of two positions less the first, never made a unit's length, or a named line's own direction
+  where the second is not said; an import carries none, since a direction has no point. A crosswalk field may read two
+  roles at once, `from: [<role>, <role>]`, through a conversion whose row `reads` two (a new optional column), both ways,
+  by `Carry` alone; the gate refuses it through one that reads one, the reverse, and in a row that names no `format`.
+  bin/export.py takes `--world <being>`, bin/import.py `--world` and `--onto <being>`. A conversion's failure on the way
+  out is listed by the account with why, where it was passed over before; and a field listed on the way in is listed
+  once, not again by each value inside it. seed/RATIONALE.md says why each.
+  test/core_across.py holds the frame (exact, turned a quarter, a third of a metre refused, a drawing's two corners) and
+  a viewpoint row out and back. Additive: nothing that passed before stops passing.
+
 - **daftar v4.19.0** (2026-11-30, core 4.19, RULE-CHANGE) — **a position across a being's lines, and a place of one being
   shown at a place of another.** Two rows a garden wrote in its own law and used, promoted into the core together. The
   system `across` (systems.yaml, beside `along`): a position across two or more lines a being lends in its

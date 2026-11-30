@@ -5,12 +5,17 @@
     python3 bin/export.py <crosswalk> <being> --ids <id>[,<id> ...]  # only the statements of those ids
     python3 bin/export.py <crosswalk> <being> --from store:<name>    # its statements in git and in that store, as one
     python3 bin/export.py <crosswalk> <being> --format csv --to <file>
+    python3 bin/export.py <crosswalk> <being> --world <being>        # a point read in that being's world
     python3 bin/export.py daftar <being> --from store:<name> --by <being> [--write]   # a store's rows into its bean
     python3 bin/export.py proposal <bean> ... --to <garden> --under <agreement>       # to another garden
 
 (`python` on Windows.) The statements of a being are the union of its bean and every store named, as one set (MODEL.md,
 The store). Each is read back through the crosswalk (core/crosswalk.py `Carry.back`), written in the format, and what
 the records have no place for is listed, never dropped in silence.
+
+A WORLD is a being whose own lines are a model's coordinates, in which other beings are placed by its `depict`s, each
+a point of theirs at a point of its own: a building model, where a BCF viewpoint's camera stands. `--world` names it,
+and a field read `world` or `direction` writes a position in it, exactly, or lists why it cannot.
 
 WHERE IT MAY GO is the flow law's, asked before anything is written (core/law/flows.yaml): a file written on this host,
 or what is printed, is shown to whoever runs it (`composed-here`); a garden's own material never goes to a public
@@ -41,7 +46,7 @@ def _plain(x):
 class Export:
     """One export: a crosswalk, the stores whose rows join the beans, and the layer it goes to."""
 
-    def __init__(self, root=ROOT, crosswalk=None, *, stores=(), to='request', law=None):
+    def __init__(self, root=ROOT, crosswalk=None, *, stores=(), to='request', law=None, world=None):
         from core.check import garden_law
         self.root = root
         self.law = law or garden_law(root, root if os.path.isfile(os.path.join(root, 'core', 'law', 'core.yaml')) else None)
@@ -57,7 +62,9 @@ class Export:
             schemes = list(dmknowledge.Knowledge(root).schemes.values())
         except Exception:                      # noqa: BLE001 — a garden with no knowledge writes no coding
             schemes = []
-        self.carry = Carry(self.law, crosswalk, names=None, named_as=self.named_as, schemes=schemes)
+        self.world = world
+        self.carry = Carry(self.law, crosswalk, names=None, named_as=self.named_as, schemes=schemes,
+                           placed=self.placed if world else None)
 
     @property
     def garden(self):
@@ -86,6 +93,11 @@ class Export:
                     seen.add(key)
                     out.append((v, {k: _plain(x) for k, x in r.items()}))
         return out
+
+    def placed(self, being):
+        """[(of, at)] of the world's `depict`s that show a point of the being at a point of the world's own lines."""
+        return [(r.get('of'), r.get('at')) for v, r in self.statements(self.world)
+                if v == 'depict' and str(r.get('of', '')).split('/', 1)[0] == being]
 
     def named_as(self, being, namespace):
         """The name `namespace` gives the being, in its bean or a store: what a field read through `named` writes."""
@@ -139,7 +151,7 @@ def main(argv):
             return 2
         rest = [a for i, a in enumerate(argv[1:], 1) if argv[i - 1] != '--from' and a != '--from']
         return dmstore.main(['export', frm.split(':', 1)[1]] + rest)
-    flags = {'--from', '--format', '--to', '--ids', '--path'}
+    flags = {'--from', '--format', '--to', '--ids', '--path', '--world'}
     pos, i = [], 0
     while i < len(argv):
         if argv[i] in flags:
@@ -158,7 +170,7 @@ def main(argv):
             stores.append(dmstore.open_store(frm.split(':', 1)[1] if frm.startswith('store:') else None,
                                              path=_arg(argv, '--path'), root=ROOT, create=False))
         ids = [x for x in (_arg(argv, '--ids') or '').split(',') if x]
-        E = Export(ROOT, pos[0], stores=stores)
+        E = Export(ROOT, pos[0], stores=stores, world=_arg(argv, '--world'))
         out, listed = E.text(pos[1:], _arg(argv, '--format'), ids or None)
     except (Refused, formats.Refused) as e:
         print(f"export: refused — {e}", file=sys.stderr)

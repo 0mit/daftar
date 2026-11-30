@@ -8,7 +8,8 @@
 # columns checked, a path split into its folders and its name, an id minted by a convention. Its code is the release's,
 # or the profile's it is `home` to; its row says what it reads and what each record it gives holds.
 # A CONVERSION is how a field's value is read into a role and written back from it. The table is closed; each says how
-# it is read back (`back`), or `none`, and a field read through one with none is carried one way only.
+# it is read back (`back`), or `none`, and a field read through one with none is carried one way only. One that `reads`
+# two values is read from a field that names two roles (`from: [<role>, <role>]`), and only such a field reads through it.
 # These rows are the law itself: a change to them is a RULE-CHANGE, made here.
 formats:
   - { format: tsv, standard: "a keyed table in its one form (bin/parse.py table_read)", reads: "true", writes: "true", records: "a row, the header its fields; no cell empty", meaning: "the garden's own tables: extracts, the names, a series' parts, the knowledge files" }
@@ -78,8 +79,10 @@ conversions:
   - { conversion: coding, back: "the coding, its system the scheme's url", meaning: "a coding `{system, code}` as `<scheme>:<code>`, the scheme the one whose `url` is the system; a coding of a system no scheme names is not carried" }
   - { conversion: named, back: "the name the namespace gives the being", meaning: "the being a namespace names by the value: in a required role `unknown` where no being is named so, and listed in the account with the record's hints; in another, left out and listed. The namespace is the row's, or `given`: the one the import is told, where it is a garden's own (the namespace a garden names its devices' serials in, which the law cannot know)" }
   - { conversion: prefix, back: none, meaning: "a handle made of a prefix and the value's first digits (`c-` and 24): the being a digest names, by its handle" }
+  - { conversion: world, back: "the point's place in the world, a number for each of the world's lines by its name (`x`, `y`, `z` in a model's world, as BCF writes a point): each a sum of products of the numbers written, exactly, or not carried and listed where one has no end in decimals", meaning: "a point of a world — a building model's, in metres, where BCF places a viewpoint's camera — a number for each of the world's lines by its name, read as a position `across` the lines of the being the import is given to read it onto: through the inverse of the frame its `depict`s make there, exactly, and not carried, and listed, where that inverse gives a distance with no end in decimals. A FRAME is the `depict`s by the world that each place a point of the being at a point of its own: n + 1 of the being's n lines, not all in fewer dimensions, or two at opposite corners where the world has as many lines (a scale and an offset on each); a point naming fewer of the being's lines lies at nought on the others, so a point of a storey's plan is on its floor. The world is the being the import or export is given" }
+  - { conversion: direction, back: "the second of the two positions the field reads less the first, each placed in the world as `world` places a point: exact, never made a unit's length nor rounded; where the second is not said, the direction of the line the conversion names (`direction: <line>`), one metre along it", reads: "2", meaning: "a direction in a world, as BCF writes a camera's and its up: no position is read from it, since a direction has no point of its own, and the field is listed as not carried; a field written so reads two roles at once (`from: [<role>, <role>]`), a look's eye and what it looks at" }
 columns:
   formats: { format: required, standard: required, reads: required, writes: required, records: required, guard: optional, meaning: required }
   readers: { reader: required, format: required, models: required, gives: required, meaning: required, home: optional }
-  conversions: { conversion: required, back: required, meaning: required }
+  conversions: { conversion: required, back: required, meaning: required, reads: optional }
   clock_epochs: { epoch: required, standard: required, meaning: required, at: optional, written: optional, window: optional }

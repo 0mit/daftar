@@ -76,6 +76,9 @@
 # that runs through beans, a position, `stands`, `join`, `inverse` and `chain` are read one way only, and an import lists
 # such a field as not carried, never guessed. A field also says:
 #   as: <conversion>                    how its value is read into the role and back (formats.yaml `conversions`)
+#   from: [<role>, <role>]              two roles of one statement read at once, or two paths, in order, through a
+#                                       conversion that `reads` two (`direction`: the second less the first); read both
+#                                       ways only, in a row that names its `format`
 #   with: { <role>: <field> }           the other roles of its statement, each from another field
 #   unit: <unit>                        the unit a count is in
 #   part: <name>                        the part of a composed value it is

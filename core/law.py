@@ -1311,6 +1311,26 @@ class Law:
                 frm = str(spec.get('from', ''))
                 own_role = record_verb is not None and 'from' in spec and frm not in ('title', 'summary', 'bean') and \
                     '[' not in frm and '/' not in frm         # a role of the record's own statement, or a key inside it
+                if isinstance(spec.get('from'), list):        # two roles at once, through a conversion that reads two
+                    conv = spec.get('as')
+                    name = conv if isinstance(conv, str) else next(iter(conv), None) if isinstance(conv, dict) else None
+                    if len(spec['from']) != 2 or str((self.conversions.get(name) or {}).get('reads')) != '2':
+                        out.append((fw, "a field reading two roles names two, in order, and is read `as` a conversion "
+                                        "that reads two"))
+                    if r.get('format') is None:
+                        out.append((fw, "a field reading two roles is read both ways only, in a row that names its "
+                                        "`format`"))
+                    if {'statements', 'held', 'model', 'position', 'stands', 'part'} & set(spec):
+                        out.append((fw, "a field reading two roles reads nothing else"))
+                    for one in spec['from']:
+                        one = str(one)
+                        if record_verb is not None and '[' not in one and '/' not in one:
+                            if one.split('.')[0] not in verb_roles(record_verb) | roles:
+                                out.append((fw, f"`{one}` is no role of {record_verb}"))
+                        else:
+                            path_ok(fw, one)
+                    out += self._carried_field_problems(fw, r, fname, spec)
+                    continue
                 if 'statements' in spec:
                     fverb = statements_ok(fw, spec['statements'], naming=True)
                     if fverb and 'from' in spec and str(spec['from']) not in verb_roles(fverb) | roles:
@@ -1811,6 +1831,8 @@ class Law:
                 out.append((fw, f"`as` names one conversion of the law ({', '.join(self.conversions)})"))
             elif isinstance(conv, dict) and set(conv) - {names[0], 'hint', 'none'}:
                 out.append((fw, f"`as` holds its conversion and `hint`, `none`: not {', '.join(sorted(set(conv) - {names[0], 'hint', 'none'}))}"))
+            elif str((self.conversions.get(names[0]) or {}).get('reads')) == '2' and not isinstance(spec.get('from'), list):
+                out.append((fw, f"`{names[0]}` reads two values: the field names two roles, `from: [<role>, <role>]`"))
         if 'part' in spec:
             if str(spec.get('from')) not in {str(k) for k in (r.get('compose') or {})}:
                 out.append((fw, "a part is read into a value the row's `compose` gives the form of, by its `from`"))

@@ -7192,3 +7192,38 @@ model's placement and set aside by the steward, since nobody would know them. Ne
 boundary at a place along a being, one place and no correspondence; `be`, which says where a being is, and a being is not
 at two places; `route`, which sends from one place to another. A drawing may depict a place of any system, so `of` and
 `at` are positions, each read in its own being's lines.
+
+## core/law/formats.yaml: conversions[world]
+
+(core 4.20) A BCF viewpoint places its camera in the model's world: a point of three numbers, in metres. A garden says
+where a camera is across the lines of the storey it is on, and says where that storey is in the model by `depict`, four
+points of it each shown at a point of the model, so the conversion between the two is read from statements someone
+knows, never from numbers kept beside a being's lines, which nobody would know (the steward's choice). It is EXACT: every
+distance is the fraction its digits write, a point in the world is a sum of their products, and an import reads a point
+back onto the storey through the frame's inverse, which is exact too. A number with no end in decimals (a third of a
+metre) is not rounded: it is not carried, and the account lists it with why, because a position rounded on the way in is
+a position nobody said. A point that names only a storey's two plan lines lies at nought along the third, on its floor.
+Two points at opposite corners are the calibration of a drawing, a scale and an offset on each line, and place a being
+where the world has as many lines. The world's own lines name the point's numbers (`x`, `y`, `z` where the model lends
+those), so nothing of BCF is known here by name. Neighbours weighed: a least-squares fit of three or more corners, which
+is a drawing's calibration and never exact; numbers in `details.lines` (`in`, `at`, `toward`).
+
+## core/law/formats.yaml: conversions[direction]
+
+(core 4.20) A camera's direction in BCF is a vector, its eye to what it looks at, and BCF's readers make it a unit's
+length. Here it is the difference, the target less the eye, each placed in the world as `world` places it, and never
+normalised: a unit vector of a decimal difference has no end in decimals, so normalising would round what is exact and
+throw away the distance the person said (the steward's choice). An up that is said is the point less the eye; where none
+is said, the direction of the line the conversion names, one metre along it (a storey's `up`), since the law privileges
+no line. The way back is none: a direction has no point of its own, so an import carries the eye and lists the target as
+not known, never a point invented one direction's length along it.
+
+## core/law/formats.yaml: columns.conversions.reads
+
+(core 4.20) A crosswalk's field read one role. A direction is the difference of two, a look's eye and what it looks at,
+so a field may name two roles at once, `from: [<role>, <role>]`, or two paths, in order, and read them through a
+conversion whose row says it `reads` two; the gate refuses a two-role field through a conversion that reads one, and the
+reverse. It is read both ways only, by `Carry`, in a row that names its `format`: the one-way reader, which serves a
+system's client a value a field, gives it none. Neighbours weighed: a `compose` of two parts, which builds one value of
+one role from several fields, the other way round; a conversion given the whole statement, which would read roles the
+field does not name.
