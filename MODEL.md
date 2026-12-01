@@ -113,7 +113,7 @@ and the default it derives where it has one.
 - **The face's 21 verbs** (`core/law/core.yaml`): the knowing acts `say` `read` `derive` `make`; the order `be` (where
   a being is), `stand`, `part`, `name`; the four questions `come` `own` `answer` `acquire`; the layers' `pass`; and
   the two squares' eight positions.
-- **The 46 rows** (`core/law/verbs.yaml`):
+- **The 47 rows** (`core/law/verbs.yaml`):
 
   | Group | Verbs |
   |---|---|
@@ -124,7 +124,7 @@ and the default it derives where it has one.
   | the mechanics | `join` `specify` |
   | between gardens | `propose` `take` `rehearse` |
   | the network profile | `serve` `carry` `route` `translate` `filter` |
-  | the other profiles | `book` `match` (accounting), `renew` (domain), `mark`, `draw` (view) |
+  | the other profiles | `book` `match` (accounting), `renew` (domain), `mark` `depict`, `draw` (view) |
 
 - **A default is never written.** Where a row derives a statement — before the law, the owner answers; whoever paid
   bears it, alone — writing that statement is refused as a placeholder.

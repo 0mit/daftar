@@ -162,6 +162,7 @@ verbs:book	imputer	imputare (to put to one's account): imputer une écriture —
 verbs:match	rapprocher	proche (near): le rapprochement bancaire — a bank's line and the payment said, one movement counted once	proposed	agent (claude opus-5.5), by hand
 verbs:renew	renouveler	re + novellus (new again): a registration renewed	proposed	agent (claude opus-5.5), by hand
 verbs:mark	borner	borne (a boundary stone): a cell's boundary fixed by a mark at a position	proposed	agent (claude opus-5.5), by hand
+verbs:depict	figurer	figura (a shape, a figure): a place of one being shown at a place of another	proposed	agent (claude opus-5.5), by hand
 verbs:produce	produire	producere (to lead forth): an artifact brought into being — a file, a build, a report	proposed	agent (claude opus-5.5), by hand
 verbs:draw	dessiner	designare (to mark out): a page draws	proposed	agent (claude opus-5.5), by hand
 qualifiers:channel	canal	canalis (a pipe, a groove): what a listening surface, a link or a treatment is as a channel	proposed	agent (claude opus-5.5), by hand

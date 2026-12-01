@@ -388,6 +388,12 @@ verbs:
     required: [by, at]
     replaces: [fixes]
     home: core
+  - verb: depict
+    meaning: "to show, at a place of one's own, a place of another being: a drawing (`by`) shows the position across a being's lines (`of`) at a position across its own lines (`at`), each being lending its own; two such, at opposite corners, calibrate the drawing, and a place on it is read through them. A sibling of `mark`, which holds a system's boundary at a place along a being, and of `be`, which says where a being is"
+    roles: { by: { shape: being }, of: { shape: position }, at: { shape: position } }
+    required: [by, of, at]
+    replaces: []
+    home: core
   - verb: produce
     meaning: "to bring an artifact into being: a file, a build, a report; a being, a position, or the words that say it"
     roles:

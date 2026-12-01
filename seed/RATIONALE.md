@@ -7162,3 +7162,33 @@ other stores the host keeps, and in a check in the stores checked beside it. Nei
 note, which says less than is known; a `read` on the bean, which makes a bean carry what only the store knows;
 `through: <host>` beside `unknown`, which names the host and not the rows; a coarser statement in git listing each source
 with the digest of its rows, true and less exact.
+
+## core/law/systems.yaml: systems[across]
+
+(core 4.19) A position on a storey's plan, a wall's face or a rack's front is two or three distances, each along a line
+the being lends: a point on a floor is so far along one wall and so far along the other, and a camera's mount is that
+and its height above the finished floor. `along` holds one line, so such a point had no system in the core, and a garden
+that placed points, zones and a cable's run on a storey wrote this row in its own law to say them. It is `along` grown
+past one line, not `along` changed: an `along` position keeps its one spelling and every one written stays as it was,
+and a position of two lines or more is this system's alone, so one spelling is still read by one system. Its distances
+are metres always, written in the position, for `along`'s reason. A distance may be less than nought: a point set in a
+wall's thickness lies just behind the line's start. An area between two opposite corners is a window, as `local-frame`
+writes one; a path is its vertices in order, and a ring closes where its last vertex is its first, as GeoJSON and WKT
+close a polygon's. The lines are the being's, named in its `details.lines`, so no line is privileged and the system
+names none. Neighbours weighed: `local-frame`, whose positions are counted, not measured; `relative`, an offset from a
+mark, which names no lines and reads east and north; a frame of x, y and z of its own, which a storey's plan does not
+have until something places it in one (`depict`).
+
+## core/law/verbs.yaml: verbs[depict]
+
+(core 4.19) A drawing shows a place of a being at a place of its own: the corner of a storey's walls is at a point of the
+page. Two such facts, at opposite corners, calibrate the drawing (a scale and an offset on each line), three or more fit
+an affine, and a place on the drawing is read through them. The same verb places a storey in a building model's world,
+in whose coordinates BCF gives every position, in metres: four points of the storey, its corner and one metre along each of its
+lines, each depicted at the model's x, y and z. A garden calibrated its storeys' drawings by it, picked by a person on
+the drawing, and wrote it in its own law first. Each correspondence is a statement, so it is known by whoever picked it,
+journaled, and merged as a set like any other; numbers kept in a being's `details` beside its lines were weighed for the
+model's placement and set aside by the steward, since nobody would know them. Neighbours: `mark`, which holds a system's
+boundary at a place along a being, one place and no correspondence; `be`, which says where a being is, and a being is not
+at two places; `route`, which sends from one place to another. A drawing may depict a place of any system, so `of` and
+`at` are positions, each read in its own being's lines.

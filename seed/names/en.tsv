@@ -162,6 +162,7 @@ verbs:book	book	bōc (Old English: a written document)	proposed	agent (claude op
 verbs:match	match	gemæcca (Old English: a mate, one of a pair): records of one movement, counted once	proposed	agent (claude opus-5.5), by hand
 verbs:renew	renew	re + new	proposed	agent (claude opus-5.5), by hand
 verbs:mark	mark	mearc (Old English: a boundary)	proposed	agent (claude opus-5.5), by hand
+verbs:depict	depict	depingere (Latin: to paint, to portray): a place of one being shown at a place of another	proposed	agent (claude opus-5.5), by hand
 verbs:produce	produce	producere (to lead forth)	proposed	agent (claude opus-5.5), by hand
 verbs:draw	draw	dragan (Old English: to drag, to draw)	proposed	agent (claude opus-5.5), by hand
 qualifiers:channel	channel	canalis (a pipe, a groove)	proposed	agent (claude opus-5.5), by hand
