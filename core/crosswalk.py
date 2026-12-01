@@ -48,6 +48,8 @@ first 31 bits of the SHA-256 of `<model>:<bean>`. Two beans whose numbers meet a
 import hashlib
 import os
 import re
+from decimal import Decimal
+from fractions import Fraction
 
 from core import engine
 from core import formats  # noqa: F401 — the records a row reads and writes (2.12)
@@ -192,6 +194,174 @@ def position(value, how, systems, zone=None):
     return False
 
 
+# ------------------------------------------------------------------------------------------------ a being in a world
+ACROSS_POINT = re.compile(r'^(?P<being>[a-z0-9][a-z0-9-]*)/(?P<lines>[a-z0-9][a-z0-9-]*(,[a-z0-9][a-z0-9-]*)+)'
+                          r'\+(?P<at>-?[0-9]+(\.[0-9]+)?(,-?[0-9]+(\.[0-9]+)?)+)$')
+
+
+def across_point(value):
+    """(being, [line], [Fraction]) of a point `across` a being's lines, each distance exactly as written; or None: an
+    area, a path, a position of another system, or lines and distances that do not pair."""
+    m = ACROSS_POINT.match(str(value))
+    if not m:
+        return None
+    lines, at = m.group('lines').split(','), m.group('at').split(',')
+    if len(lines) != len(at) or len(set(lines)) != len(lines):
+        return None
+    return m.group('being'), lines, [Fraction(x) for x in at]
+
+
+def decimal_of(q):
+    """A fraction as the decimal it is exactly, or None where it has no end in decimals (a third)."""
+    den, twos, fives = q.denominator, 0, 0
+    while den % 2 == 0:
+        den, twos = den // 2, twos + 1
+    while den % 5 == 0:
+        den, fives = den // 5, fives + 1
+    if den != 1:
+        return None
+    k = max(twos, fives)
+    n = q.numerator * (10 ** k // q.denominator)
+    digits = str(abs(n)).rjust(k + 1, '0')
+    whole, frac = (digits[:-k], digits[-k:].rstrip('0')) if k else (digits, '')
+    return Decimal(('-' if n < 0 else '') + whole + ('.' + frac if frac else ''))
+
+
+def _inverse(rows):
+    """The inverse of a square matrix of fractions, by Gauss-Jordan elimination, exactly; None where it has none."""
+    n = len(rows)
+    M = [list(r) + [Fraction(int(i == j)) for j in range(n)] for i, r in enumerate(rows)]
+    for c in range(n):
+        p = next((r for r in range(c, n) if M[r][c] != 0), None)
+        if p is None:
+            return None
+        M[c], M[p] = M[p], M[c]
+        lead = M[c][c]
+        M[c] = [x / lead for x in M[c]]
+        for r in range(n):
+            if r != c and M[r][c] != 0:
+                f = M[r][c]
+                M[r] = [a - f * b for a, b in zip(M[r], M[c])]
+    return [r[n:] for r in M]
+
+
+class Frame:
+    """A being's lines placed in a world by the places it is shown at there (`depict`, each `of` a point of the being,
+    each `at` the same point in the world's lines): n + 1 points of its n lines, not all in fewer dimensions, give an
+    affine map; two, differing on every line, a scale and an offset on each, where the world has as many lines. Every
+    number is the fraction its digits write, so a point is carried exactly — given as a decimal where it has an end,
+    and refused, by why, where it has none. `Frame.of` gives (frame, None), or (None, why)."""
+
+    def __init__(self, being, lines, world, axes, m, t):
+        self.being, self.lines, self.world, self.axes, self.m, self.t = being, lines, world, axes, m, t
+
+    @classmethod
+    def of(cls, being, pairs):
+        if not pairs:
+            return None, f"nothing places {being}'s lines in the world read (no `depict` of a point of it there)"
+        got = []
+        for of, at in pairs:
+            p, w = across_point(of), across_point(at)
+            if p is None or w is None:
+                return None, f"a `depict` placing {being} is not a point across lines at a point across lines: {of!r} at {at!r}"
+            got.append((p, w))
+        lines, world, axes = got[0][0][1], got[0][1][0], got[0][1][1]
+        if any(p[0] != being or sorted(p[1]) != sorted(lines) for p, _w in got) or \
+                any(w[0] != world or w[1] != axes for _p, w in got):
+            return None, (f"the `depict`s placing {being} do not each name the same lines of it at the same lines of "
+                          f"one world")
+        ps = [[dict(zip(p[1], p[2]))[ln] for ln in lines] for p, _w in got]
+        ws = [w[2] for _p, w in got]
+        n, k, d = len(lines), len(got), len(axes)
+        if k == n + 1:
+            P = [[ps[j + 1][i] - ps[0][i] for j in range(n)] for i in range(n)]
+            inv = _inverse(P)
+            if inv is None:
+                return None, f"the {k} points placing {being} lie in fewer dimensions than its {n} lines"
+            W = [[ws[j + 1][i] - ws[0][i] for j in range(n)] for i in range(d)]
+            m = [[sum(W[i][j] * inv[j][c] for j in range(n)) for c in range(n)] for i in range(d)]
+        elif k == 2 and n == d:
+            if any(ps[1][i] == ps[0][i] for i in range(n)):
+                return None, f"the two corners placing {being} lie on one line of it: no scale on the other"
+            m = [[(ws[1][i] - ws[0][i]) / (ps[1][i] - ps[0][i]) if c == i else Fraction(0) for c in range(n)]
+                 for i in range(d)]
+        else:
+            return None, (f"{k} points place {being}'s {n} lines exactly only as {n + 1}, or as two at opposite corners "
+                          f"where the world has as many lines")
+        t = [ws[0][i] - sum(m[i][c] * ps[0][c] for c in range(n)) for i in range(d)]
+        return cls(being, lines, world, axes, m, t), None
+
+    def _point(self, at):
+        """The world's (fractions, None) of a point across this being's lines, a line it does not name at nought."""
+        p = across_point(at)
+        if p is None:
+            return None, f"{at!r} is no point across a being's lines: an area or a path has no one place"
+        if p[0] != self.being or set(p[1]) - set(self.lines):
+            return None, f"{at!r} names lines the world's frame of {self.being} does not place"
+        here = dict(zip(p[1], p[2]))
+        v = [here.get(ln, Fraction(0)) for ln in self.lines]
+        return [sum(self.m[i][c] * v[c] for c in range(len(v))) + self.t[i] for i in range(len(self.axes))], None
+
+    def written(self, q, why):
+        """{axis: Decimal} of a point or a direction of the world, or (None, why) where one is endless in decimals."""
+        out = {}
+        for ax, x in zip(self.axes, q):
+            d = decimal_of(x)
+            if d is None:
+                return None, f"{why}: its {ax} is {x}, which has no end in decimals"
+            out[ax] = d
+        return out, None
+
+    def world_of(self, at):
+        q, why = self._point(at)
+        return (None, why) if q is None else self.written(q, f"{at} in {self.world}'s world")
+
+    def direction(self, eye, target):
+        a, why = self._point(eye)
+        if a is None:
+            return None, why
+        b, why = self._point(target)
+        if b is None:
+            return None, why
+        return self.written([y - x for x, y in zip(a, b)], f"{target} less {eye}")
+
+    def along(self, line):
+        """The world's direction of one metre along a line of the being."""
+        if line not in self.lines:
+            return None, f"{self.being} lends no line {line!r} its frame places"
+        c = self.lines.index(line)
+        return self.written([self.m[i][c] for i in range(len(self.axes))], f"{self.being}'s line {line}")
+
+    def onto(self, point):
+        """The position across this being's lines of a point of the world, {axis: number}: exact, through the frame's
+        inverse, where the being has as many lines as the world and that inverse gives a decimal with an end."""
+        if len(self.lines) != len(self.axes):
+            return None, f"{self.being}'s {len(self.lines)} lines are not a frame of the world's {len(self.axes)}"
+        try:
+            w = [Fraction(str(point[ax])) for ax in self.axes]
+        except (KeyError, TypeError, ValueError, ZeroDivisionError):
+            return None, f"a point of the world names {', '.join(self.axes)}, each a number: {point!r}"
+        inv = _inverse(self.m)
+        if inv is None:
+            return None, f"the frame placing {self.being} cannot be turned back: its lines lie in fewer dimensions"
+        d = [x - y for x, y in zip(w, self.t)]
+        q = [sum(inv[c][i] * d[i] for i in range(len(d))) for c in range(len(self.lines))]
+        out = []
+        for ln, x in zip(self.lines, q):
+            dec = decimal_of(x)
+            if dec is None:
+                return None, f"the point is at {x} along {self.being}'s {ln}, which has no end in decimals"
+            out.append(str(dec))
+        return f"{self.being}/{','.join(self.lines)}+{','.join(out)}", None
+
+
+class NotCarried:
+    """What a conversion gives where it carries nothing back, and why: listed by the account, never written."""
+
+    def __init__(self, why):
+        self.why = why
+
+
 def number(model, bean_id):
     return int.from_bytes(hashlib.sha256(f'{model}:{bean_id}'.encode('utf-8')).digest()[:4], 'big') & 0x7fffffff
 
@@ -315,6 +485,8 @@ class Reader:
         return [number(target, hits[0]), self.display(target, hits[0])] if hits else False
 
     def field(self, model, b, spec, roles=None):
+        if isinstance(spec.get('from'), list):          # two roles read through a conversion: Carry's alone, both ways
+            return False
         if isinstance(spec.get('statements'), dict):   # the statements in force, anywhere, that name this bean
             hits = self.F.matching(spec['statements'], naming=b.id)
             if spec.get('exists') in (True, 'true'):
@@ -405,6 +577,12 @@ def _filters(text):
     return {k.strip(): v.strip() for k, v in (f.split('=', 1) for f in str(text or '').split(',') if '=' in f)}
 
 
+def _froms(spec):
+    """What a field reads: its one `from`, or the two a field reading two roles at once names, in order."""
+    frm = spec.get('from')
+    return [str(x) for x in frm] if isinstance(frm, list) else [str(frm)] if frm is not None else []
+
+
 def _getp(d, path):
     for k in str(path).split('.'):
         if not isinstance(d, dict) or k not in d:
@@ -426,9 +604,12 @@ class Carry:
 
     `names(namespace, value)` gives the being a namespace names by the value, or None; `named_as(being, namespace)` the
     name it gives the being, for the way back; `schemes` the schemes a coding's system is the `url` of, [{scheme, url}].
+    `placed(being)` gives the `depict`s, [(of, at)], that place a being's lines in the world the carry reads (a building
+    model's, where a BCF viewpoint's camera is), which `world` and `direction` read through; `onto` the being an import
+    reads a point of that world onto, across its lines.
     """
 
-    def __init__(self, law, name, names=None, named_as=None, schemes=(), given_names=None):
+    def __init__(self, law, name, names=None, named_as=None, schemes=(), given_names=None, placed=None, onto=None):
         if name not in getattr(law, 'crosswalks', {}):
             raise Refused(f"the law has no crosswalk `{name}`")
         self.law, self.name, self.row = law, name, law.crosswalks[name]
@@ -449,24 +630,43 @@ class Carry:
         self._plain = set(self.fields)                     # a record holding only these, each a scalar, needs no leaves
         self._bean_field = next((f for f, sp in self.fields.items() if isinstance(sp, dict) and sp.get('from') == 'bean'),
                                 None)
+        self.placed, self.onto = placed, onto              # a being's `depict`s in the world read; the being read onto
         self._paths = {}                                   # field -> (verb, its group's key, its filters, role)
+        self._two = {}                                     # a field reading two roles -> [(verb, key, filters, role)]
         for f, sp in self.fields.items():
-            if isinstance(sp, dict) and not self.verb and 'from' in sp and sp['from'] not in ('bean', 'title', 'summary') \
-                    and PATH.match(str(sp['from'])):
-                verb, flt, role = parse_path(str(sp['from']))
-                one = {k: vs[0] for k, vs in flt.items()}
-                self._paths[f] = (verb, (verb, tuple(sorted(one.items()))), one, role)
+            if not isinstance(sp, dict) or self.verb or 'from' not in sp:
+                continue
+            for frm in _froms(sp):
+                if frm not in ('bean', 'title', 'summary') and PATH.match(frm):
+                    verb, flt, role = parse_path(frm)
+                    one = {k: vs[0] for k, vs in flt.items()}
+                    got = (verb, (verb, tuple(sorted(one.items()))), one, role)
+                    if isinstance(sp['from'], list):
+                        self._two.setdefault(f, []).append(got)
+                    else:
+                        self._paths[f] = got
         self._named = {}                                   # a statement's group -> the roles fields of the row write in it
-        for f, (verb, key, one, role) in self._paths.items():
+        for f, got in list(self._paths.items()) + [(f, g) for f, gs in self._two.items() for g in gs]:
+            verb, key, one, role = got
             self._named.setdefault(key, set()).update({role.split('.', 1)[0]} | set((self.fields[f].get('with') or {})))
         if self.verb:
             self._named[(self.verb, tuple(sorted(self.filters.items())))] = {
-                str(sp['from']).split('.')[0] for sp in self.fields.values() if isinstance(sp, dict) and 'from' in sp
-                and sp['from'] not in ('bean', 'title', 'summary')}
+                frm.split('.')[0] for sp in self.fields.values() if isinstance(sp, dict) and 'from' in sp
+                for frm in _froms(sp) if frm not in ('bean', 'title', 'summary')}
 
     # -------------------------------------------------------------------------------------------- the law's verbs
     def _row(self, verb):
         return self.law.verbs.get(verb) or {}
+
+    def _frame(self, being):
+        """(the Frame placing the being's lines in the world read, None), or (None, why)."""
+        key = ('frame', being)
+        if key not in self._cache:
+            if self.placed is None:
+                self._cache[key] = (None, "no world is given to read a point in (`--world`): nothing places a being in one")
+            else:
+                self._cache[key] = Frame.of(being, list(self.placed(being) or []))
+        return self._cache[key]
 
     def _shapes(self, verb, role):
         key = ('shapes', verb, role)
@@ -550,6 +750,18 @@ class Carry:
             return f"{arg}{v}", None
         if conv == 'part':
             return str(v), None
+        if conv == 'world':
+            if not self.onto:
+                return None, "no being is given to read a point of the world onto (`--onto`)"
+            fr, why = self._frame(self.onto)
+            if fr is None:
+                return None, why
+            if not isinstance(v, dict):
+                return None, f"a point of the world is {{{', '.join(fr.axes)}}}, not {v!r}"
+            return fr.onto(v)
+        if conv == 'direction':
+            return None, ("a direction has no point of its own: the two positions it is the difference of are not "
+                          "read from it")
         return None, f"`{conv}` is no conversion this release reads"
 
     def _compiled(self):
@@ -633,6 +845,18 @@ class Carry:
                 continue
             if spec.get('unit') is not None:
                 v = {'count': v, 'unit': str(spec['unit'])}
+            if isinstance(spec.get('from'), list):                  # a field reading two roles: a value each, in order
+                xs = list(v) if isinstance(v, (list, tuple)) else []
+                if kind == 'role':
+                    for frm2, x in zip(_froms(spec), xs):
+                        _setp(group(self.verb, self.filters), frm2, x)
+                else:
+                    for (verb, key, one, role), x in zip(self._two.get(fname, []), xs):
+                        roles = groups.get(key)
+                        if roles is None:
+                            roles = groups[key] = dict(one)
+                        _setp(roles, role, x)
+                continue
             if kind == 'role':
                 _setp(group(self.verb, self.filters), frm, v)
                 continue
@@ -689,7 +913,8 @@ class Carry:
             return being, out, listed, notes, act, header           # every value read: nothing to list
         named = {x for x, _w in listed}
         for leaf in formats.leaves(rec):                            # the account: every value read, or listed
-            if leaf in used or leaf in named or any(leaf.startswith(u + '.') or leaf.startswith(u + '[') for u in used):
+            if leaf in used or leaf in named or any(leaf.startswith(u + '.') or leaf.startswith(u + '[')
+                                                    for u in used | named):     # a field listed accounts for its leaves
                 continue
             listed.append((leaf, 'no field of the crosswalk reads it'))
         return being, out, listed, notes, act, header
@@ -722,6 +947,41 @@ class Carry:
             return self.named_as(str(v), str(ns)) if self.named_as and ns and v not in ('unknown', None) else None
         if conv == 'prefix':
             return None
+        if conv == 'world':
+            p = across_point(v)
+            if p is None:
+                return NotCarried(f"{v!r} is no point across a being's lines: an area or a path has no one place")
+            fr, why = self._frame(p[0])
+            got, why = fr.world_of(v) if fr is not None else (None, why)
+            return got if got is not None else NotCarried(why)
+        if conv == 'direction':
+            eye, target = (list(v) + [None, None])[:2] if isinstance(v, (list, tuple)) else (None, None)
+            p = across_point(eye)
+            if p is None:
+                return NotCarried(f"{eye!r} is no point across a being's lines to look from")
+            fr, why = self._frame(p[0])
+            if fr is None:
+                return NotCarried(why)
+            if target is None:                                        # the line the field names, where none is said
+                if not arg:
+                    return NotCarried("the second of the two positions is not said, and the field names no line")
+                got, why = fr.along(str(arg))
+            else:
+                q = across_point(target)
+                if q is not None and q[0] != p[0]:                     # each read in its own being's frame
+                    fq, why = self._frame(q[0])
+                    if fq is None:
+                        return NotCarried(why)
+                    if (fq.world, fq.axes) != (fr.world, fr.axes):
+                        return NotCarried(f"{eye} and {target} are placed in different worlds")
+                    a, why = fr._point(eye)
+                    b, why2 = fq._point(target)
+                    if a is None or b is None:
+                        return NotCarried(why or why2)
+                    got, why = fr.written([y - x for x, y in zip(a, b)], f"{target} less {eye}")
+                    return got if got is not None else NotCarried(why)
+                got, why = fr.direction(eye, target)
+            return got if got is not None else NotCarried(why)
         return v
 
     def back(self, being, statements):
@@ -735,14 +995,25 @@ class Carry:
         else:
             todo = [(None, None)]
         for verb, roles in todo:
-            rec, used = {}, set()
+            rec, used, unsaid = {}, set(), []
             for fname, spec in self.fields.items():
                 if not isinstance(spec, dict) or 'drop' in spec:
                     continue
                 if 'value' in spec:
                     continue
                 frm = str(spec.get('from'))
-                if frm == 'bean':
+                if isinstance(spec.get('from'), list):                # two roles at once, each its value or none
+                    if self.verb:
+                        vs = [_getp(roles, f) for f in _froms(spec)]
+                        used |= {f for f, x in zip(_froms(spec), vs) if x is not None}
+                    else:
+                        vs = []
+                        for pverb, flt, role in (parse_path(f) or (None, {}, None) for f in _froms(spec)):
+                            hit = next((r for vv, r in statements if vv == pverb and all(
+                                str(r.get(k)) in xs for k, xs in flt.items()) and _getp(r, role) is not None), None)
+                            vs.append(_getp(hit, role) if hit else None)
+                    v = self._out(fname, spec, tuple(vs)) if vs and vs[0] is not None else None
+                elif frm == 'bean':
                     v = self._out(fname, spec, being)
                 elif self.verb:
                     if spec.get('part') is not None:
@@ -771,13 +1042,16 @@ class Carry:
                     if isinstance(v, dict) and spec.get('unit') is not None:
                         v = v.get('count')
                     v = self._out(fname, spec, v) if v is not None else None
+                if isinstance(v, NotCarried):                         # read, and not carried: the account says why
+                    unsaid.append(f"{fname}: {v.why}")
+                    continue
                 if v is None or v == '':
                     continue
                 formats.put(rec, fname, v)
             for fname, spec in self.fields.items():                 # a value every record of the system has
                 if isinstance(spec, dict) and 'value' in spec and rec:
                     formats.put(rec, fname, spec['value'])
-            missed = []
+            missed = unsaid
             if self.verb:
                 for leaf, x in formats.leaves(roles).items():
                     if leaf in self.filters or x == 'self' or (leaf in self.given and str(x) == str(self.given[leaf])):

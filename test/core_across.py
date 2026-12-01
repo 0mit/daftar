@@ -13,12 +13,14 @@ read as before; a garden that keeps either row in its own law told to take it ou
 
 Run: python3 test/core_across.py   (0 = green; about half a minute)
 """
+import json
 import os
 import re
 import shutil
 import subprocess
 import sys
 import tempfile
+from decimal import Decimal
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
@@ -39,7 +41,7 @@ def check(name, cond, detail=""):
 
 class R:
     def __init__(self, p):
-        self.returncode, self.out = p.returncode, p.stdout + p.stderr
+        self.returncode, self.out, self.stdout = p.returncode, p.stdout + p.stderr, p.stdout
 
 
 def run(*a, cwd=None):
@@ -189,6 +191,62 @@ systems:
 # garden — the garden's own rows
 """
 
+MODEL_B = """---
+bean: model-b
+kind: document
+title: "model-b — the building's model, turned a quarter"
+summary: "A model whose x runs against the storey's line-b and whose y along its line-a."
+statements:
+  - read:   { by: sam, at: now }
+  - own:    { by: sam, of: self }
+  - about:  { of: [storey-a] }
+  - depict: { id: origin, by: self, of: "storey-a/line-a,line-b,up+0,0,0", at: "model-b/x,y,z+10,20,12.6" }
+  - depict: { id: along-a, by: self, of: "storey-a/line-a,line-b,up+1,0,0", at: "model-b/x,y,z+10,21,12.6" }
+  - depict: { id: along-b, by: self, of: "storey-a/line-a,line-b,up+0,1,0", at: "model-b/x,y,z+9,20,12.6" }
+  - depict: { id: along-up, by: self, of: "storey-a/line-a,line-b,up+0,0,1", at: "model-b/x,y,z+10,20,13.6" }
+details:
+  lines:
+    x: { from: "the model's origin", runs: "along its x axis" }
+    y: { from: "the model's origin", runs: "along its y axis" }
+    z: { from: "the model's origin", runs: "along its z axis, upward" }
+---
+The turned model.
+"""
+
+LOOKS = """  - read: { by: sam, at: now }
+  - look: { id: view, by: self, from: "storey-a/line-a,line-b,up+0.2,4.1,2.6", to: "storey-a/line-a,line-b,up+3.2,8.1,0" }
+  - look: { id: tilted, by: self, from: "storey-a/line-a,line-b,up+0.2,4.1,2.6", to: "storey-a/line-a,line-b,up+3.2,8.1,0", up: "storey-a/line-a,line-b,up+0.2,5.1,3.6" }
+  - look: { id: room-view, by: self, from: "storey-a/line-a,line-b+0,0..5.5,8", to: "storey-a/line-a,line-b,up+3.2,8.1,0" }
+"""
+
+VIEW_VOCAB = """---
+namespaces: []
+verbs:
+  - verb: look
+    meaning: "to look from a place toward another: a being (`by`) looks from its eye (`from`) toward a point (`to`), the top of its view toward `up` where said, else along the `up` line of the being its eye is across"
+    roles: { by: { shape: being }, from: { shape: position }, to: { shape: position } }
+    qualifiers: { up: { shape: position } }
+    required: [by, from, to]
+crosswalks:
+  - crosswalk: test-viewpoint
+    system: bcf
+    series: "3.0"
+    model: viewpoint
+    statements: { verb: look }
+    format: json
+    act: { verb: read }
+    keep: bean
+    fields:
+      camera: { from: bean }
+      id: { from: id }
+      "perspective_camera.camera_view_point": { from: from, as: world }
+      "perspective_camera.camera_direction": { from: [from, to], as: direction }
+      "perspective_camera.camera_up_vector": { from: [from, up], as: { direction: up } }
+    meaning: "a viewpoint's perspective camera, as BCF 3.0's API writes it: its eye, its direction and its up, in the model's world"
+---
+# garden — the garden's own rows
+"""
+
 try:
     # ---- THE RELEASE: v1.0.0, a release of the core made from this tree, and a garden grown from it
     grow.release(REL)
@@ -261,6 +319,118 @@ try:
     check("adopt: a garden whose own law holds `depict` and `across` is told each is the law's already, by name",
           r.returncode != 0 and "`depict` is declared already" in r.out
           and "`across` is a system of the standards already" in r.out, r.out[-900:])
+
+    # ---- A FRAME: a being's lines placed in a world by its depicts, every point exact (core/crosswalk.py Frame)
+    from fractions import Fraction
+    from core.crosswalk import Frame, Carry, across_point, decimal_of
+    D = Decimal
+    unit = [("storey-a/line-a,line-b,up+0,0,0", "model-a/x,y,z+10,20,12.6"),
+            ("storey-a/line-a,line-b,up+1,0,0", "model-a/x,y,z+11,20,12.6"),
+            ("storey-a/line-a,line-b,up+0,1,0", "model-a/x,y,z+10,21,12.6"),
+            ("storey-a/line-a,line-b,up+0,0,1", "model-a/x,y,z+10,20,13.6")]
+    turned = [(o, a.replace('model-a', 'model-b')) for o, a in (
+        ("storey-a/line-a,line-b,up+0,0,0", "model-a/x,y,z+10,20,12.6"),
+        ("storey-a/line-a,line-b,up+1,0,0", "model-a/x,y,z+10,21,12.6"),
+        ("storey-a/line-a,line-b,up+0,1,0", "model-a/x,y,z+9,20,12.6"),
+        ("storey-a/line-a,line-b,up+0,0,1", "model-a/x,y,z+10,20,13.6"))]
+    fu, _ = Frame.of('storey-a', unit)
+    ft, _ = Frame.of('storey-a', turned)
+    eye, target = 'storey-a/line-a,line-b,up+0.2,4.1,2.6', 'storey-a/line-a,line-b,up+3.2,8.1,0'
+    check("frame: four points place a storey's three lines in a model's world, a point carried exactly as a sum of "
+          "products of the numbers written",
+          fu.world_of(eye) == ({'x': D('10.2'), 'y': D('24.1'), 'z': D('15.2')}, None)
+          and ft.world_of(eye) == ({'x': D('5.9'), 'y': D('20.2'), 'z': D('15.2')}, None),
+          (fu.world_of(eye), ft.world_of(eye)))
+    check("frame: a point of the plan's two lines lies on the storey's floor, at nought along `up`",
+          ft.world_of('storey-a/line-a,line-b+3,4')[0] == {'x': D('6'), 'y': D('23'), 'z': D('12.6')},
+          ft.world_of('storey-a/line-a,line-b+3,4'))
+    check("frame: the direction is the target less the eye, exactly, never made a unit's length (BCF's readers do that)",
+          ft.direction(eye, target) == ({'x': D('-4'), 'y': D('3'), 'z': D('-2.6')}, None), ft.direction(eye, target))
+    check("frame: a line's own direction in the world, one metre along it", ft.along('up') == ({'x': D('0'), 'y': D('0'),
+                                                                                                'z': D('1')}, None))
+    check("frame: a point of the world read back onto the storey's lines through the frame's inverse, exactly",
+          ft.onto({'x': D('5.9'), 'y': D('20.2'), 'z': D('15.2')}) == (eye, None),
+          ft.onto({'x': D('5.9'), 'y': D('20.2'), 'z': D('15.2')}))
+    thirds = [("storey-a/line-a,line-b,up+0,0,0", "model-c/x,y,z+0,0,0"), ("storey-a/line-a,line-b,up+3,0,0", "model-c/x,y,z+1,0,0"),
+              ("storey-a/line-a,line-b,up+0,1,0", "model-c/x,y,z+0,1,0"), ("storey-a/line-a,line-b,up+0,0,1", "model-c/x,y,z+0,0,1")]
+    f3, _ = Frame.of('storey-a', thirds)
+    got3, why3 = f3.world_of('storey-a/line-a,line-b,up+1,0,0')
+    check("frame: a point that has no end in decimals (a third of a metre) is not carried, and says why",
+          got3 is None and 'no end in decimals' in why3 and f3.world_of('storey-a/line-a,line-b,up+1.5,0,0')[0]
+          == {'x': D('0.5'), 'y': D('0'), 'z': D('0')}, (got3, why3))
+    plan = [("storey-a/line-a,line-b+0,0", "plan-a/page-bottom,page-left+0.081036,0.049864"),
+            ("storey-a/line-a,line-b+11.04,26.8", "plan-a/page-bottom,page-left+0.214312,0.379256")]
+    fp, _ = Frame.of('storey-a', plan)
+    check("frame: two corners place a storey on its drawing, a scale and an offset on each line, exactly",
+          fp.world_of('storey-a/line-a,line-b+11.04,26.8') == ({'page-bottom': D('0.214312'),
+                                                               'page-left': D('0.379256')}, None),
+          fp.world_of('storey-a/line-a,line-b+11.04,26.8'))
+    flat = [(o, a) for o, a in unit[:3]] + [("storey-a/line-a,line-b,up+1,1,0", "model-a/x,y,z+11,21,12.6")]
+    check("frame: points that do not place it exactly are refused by why: three for three lines, four in one plane",
+          'only as 4' in Frame.of('storey-a', unit[:3])[1] and 'fewer dimensions' in Frame.of('storey-a', flat)[1],
+          (Frame.of('storey-a', unit[:3])[1], Frame.of('storey-a', flat)[1]))
+    check("frame: a position is read exactly as written (decimal_of, across_point)",
+          decimal_of(Fraction(1, 3)) is None and decimal_of(Fraction(-1, 8)) == D('-0.125')
+          and across_point('storey-a/line-a,line-b+0,0..1,1') is None and across_point(eye)[2][0] == Fraction(1, 5))
+
+    # ---- THROUGH A CROSSWALK: a viewpoint's camera out and back, a field reading two roles (core 4.20)
+    write('VOCAB.md', VIEW_VOCAB)
+    write('beans/model-b.md', MODEL_B)
+    write('beans/cam-1.md', text('beans/cam-1.md').replace('---\nThe camera.', LOOKS + '---\nThe camera.'))
+    r = run(PY, 'bin/save.py', 'sam', 'RULE-CHANGE: the verb look and a viewpoint crosswalk; a turned model; the camera looks',
+            '--body', '- action: RULE-CHANGE — VOCAB.md adds the verb look and the crosswalk test-viewpoint; wrote '
+            '[[model-b]] and [[cam-1]]')
+    check("gate: a crosswalk field reading two roles at once (`from: [from, to]`, `as: direction`) is the law's form",
+          r.returncode == 0 and clean(), r.out[-1500:])
+    r = run(PY, 'bin/export.py', 'test-viewpoint', 'cam-1', '--world', 'model-b')
+    out = json.loads(r.stdout, parse_float=Decimal, parse_int=Decimal) if r.returncode == 0 else []
+    cams = {str(x.get('id')): x.get('perspective_camera') for x in out}
+    check("export: the camera's eye in the model's world, its direction the target less the eye, its up the storey's "
+          "`up` line where none is said, each exact",
+          cams.get('view') == {'camera_view_point': {'x': D('5.9'), 'y': D('20.2'), 'z': D('15.2')},
+                               'camera_direction': {'x': D('-4'), 'y': D('3'), 'z': D('-2.6')},
+                               'camera_up_vector': {'x': D('0'), 'y': D('0'), 'z': D('1')}}, (cams, r.out[-900:]))
+    check("export: an up that is said is the point it names less the eye",
+          (cams.get('tilted') or {}).get('camera_up_vector') == {'x': D('-1'), 'y': D('0'), 'z': D('1')}, cams)
+    check("export: an eye that is an area has no one place: not carried, and listed by the account with why",
+          'room-view' in cams and 'camera_view_point' not in (cams.get('room-view') or {})
+          and 'not carried: cam-1: perspective_camera.camera_view_point:' in r.out and 'no one place' in r.out, r.out[-900:])
+    r = run(PY, 'bin/export.py', 'test-viewpoint', 'cam-1')
+    check("export: with no world given, no point is written, and each is listed", r.returncode == 0
+          and 'camera_view_point' not in r.out.split('not carried')[0] and 'no world is given' in r.out, r.out[-900:])
+    from core.check import garden_law
+    LAWG = garden_law(G, G)
+    placed = (lambda being: [(o, a) for o, a in turned if o.startswith(being + '/')])
+    C = Carry(LAWG, 'test-viewpoint', placed=placed, onto='storey-a')
+    being, sts, listed, _notes, _act, _h = C.into({'camera': 'cam-1', 'id': 'back', 'perspective_camera': {
+        'camera_view_point': {'x': D('5.9'), 'y': D('20.2'), 'z': D('15.2')},
+        'camera_direction': {'x': D('-4'), 'y': D('3'), 'z': D('-2.6')},
+        'camera_up_vector': {'x': D('0'), 'y': D('0'), 'z': D('1')}}})
+    roles = dict(sts[0][1]) if sts else {}
+    why = dict(listed)
+    check("import: the eye read back onto the storey's lines exactly; the target, which a direction has no point for, "
+          "written `unknown` and the direction listed with why",
+          being == 'cam-1' and roles.get('from') == eye and roles.get('to') == 'unknown'
+          and 'no point of its own' in why.get('perspective_camera.camera_direction', '')
+          and not any(f.startswith('perspective_camera.camera_direction.') for f in why), (being, sts, listed))
+    triples = [(o, a.replace('+11,20,12.6', '+13,20,12.6')) for o, a in unit]
+    C3 = Carry(LAWG, 'test-viewpoint', placed=lambda b: triples, onto='storey-a')
+    _b, sts3, listed3, *_ = C3.into({'camera': 'cam-1', 'perspective_camera': {'camera_view_point': {
+        'x': D('11'), 'y': D('20'), 'z': D('12.6')}}})
+    check("import: a point whose place on the storey has no end in decimals is not carried, and listed",
+          any(f == 'perspective_camera.camera_view_point' and 'no end in decimals' in w for f, w in listed3),
+          (sts3, listed3))
+    for name, old, new, says in (
+            ("a field reading two roles through a conversion that reads one",
+             '{ from: [from, to], as: direction }', '{ from: [from, to], as: world }', 'a conversion that reads two'),
+            ("a conversion that reads two, given one role", '{ from: [from, to], as: direction }',
+             '{ from: to, as: direction }', '`direction` reads two values'),
+            ("a field reading two roles in a row that names no format", '    format: json\n    act: { verb: read }\n', '',
+             'read both ways only'),
+            ("a field reading a role its verb does not take", '{ from: [from, to], as: direction }',
+             '{ from: [from, towards], as: direction }', '`towards` is no role of look')):
+        ok, out = refused('VOCAB.md', old, new, 'law', says)
+        check(f"law: {name} is refused", ok, out)
 except Exception as e:
     import traceback
     traceback.print_exc()
