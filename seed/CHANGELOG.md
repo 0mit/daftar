@@ -269,8 +269,9 @@ run oldest first and those from 17.0 newest first, as they were written; a new v
   or by its form where none is fetched; seed/knowledge/SOURCES.md says how each is held. seed/RATIONALE.md says why
   each. test/core_beings.py holds the readers, each refusal, a measure of a property with a coded result and with a
   quantity, and a garden's own schemes of properties and values. Additive: nothing that passed before stops passing; a
-  garden that holds `etim-feature` or `etim-value` in its own `VOCAB.md` takes the rows out when it adopts this
-  release, since a row never takes a name the law has.
+  garden that held `etim-feature` or `etim-value` as its own schemes in `VOCAB.md` (at their authority, a code checked
+  by its form alone) may take them out once it runs this release: its own scheme is read where it keeps it, and the
+  gate does not refuse it, but the release's checks each code against the fetched copy.
 
 - **daftar v4.20.0** (2026-11-30, core 4.20, RULE-CHANGE) — **a point carried into a model's world and back, exactly, and
   a field that reads two roles.** A BCF viewpoint's camera is a point and two directions in the model's world, and a
