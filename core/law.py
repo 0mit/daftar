@@ -494,7 +494,8 @@ class Law:
         self.profiles = {str(p['profile']): p for p in listed(data.get('profiles')) if isinstance(p, dict)}
         keys = {'lenses': 'lens', 'archetypes': 'archetype', 'planes': 'plane', 'orientations': 'order',
                 'elements': 'element', 'account_roles': 'role', 'date_styles': 'style', 'currency_displays': 'display',
-                'aspects': 'aspect', 'keeping_properties': 'property', 'risks': 'risk', 'layout_slots': 'slot'}
+                'aspects': 'aspect', 'keeping_properties': 'property', 'risks': 'risk', 'layout_slots': 'slot',
+                'degrees': 'degree'}
         for t, key in keys.items():
             rows = [r for r in listed(data.get(t)) if isinstance(r, dict)]
             if t == 'risks':                          # the law's own, then a garden's (VOCAB.md `risks`), read first
@@ -1453,6 +1454,35 @@ class Law:
                 out.append((at, "level: a concept is a form, what a body is by its own form, or a role, what it does "
                                 "among its neighbours: `form` or `role`"))
             out += [(at, m) for m in mechanics.pattern_problems(r, str(scheme), codes, tables)]
+            out += [(at, m) for m in self._nearness_problems(r)]
+        return out
+
+    CROSSWALK_COLUMNS = ('wikidata', 'etim', 'cpv')          # a concept's codes of other schemes (core 4.2)
+
+    def _nearness_problems(self, r):
+        """How near each of a concept's codes of another scheme is (`nearness`, core 4.23): each entry a code the row
+        names in its columns `wikidata`, `etim` or `cpv`, written `<scheme>:<code>`, once, its degree a row of
+        `degrees`. A code the row names and no entry does is its same thing."""
+        out, seen = [], set()
+        named = {f"{col}:{c}" for col in self.CROSSWALK_COLUMNS for c in listed(r.get(col)) if c not in (None, '')}
+        degrees = [str(d) for d in listed(self.tables.get('degrees'))]
+        entries = r.get('nearness')
+        if entries in (None, ''):
+            return out
+        if not isinstance(entries, list):
+            return ["nearness: a list of entries, each `{ code: <scheme>:<code>, degree: <a row of degrees> }`"]
+        for e in entries:
+            code = str((e or {}).get('code') or '') if isinstance(e, dict) else ''
+            degree = str((e or {}).get('degree') or '') if isinstance(e, dict) else ''
+            if code not in named:
+                out.append(f"nearness: {code or '(no code)'!s} is no code this row names in "
+                           f"{', '.join(self.CROSSWALK_COLUMNS)}: one of {', '.join(sorted(named)) or 'none'}")
+            elif code in seen:
+                out.append(f"nearness: {code} is said twice")
+            if degree not in degrees:
+                out.append(f"nearness: {code}'s degree {degree or '(none)'!s} is no row of `degrees`: one of "
+                           f"{', '.join(degrees)}")
+            seen.add(code)
         return out
 
     def _signature_problems(self, released):

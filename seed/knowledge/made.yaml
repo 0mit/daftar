@@ -13,6 +13,9 @@
     wikidata: Q942417
     etim: EC010584
     cpv: "44425200"
+    nearness:
+      - { code: "etim:EC010584", degree: close }   # Rubber O-ring seal: a rubber one
+      - { code: "cpv:44425200", degree: broad }   # Rubber seals
   - code: x-ring
     level: form
     name: X-ring
@@ -33,6 +36,8 @@
       root: { compliance: elastic, shape: split-ring, features: [{ kind: lug-hole, count: "2" }] }
     wikidata: Q2144243
     etim: EC002383
+    nearness:
+      - { code: "etim:EC002383", degree: broad }   # Retaining ring: circlips, C-rings, E-rings
   - code: screw
     level: form
     name: screw
@@ -41,6 +46,8 @@
       root: { compliance: rigid, shape: headed-bar, features: [{ kind: thread, side: ext }] }
     wikidata: Q11022
     cpv: "44531510"
+    nearness:
+      - { code: "cpv:44531510", degree: close }   # Bolts and screws
   - code: nut
     level: form
     name: nut
@@ -56,6 +63,9 @@
     wikidata: Q637321
     etim: EC000098
     cpv: "44532200"
+    nearness:
+      - { code: "etim:EC000098", degree: close }   # Washer: plain and adjusting washers, lock and tab washers apart
+      - { code: "cpv:44532200", degree: broad }   # Washers: every kind
   - code: ball
     level: form
     name: ball
@@ -69,6 +79,9 @@
       root: { compliance: tension, shape: belt, section: v }
     wikidata: Q1752270
     cpv: "34312700"
+    nearness:
+      - { code: "cpv:34312700", degree: related }   # Rubber transmission belts, under Engine parts: an engine belt of any section
+      - { code: "wikidata:Q1752270", degree: close }   # V-belt, described as an engine's drive belt
   - code: poly-v-belt
     level: form
     name: "poly-V belt"
@@ -102,6 +115,9 @@
     wikidata: Q85840418
     etim: EC012129
     cpv: "44440000"
+    nearness:
+      - { code: "etim:EC012129", degree: broad }   # Bearing: ball, roller and needle bearings
+      - { code: "cpv:44440000", degree: broad }   # Bearings
   - code: shaft
     level: role
     name: shaft
@@ -114,6 +130,9 @@
         - { x: root, y: W, pair: [fixed] }
     wikidata: Q309383
     cpv: "42141100"
+    nearness:
+      - { code: "cpv:42141100", degree: narrow }   # Transmission, cam- and crank- shafts
+      - { code: "wikidata:Q309383", degree: narrow }   # shaft: one that transmits power, where the concept takes an axle too
   - code: pin
     level: role
     name: pin
@@ -146,6 +165,9 @@
     wikidata: [Q48378, Q1057381]
     etim: EC003882
     cpv: "42141400"
+    nearness:
+      - { code: "etim:EC003882", degree: narrow }   # V belt pulley
+      - { code: "cpv:42141400", degree: broad }   # Flywheels and pulleys
   - code: pulley-rim
     level: role
     name: rim
@@ -173,6 +195,8 @@
         - { x: root, y: S, pair: [fixed] }
         - { x: root, y: S, rel: outside }
     wikidata: Q101860684
+    nearness:
+      - { code: "wikidata:Q101860684", degree: narrow }   # wheel hub: a wheel's
   - code: idler-pulley
     level: role
     name: "idler pulley"
@@ -190,6 +214,10 @@
     wikidata: Q5989142
     etim: EC003882
     cpv: "42141400"
+    nearness:
+      - { code: "etim:EC003882", degree: related }   # V belt pulley: an idler may be one or not
+      - { code: "cpv:42141400", degree: broad }   # Flywheels and pulleys
+      - { code: "wikidata:Q5989142", degree: related }   # idler-wheel: one that passes rotation between shafts
   - code: crankshaft-pulley
     level: role
     name: "crankshaft pulley"
@@ -201,6 +229,9 @@
         - { x: root, y: S, pair: [fixed] }
     etim: EC003882
     cpv: "42141400"
+    nearness:
+      - { code: "etim:EC003882", degree: related }   # V belt pulley: a crankshaft pulley may be one or not
+      - { code: "cpv:42141400", degree: broad }   # Flywheels and pulleys
   - code: power-steering-pump-pulley
     level: role
     name: "power steering pump pulley"
@@ -236,6 +267,8 @@
         - { x: H, y: R, rel: one-link }
     wikidata: Q12858436
     etim: EC011696
+    nearness:
+      - { code: "etim:EC011696", degree: broad }   # Vibration damper
   - code: damper-ring
     level: role
     name: "damper ring"
@@ -261,6 +294,8 @@
         - { x: R, y: G, pair: [fixed, revolute, prismatic, cylindrical] }
     wikidata: Q3662575
     etim: EC002383
+    nearness:
+      - { code: "etim:EC002383", degree: close }   # Retaining ring: a class of products by their form, the concept a role
   - code: cap
     level: role
     name: cap
@@ -314,6 +349,8 @@
         - { x: root, y: P, pair: [fixed], closure: [form], b: { kind: groove } }
         - { x: root, y: C, pair: [prismatic, cylindrical], closure: [form] }
     etim: EC010617
+    nearness:
+      - { code: "etim:EC010617", degree: close }   # Hydraulic guide ring (seal): a hydraulic cylinder's
   - code: slide-ring
     level: role
     name: "slide ring"
@@ -429,6 +466,9 @@
         - { x: root, y: R, rel: one-link }
     wikidata: Q45227
     cpv: "34312400"
+    nearness:
+      - { code: "cpv:34312400", degree: narrow }   # Pistons, under Engine parts: an engine's
+      - { code: "wikidata:Q45227", degree: close }   # piston, described as an engine's
   - code: cylinder-tube
     level: role
     name: "cylinder tube"
@@ -472,6 +512,8 @@
         - { x: root, y: P, rel: one-link }
         - { x: root, y: G, link: [prismatic, cylindrical] }
     wikidata: Q788143
+    nearness:
+      - { code: "wikidata:Q788143", degree: close }   # piston rod, described as a steam engine's, to its crosshead
   - code: cylinder-mount
     level: role
     name: mount
@@ -495,6 +537,8 @@
     wikidata: Q2318337
     etim: EC012253
     cpv: "42121100"
+    nearness:
+      - { code: "cpv:42121100", degree: broad }   # Hydraulic or pneumatic cylinders
   - code: gear
     level: role
     name: gear
@@ -507,6 +551,8 @@
     wikidata: Q143873
     etim: EC011968
     cpv: "42141000"
+    nearness:
+      - { code: "cpv:42141000", degree: broad }   # Plain gears, gearing and driving elements
   - code: shaft-coupling
     level: role
     name: "shaft coupling"
@@ -532,6 +578,8 @@
         - { x: A, y: B, rel: one-link }
     wikidata: Q1132541
     cpv: "34312500"
+    nearness:
+      - { code: "cpv:34312500", degree: narrow }   # Gaskets, under Engine parts: an engine's
   - code: dowel-pin
     level: role
     name: "dowel pin"
@@ -544,6 +592,8 @@
         - { x: root, y: B, pair: [fixed], closure: [friction], b: { kind: bore } }
         - { x: A, y: B, pair: [fixed] }
     wikidata: Q1365730
+    nearness:
+      - { code: "wikidata:Q1365730", degree: broad }   # dowel: a rod of any matter, the dowel pin one kind
   - code: rivet
     level: role
     name: rivet
@@ -557,3 +607,5 @@
     wikidata: Q212500
     etim: EC002353
     cpv: "44532100"
+    nearness:
+      - { code: "etim:EC002353", degree: narrow }   # Round head rivet: blind rivets apart

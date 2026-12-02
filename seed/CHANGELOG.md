@@ -251,6 +251,20 @@ run oldest first and those from 17.0 newest first, as they were written; a new v
   repetitions with no change to the gate. `each` requires `in:`, because a level belongs to its system. An extent may
   name a system too, and then carries a measure where the system is metered and its aspect is not.
 
+- **daftar v4.23.0** (2026-12-02, core 4.23, RULE-CHANGE) — **how near another scheme's code is to a concept, judged by
+  the scheme that says it.** Ratified by the steward on 2026-12-02. A concept's columns `wikidata`, `etim` and `cpv`
+  said of every code that it gives the same thing, and the made scheme's pulley, a role, was ETIM's V belt pulley and
+  the CPV's flywheels and pulleys alike; a crosswalk is a judgment, and named no judge (manifesto: judge). A table of
+  the knowledge profile, `degrees` (profiles.yaml): `exact`, `close`, `broad`, `narrow` and `related`, SKOS's mapping
+  relations (W3C, 2009), the direction the other code's. The form `concept` gains `nearness`, a list of `{ code,
+  degree }` for the codes its row names that are not its same thing, each once, its degree a row of `degrees`
+  (core/law.py `_nearness_problems`); a code no entry names is the same thing, as the columns always said. The made
+  scheme says how near 31 of its 53 codes are, on 21 rows, judged from each code's label in its own scheme — ETIM 10.0's
+  and CPV 2008's fetched copies, their synonyms and parents, and Wikidata's items read by number — each entry's comment
+  naming the label; seed/knowledge/SOURCES.md says how. seed/RATIONALE.md says why each. test/core_mechanics.py holds
+  the made scheme's nearness and a garden's own concept refused for a code its row names in no column, a code said
+  twice and a degree no row names. Additive: a row with no `nearness` reads as before.
+
 - **daftar v4.22.0** (2026-12-02, core 4.22, RULE-CHANGE) — **a product and its units: a type a maker names, classed as
   it is sold, its narrower types, the values its maker declares, and the units made as it.** Ratified by the steward on
   2026-12-02. ETIM and the CPV class products as they are sold and bought, and core 4.1 could place their codes on
