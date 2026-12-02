@@ -165,6 +165,9 @@ verbs:mark	ὁρίζειν	ὅρος (a boundary stone — and a definition): a 
 verbs:depict	ἀπεικάζειν	εἰκών (an image, a likeness): a place of one being shown at a place of another	proposed	agent (claude opus-5.5), by hand
 verbs:produce	ἀπεργάζεσθαι	ἀπό + ἐργάζομαι (to work off, to finish a work): an artifact brought into being — a file, a build, a report	proposed	agent (claude opus-5.5), by hand
 verbs:draw	διαγράφειν	διά + γράφω (to mark out by lines — as a geometer draws a figure): a page draws	proposed	agent (claude opus-5.5), by hand
+verbs:declare	ἀποφαίνεσθαι	ἀπό + φαίνω (to show forth): a value of a property a maker shows its product to have	proposed	agent (claude opus-5.5), by hand
+verbs:refine	εἰδοποιεῖν	εἶδος (a species) + ποιέω (to make): a narrower kind of a product, the εἶδος of its γένος, by the εἰδοποιὸς διαφορά	proposed	agent (claude opus-5.5), by hand
+verbs:embody	ἐνσωματοῦσθαι	ἐν + σῶμα (a body): a unit, a body, made as one of a product	proposed	agent (claude opus-5.5), by hand
 qualifiers:channel	ὀχετός	ὀχετός (a conduit for water): coined for a network channel — where it is bound, what it protects, who may reach it	proposed	agent (claude opus-5.5), by hand
 qualifiers:charged	ἀντάξιον	ἀντάξιος (worth as much as): what a payment came to in another currency	proposed	agent (claude opus-5.5), by hand
 qualifiers:class	τάγμα	τάσσω (to array): a division, a rank — a class of the Contract of Parts; τάξις is the frame of sayables	proposed	agent (claude opus-5.5), by hand

@@ -395,7 +395,7 @@ knowledge_schemes:
     neighbours: none
     sources: "seed/knowledge/SOURCES.md"
   - scheme: etim
-    classifies: "technical products by ETIM's classes — electrical, HVAC, plumbing, building, shipbuilding and machinery products — in their groups"
+    classifies: "technical products by ETIM's classes — electrical, HVAC, plumbing, building, shipbuilding and machinery products — in their groups: a product as its maker sells it, or a device or a component no product is known for; a unit that `embody`s a product is classed through it"
     holding: fetched
     fetch:
       from: "https://www.etim-international.com/wp-content/uploads/2024/12/ETIM-10.0-ALL-SECTORS-CSV-METRIC-EI-2024-12-05.zip"
@@ -406,7 +406,7 @@ knowledge_schemes:
     code_pattern: "^E[CG][0-9]{6}$"
     publisher: "ETIM International"
     url: "https://www.etim-international.com"
-    at: [device, component]
+    at: [product, device, component]
     levels: [{ level: group }, { level: class }]
     neighbours: [cpv]
     sources: "seed/knowledge/SOURCES.md"
@@ -443,7 +443,7 @@ knowledge_schemes:
     neighbours: [etim]
     sources: "seed/knowledge/SOURCES.md"
   - scheme: cpv
-    classifies: "what public bodies buy — supplies, works and services — by the EU's Common Procurement Vocabulary (CPV 2008); a service classifies no body"
+    classifies: "what public bodies buy — supplies, works and services — by the EU's Common Procurement Vocabulary (CPV 2008): a product or a service as it is bought, or a device or a component no product is known for; a unit that `embody`s a product is classed through it; a service classifies no body"
     holding: fetched
     fetch:
       from: "http://publications.europa.eu/resource/cellar/1356ebf8-80b9-11ea-bf12-01aa75ed71a1.0001.05/DOC_1"
@@ -454,7 +454,7 @@ knowledge_schemes:
     code_pattern: "^[0-9]{8}$"
     publisher: "the European Commission; the Publications Office of the European Union"
     url: "https://op.europa.eu/en/web/eu-vocabularies/dataset/-/resource?uri=http://publications.europa.eu/resource/dataset/cpv"
-    at: [device, component]
+    at: [product, service, device, component]
     levels: [{ level: division }, { level: group }, { level: class }, { level: category }]
     neighbours: [etim]
     sources: "seed/knowledge/SOURCES.md"
@@ -490,7 +490,7 @@ knowledge_scheme_form:
   relations: "a registry of relations between its own codes, rows {from, to, rel}, `rel` one of part-of, requires, adjacent (N23); resolved by the `registry_links` rows the garden declares for it"
   labels: "[{language, registry, attribution?}] — its labels in another language: a registry of {code, name} rows, and the words its publisher asks to be printed with them, verbatim (N25)"
   units: "a registry of rows in the form `units_crosswalk_form` — its codes crossed into the law's units and kinds, one row a code, so a value written with one of its codes is read as the law's, and the law's written back with its code (bin/units.py)"
-  at: "the positions of the ladder whose beings its codes classify, on any line but the frame (core/law/levels.yaml, core.yaml `levels`): a code of it is said (`classify`) only of a being whose kind holds one of them, each compared on its own line — no taxon of a host, no motor's class of a person, no organ's code of a material (rule bearer). Absent, its codes classify beings of any kind"
+  at: "the positions of the ladder whose beings its codes classify, on any line but the frame (core/law/levels.yaml, core.yaml `levels`), or a kind of the nature sayable whose beings they class (`product`, `service`: what is sold as it is sold): a code of it is said (`classify`) only of a being whose kind holds one of them, each compared on its own line, or is one of them — no taxon of a host, no motor's class of a person, no organ's code of a material (rule bearer). Absent, its codes classify beings of any kind"
   form: "a form of a profile the garden takes (core/law/profiles.yaml `forms`) whose attributes its rows hold, as columns, beside `code`, `level`, `parent` and `name`: the accounting profile's `chart` makes the scheme a chart of accounts, the knowledge profile's `pattern` a registry of names' templates, its `class` a scheme of classes and its `concept` a scheme of concepts, each a pattern of bodies and their joints. Its rows are held to the form"
 # HOW A SCHEME'S CODES CROSS INTO THE LAW'S UNITS AND KINDS (`knowledge_schemes.units`): one row a code, in a registry of
 # its own whose file holds the columns it uses of these. A crossing is daftar's: it names the provider's codes and pairs

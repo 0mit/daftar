@@ -15,6 +15,11 @@ finder.
 - a scheme says what its codes are (core 4.21): a property's or a value's code classes no being (rule `bearer`), a
   value's names no property (`as`); a measure of a property, with a coded result or a quantity, stands; a garden's own
   schemes of properties and values are held to their forms;
+- a product and its units (core 4.22): ETIM's class of a product, a sayable its `at` names, stands, and of a document
+  is refused; a line classed, a model that refines it and declares a value, a unit that embodies the model stand; a
+  unit classed again by the scheme that classes its product's line is refused (rule `bearer`), as are a product that
+  refines two, a chain of `refine` that comes back, a value's code declared as a property, a declaration of a body and
+  a document that embodies;
 - the finder: `propose` reads only the schemes whose `at` names a position the being's kind holds, by a name, a folded
   plural or a synonym; it asks no authority anything, and has no way to; `find` passes the schemes of beings over
   unless one is named.
@@ -63,9 +68,10 @@ try:
     schemes = {r['scheme']: r for r in reg['knowledge_schemes']}
     AT = {'col': ['organism'], 'ncbitaxon': ['organism'], 'uberon': ['organ', 'tissue'], 'cl': ['cell'],
           'hao': ['organ', 'tissue'], 'po': ['organ', 'tissue'], 'chebi': ['molecule', 'material'],
-          'iucn-get': ['ecosystem'], 'etim': ['device', 'component'], 'cpv': ['device', 'component']}
+          'iucn-get': ['ecosystem'], 'etim': ['product', 'device', 'component'],
+          'cpv': ['product', 'service', 'device', 'component']}
     check("schemes: each scheme of beings names the positions it classifies, as the ladder's option scheme-at A gives "
-          "them, and Wikidata none",
+          "them, the made things' schemes the products and services they class as sold (4.22), and Wikidata none",
           all(schemes[s].get('at') == a for s, a in AT.items()) and 'at' not in schemes['wikidata'],
           {s: schemes.get(s, {}).get('at') for s in AT})
     check("schemes: held as each licence allows — each fetched by every machine, never shipped; Wikidata at its "
@@ -273,6 +279,8 @@ name: part of
     bean('a-ring', 'component', 'a ring', 'read: { by: sam, at: now }', 'classify: { of: self, as: "uberon:0000948" }')
     bean('motor-offer', 'product', 'an electric motor, as sold', 'read: { by: sam, at: now }',
          'classify: { of: self, as: "etim:EC003882" }')
+    bean('motor-sheet', 'document', "a motor's datasheet", 'read: { by: sam, at: now }',
+         'classify: { of: self, as: "etim:EC003882" }')
     found = gate()
     check("gate: a taxon of a host is refused by rule bearer, naming the positions the scheme classifies and the host's",
           any('bearer' in f and 'edge-router' in f and "col's codes classify beings at organism, and a host holds "
@@ -280,9 +288,13 @@ name: part of
     check("gate: an organ's code of a component is refused alike",
           any('bearer' in f and 'a-ring' in f and "uberon's codes classify beings at organ, tissue" in f for f in found),
           found)
-    check("gate: ETIM's class of a product, a sayable, is refused: it holds no position on the ladder",
-          any('bearer' in f and 'motor-offer' in f and 'no position on the ladder' in f for f in found), found)
-    for b in ('edge-router', 'a-ring', 'motor-offer'):
+    check("gate: ETIM's class of a product, a sayable its `at` names, stands (4.22): a product as it is sold",
+          not any('motor-offer' in f for f in found), found)
+    check("gate: ETIM's class of a document, a sayable its `at` does not name, is refused, naming the positions and the "
+          "kinds the scheme classes",
+          any('bearer' in f and 'motor-sheet' in f and 'at device, component and beings of the kind product' in f
+              and 'no position on the ladder' in f for f in found), found)
+    for b in ('edge-router', 'a-ring', 'motor-offer', 'motor-sheet'):
         os.remove(os.path.join(G, 'beans', b + '.md'))
     bean('bee-three', 'component', 'a part', 'read: { by: sam, at: now }', 'classify: { of: self, as: "etim:EC999999" }')
     found = gate()
@@ -344,6 +356,49 @@ name: part of
     with open(os.path.join(G, 'VOCAB.md'), 'w', encoding='utf-8') as fh:
         fh.write(vocab)
 
+    # ---- A PRODUCT AND ITS UNITS (4.22): a type tree by `refine`, a unit by `embody`, values by `declare`
+    bean('pulley-line', 'product', "a maker's line of V belt pulleys", 'read: { by: sam, at: now }',
+         'classify: { of: self, as: "etim:EC003882" }')
+    bean('pulley-model', 'product', 'a pulley model of the line', 'read: { by: sam, at: now }',
+         'refine: { by: self, of: pulley-line }',
+         'declare: { by: sam, of: self, as: length, value: { count: "120", unit: mm } }')
+    bean('pulley-unit', 'component', 'a pulley on the shelf', 'read: { by: sam, at: now }',
+         'embody: { by: self, of: pulley-model }', 'classify: { of: self, as: "cpv:42141400" }')
+    found = gate()
+    check("gate: a line classed by ETIM, a model that refines it and declares a value, and a unit that embodies the "
+          "model and is classed by another scheme stand", not found, found[:6])
+    bean('pulley-unit', 'component', 'a pulley on the shelf', 'read: { by: sam, at: now }',
+         'embody: { by: self, of: pulley-model }', 'classify: { of: self, as: "etim:EC003882" }')
+    found = gate()
+    check("gate: a unit classed again by the scheme that classes a broader product of the one it embodies is refused "
+          "by rule bearer: its class is read through the product",
+          any('bearer' in f and 'pulley-unit' in f and 'which refines pulley-line' in f and 'never said of it again' in f
+              for f in found), found)
+    bean('pulley-unit', 'component', 'a pulley on the shelf', 'read: { by: sam, at: now }',
+         'embody: { by: self, of: pulley-model }')
+    bean('pulley-model', 'product', 'a pulley model of the line', 'read: { by: sam, at: now }',
+         'refine: { by: self, of: pulley-line }', 'refine: { by: self, of: pulley-other }',
+         'declare: { by: sam, of: self, as: "etim-value:EV023981", result: "etim-value:EV023981" }',
+         'declare: { by: sam, of: pulley-unit, as: length, value: { count: "120", unit: mm } }')
+    bean('pulley-other', 'product', 'another line', 'read: { by: sam, at: now }')
+    bean('a-type', 'product', 'a type', 'read: { by: sam, at: now }', 'refine: { by: self, of: b-type }')
+    bean('b-type', 'product', 'b type', 'read: { by: sam, at: now }', 'refine: { by: self, of: a-type }')
+    bean('a-sheet', 'document', 'a sheet', 'read: { by: sam, at: now }', 'embody: { by: self, of: pulley-model }')
+    found = gate()
+    check("gate: a product that refines a second is refused by rule valency: it refines one other at most",
+          any('valency' in f and 'pulley-model[2] refine' in f and 'refines pulley-line already' in f for f in found),
+          found)
+    check("gate: a chain of `refine` that comes back to where it began is refused by rule valency",
+          any('valency' in f and 'comes back to' in f and 'a-type' in f and 'b-type' in f for f in found), found)
+    check("gate: a value's code declared as a property is refused, as `measure`'s is",
+          any('pulley-model[3]' in f and 'is a value' in f for f in found), found)
+    check("gate: a declaration of a body (a unit) is refused: what a product is said to be is declared of the product",
+          any('valency' in f and 'pulley-model[4]' in f for f in found), found)
+    check("gate: a document embodies nothing: `embody` takes a body as its unit",
+          any('valency' in f and 'a-sheet[1]' in f for f in found), found)
+    for b in ('pulley-line', 'pulley-model', 'pulley-unit', 'pulley-other', 'a-type', 'b-type', 'a-sheet'):
+        os.remove(os.path.join(G, 'beans', b + '.md'))
+
     # ---- THE FINDER
     K = dmk.Knowledge(G)
     check("propose: the schemes asked for a position are those whose `at` names it",
@@ -356,6 +411,10 @@ name: part of
           got == ['col:FN46'], got)
     got = [p['coding'] for p in K.propose('V belt pulleys', ['component'])]
     check("propose: a made class by its name, its plural folded", got == ['etim:EC003882'], got)
+    check("propose: a product, a sayable, is offered the schemes whose `at` names its kind (4.22), and no scheme of "
+          "made things' forms", K.at_positions(['product']) == ['cpv', 'etim']
+          and [p['coding'] for p in K.propose('V belt pulleys', ['product'])] == ['etim:EC003882'],
+          (K.at_positions(['product']), K.propose('V belt pulleys', ['product'])))
     check("propose: nothing for the same words at a position its schemes do not classify",
           not K.propose('V belt pulley', ['organism']))
     got = [(p['coding'], p['how']) for p in K.propose('belt pulley', ['component'])]
@@ -373,8 +432,13 @@ name: part of
     check("propose a bean that is no bean here: refused", p.returncode == 1 and 'no bean' in p.out, p.out[-400:])
     bean('motor-offer', 'product', 'an electric motor, as sold', 'read: { by: sam, at: now }')
     p = grow.run(PY, 'bin/knowledge.py', 'propose', 'motor-offer', cwd=G)
-    check("propose a bean of a sayable kind: refused, it holds no position", p.returncode == 1
-          and 'at no position of the ladder' in p.out, p.out[-400:])
+    check("propose a product: its kind is what the schemes are read for, a sayable no position holds (4.22)",
+          p.returncode == 0 and 'at product' in p.out, p.out[-400:])
+    bean('motor-sheet', 'document', "a motor's datasheet", 'read: { by: sam, at: now }')
+    p = grow.run(PY, 'bin/knowledge.py', 'propose', 'motor-sheet', cwd=G)
+    check("propose a bean of a sayable kind no scheme's `at` names: refused, it holds no position", p.returncode == 1
+          and 'at no position of the ladder' in p.out and "no scheme's `at` names its kind" in p.out, p.out[-400:])
+    os.remove(os.path.join(G, 'beans', 'motor-sheet.md'))
     p = grow.run(PY, 'bin/knowledge.py', 'propose', '--at', 'component', 'V', 'belt', 'pulley', cwd=G)
     check("propose at the command line, at a position", p.returncode == 0 and 'etim:EC003882' in p.out, p.out[-400:])
 finally:

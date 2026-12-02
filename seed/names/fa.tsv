@@ -165,6 +165,9 @@ verbs:mark	نشانه‌گذاری	نشانه (neshāne: a sign) + گذاشتن 
 verbs:depict	بازنمایی	باز (again) + نمودن (to show): a place of one being shown at a place of another	proposed	agent (claude opus-5.5), by hand
 verbs:produce	پدیدآوردن	پدید (padid: come forth) + آوردن (to bring): to bring into being — beside پدید آمدن (come)	confirmed	agent (claude opus-5.5), by hand; confirmed by 0mit (2026-10-11)
 verbs:draw	ترسیم	ر-س-م (to trace, to mark): drawing	confirmed	agent (claude opus-5.5), by hand; confirmed by 0mit (2026-10-11)
+verbs:declare	اعلام‌کردن	اعلام (e'lām, ع-ل-م: to make known) + کردن: مقداری از ویژگی که سازنده برای فرآورده‌اش اعلام می‌کند	proposed	agent (claude opus-5.5), by hand
+verbs:refine	زیرگونه‌بودن	زیر (under) + گونه (gune: a kind) + بودن: گونه‌ای تنگ‌تر از فرآورده‌ای دیگر، چون نوع از جنس	proposed	agent (claude opus-5.5), by hand
+verbs:embody	مصداق‌بودن	مصداق (mesdāq, ص-د-ق: what a word is true of) + بودن: واحدی، جسمی، که یکی از یک فرآورده ساخته شده	proposed	agent (claude opus-5.5), by hand
 qualifiers:channel	کانال	the trade's word, from canalis	confirmed	agent (claude opus-5.5), by hand; confirmed by 0mit (2026-10-11)
 qualifiers:charged	معادل	ع-د-ل (to make even): what it came to in another currency	confirmed	agent (claude opus-5.5), by hand; confirmed by 0mit (2026-10-11)
 qualifiers:class	رده	رده (rade: a rank) — a class of the Contract of Parts	confirmed	agent (claude opus-5.5), by hand; confirmed by 0mit (2026-10-11)

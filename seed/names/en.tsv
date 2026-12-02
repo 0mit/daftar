@@ -165,6 +165,9 @@ verbs:mark	mark	mearc (Old English: a boundary)	proposed	agent (claude opus-5.5)
 verbs:depict	depict	depingere (Latin: to paint, to portray): a place of one being shown at a place of another	proposed	agent (claude opus-5.5), by hand
 verbs:produce	produce	producere (to lead forth)	proposed	agent (claude opus-5.5), by hand
 verbs:draw	draw	dragan (Old English: to drag, to draw)	proposed	agent (claude opus-5.5), by hand
+verbs:declare	declare	declarare (Latin: to make clear): a value of a property a maker says its product has	proposed	agent (claude opus-5.5), by hand
+verbs:refine	refine	re + fine (to make finer): a narrower type of a product, as a species is of its genus	proposed	agent (claude opus-5.5), by hand
+verbs:embody	embody	em + body: a unit, a body, made as one of a product	proposed	agent (claude opus-5.5), by hand
 qualifiers:channel	channel	canalis (a pipe, a groove)	proposed	agent (claude opus-5.5), by hand
 qualifiers:charged	charged	carricare (to load a cart): what it came to in another currency	proposed	agent (claude opus-5.5), by hand
 qualifiers:class	class	classis (a division)	proposed	agent (claude opus-5.5), by hand

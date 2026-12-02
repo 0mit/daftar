@@ -165,6 +165,9 @@ verbs:mark	terminare	terminus (a boundary stone, and its god): a cell's boundary
 verbs:depict	depingere	pingere (to paint): a place of one being shown at a place of another	proposed	agent (claude opus-5.5), by hand
 verbs:produce	producere	pro + ducere (to lead forth): an artifact brought into being	proposed	agent (claude opus-5.5), by hand
 verbs:draw	delineare	de + linea (to sketch in outline): a page draws	proposed	agent (claude opus-5.5), by hand
+verbs:declare	declarare	de + clarus (to make clear): a value of a property a maker says its product has	proposed	agent (claude opus-5.5), by hand
+verbs:refine	subicere	sub + iacere (to place under): a species placed under its genus, as Boethius says it	proposed	agent (claude opus-5.5), by hand
+verbs:embody	incorporare	in + corpus (a body): a unit, a body, made as one of a product	proposed	agent (claude opus-5.5), by hand
 qualifiers:channel	canalis	canalis (a pipe, a groove): coined for a network channel — where it is bound, what it protects, who may reach it	proposed	agent (claude opus-5.5), by hand
 qualifiers:charged	aequivalens	aequus + valere (of equal worth — a late form): what a payment came to in another currency; permutatio (Cicero's exchange of money abroad)	proposed	agent (claude opus-5.5), by hand
 qualifiers:class	classis	classis (a division of the Roman people, called to arms): a class of the Contract of Parts	proposed	agent (claude opus-5.5), by hand

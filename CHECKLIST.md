@@ -38,7 +38,8 @@ show.
       list only where its row says `many`. A body is specified (`specify`) in its own bean, once, and each feature of
       it, `<its bean>#<feature>`, once — of the body what a body is (its compliance, which a device has none of, its
       shape, its section, its designation, and `whole: "true"`), of a feature its kind, and a side or a profile only
-      where its kind takes one.
+      where its kind takes one. A product refines (`refine`) one other at most, and no chain of them comes back to where
+      it began.
 - [ ] **knowing** — Every statement of a bean is the `of` of a knowing act in it — by its id, or as `<bean>#<id>` —, or
       the bean holds a knowing act with no `of`, which covers every statement no other act names; a need a person meets
       (`meet`) is known by that person's own `say`; a knowing act's `at` is `now` until the save writes the moment, and
@@ -74,11 +75,13 @@ show.
       — a document's, an agreement's — and their carrier says what it holds (`hold`): a statement giving a sayable a
       mass of its own, a single molecule a temperature, a machine its bytes or a body money of its own is refused. A
       code of a scheme that names the positions its codes classify (`at`) is said only of a being whose kind holds one
-      of them, each on its own line: a taxon of an organism, never of a host. A concept (a code of a scheme of the form
-      `concept`) is said only of a being its pattern's root can fit by what is drawn of it: a device's concept never of
-      one body, one body's never of a device, a body's own never of a fiat part. A code of a scheme whose form says its
-      codes are properties or values (`form: property`, `form: value`) classes no being: a property is given a value
-      (`as`), a value is a `result`.
+      of them, each on its own line, or is a kind of the nature sayable it names: a taxon of an organism, never of a
+      host; ETIM's class of a product, as it is sold. A unit that embodies a product (`embody`) is not classed by a
+      scheme that classes that product, or a broader one it refines (`refine`): its class is read through the product,
+      and said once. A concept (a code of a scheme of the form `concept`) is said only of a being its pattern's root can
+      fit by what is drawn of it: a device's concept never of one body, one body's never of a device, a body's own never
+      of a fiat part. A code of a scheme whose form says its codes are properties or values (`form: property`, `form:
+      value`) classes no being: a property is given a value (`as`), a value is a `result`.
 - [ ] **frame** — A position is in a declared system, in its one form, and finds its other half by its complement; a day
       is reckoned in the garden's `zone`, and `now` is written at `at` alone.
 - [ ] **names** — A name its namespace gives once names one being. A garden's id is twelve hexadecimal digits, and never

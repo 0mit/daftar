@@ -183,6 +183,21 @@ verbs:
     required: [of, as]
     replaces: [observations]
     home: core
+  - verb: declare
+    meaning: "to declare a value of a property of a product: who declares it (`by`: its maker, or another that publishes it), of which product (`of`: a line, a series, a model or an orderable variant, a type a maker names), the property it gives a value of (`as`: a quantity of the law or a code of a scheme of properties, as `measure` takes one), in which document (`through`), as of when (`at`); its value a quantity (`value`) or a coded value (`result`). It is what a product is said to be, by whoever says it, never what a unit was read to be: a unit's own reading is `measure`'s, and what a body is by its own make, `specify`'s. A narrower product (`refine`) that declares no value of its own for a property is read as declaring its broader one's, never written again"
+    roles:
+      by:      { shape: being }
+      of:      { shape: being, nature: [sayable] }
+      as:      { shape: row, table: properties }
+      through: { shape: being }
+      at:      { shape: position }
+    qualifiers:
+      value:   { shape: quantity }
+      result:  { shape: row, table: knowledge }
+    required: [of, as]
+    choice: { one_of: [value, result] }
+    replaces: []
+    home: core
   - verb: record
     meaning: "to record what a line held at each position: a series (ISO 19156, a coverage) — its positions by rule or listed, what each holds, its rows"
     roles:
@@ -219,6 +234,18 @@ verbs:
     required: [of, as]
     replaces: [classified_as, knowledge]
     home: knowledge
+  - verb: refine
+    meaning: "to be a narrower type of a product: a product (`by`) is one kind of another (`of`), as a species is of its genus — a series of its maker's line, a model of its series, an orderable variant of its model. A product refines one other at most, and no chain of them comes back to where it began (rule valency). What the broader is classed as and declares is read of the narrower where the narrower says nothing of its own for that scheme or that property. A physical part of a product is `part`'s, never this verb's"
+    roles: { by: { shape: being, nature: [sayable] }, of: { shape: being, nature: [sayable] } }
+    required: [by, of]
+    replaces: []
+    home: core
+  - verb: embody
+    meaning: "to be one of a product: a unit, or a lot of units of one product counted as one (`by`, a body), is one of the product it was made as (`of`: the narrowest type it is known as) — a stock device by its serial, a switch installed on a wall, a delivery of forty sockets of one model. What the product is classed as and declares is read of the unit through it, and a code of a scheme that classes the product, or a broader one it refines, is not said of the unit again (rule bearer); what the unit is by its own make (`specify`) and what is read of it (`measure`) are the unit's own"
+    roles: { by: { shape: being, nature: [body] }, of: { shape: being, nature: [sayable] } }
+    required: [by, of]
+    replaces: []
+    home: core
   - verb: concern
     meaning: "to be about a person: whom a record is personal to"
     roles: { by: { shape: being }, of: { shape: being, many: true, nature: [body], rung: reason } }

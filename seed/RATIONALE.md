@@ -7267,3 +7267,51 @@ held these as its own rows, read by their form alone; held here, each code is ch
 shape), so two makers' values compare without reading their words. `form: value`: a value is a `result`, never a class
 and never a property. Which features take which values is ETIM's class-feature map, not read here: a value is checked
 for its code, not for its feature.
+
+## core/law/registries.yaml: knowledge_scheme_form.at
+
+(core 4.22) ETIM and the CPV class products as they are sold and bought, a type a maker names, and core 4.1 placed their
+codes on bodies (`device`, `component`) because `at` could name only a position of the ladder, which a sayable does not
+hold. A market's products could then be classed by nothing, and a unit that was classed carried a class its type should
+have carried once, for every unit made as it. `at` may now name a kind of the nature sayable whose beings a scheme
+classes, so the class is said of the product, and read of each unit through what it embodies (`embody`, rule bearer):
+said once (manifesto: once). A device or a component whose product nobody knows may still be classed directly, so a
+garden that keeps no products loses nothing (the steward's choice, over the product alone, which would have refused
+every garden that classes a body). Neighbours weighed: a position on the ladder for products, which would put a
+sayable on a line of bodies; a garden verb by which a maker places its product in a class, which says what `classify`
+says, twice.
+
+## core/law/verbs.yaml: verbs[embody]
+
+(core 4.22) A unit — a camera on a wall, a switch on a shelf, forty sockets in a box — is one of a product its maker
+names, and what the maker says of the product is true of each unit made as it until a reading of the unit says
+otherwise. The verb says which product a unit was made as, so what the product is classed as and declares is read of
+the unit and never written on it again, and what is the unit's own — its serial, where it is, what was read of it — stays
+on the unit. A garden of a market wrote it first, for the forms of its stock and its installed units, ahead of their first unit. Neighbours: `run`,
+which says a machine runs a program or an instance, code and not a body; `part`, a body's place in a whole; `classify`,
+which puts a being in a published class, not under a type a maker names. Its `by` is a body, since a sayable is not one
+of a product; a lot of units counted as one is a body of its own.
+
+## core/law/verbs.yaml: verbs[declare]
+
+(core 4.22) A maker's datasheet says what its product is: a camera's field of view, a drive's capacity, a socket's
+category. That is not a reading of any unit, which `measure` keeps, and not what one body is by its own make, which
+`specify` keeps; it is a value said of a type, by whoever publishes it, in a document, as of a day, and two makers' or
+two editions' values may disagree, each with its speaker (manifesto: provenance, heard). Its `as` is `measure`'s: a
+quantity of the law or a code of a scheme of properties (core 4.21), so a value is compared across makers in one
+property's terms. A garden of a market wrote it first and declared 109 values by it. A narrower product that
+declares no value of its own takes its broader one's, read and never written again (manifesto: once).
+
+## core/law/verbs.yaml: verbs[refine]
+
+(core 4.22) A maker's catalogue is a tree of types: its line, a series as deep as the maker keeps, a model, an
+orderable variant with its options fixed. Each is a type a maker names, so each is a bean with its own name and its own
+declared values; the edge between two is genus and species — the γένος and the εἶδος, what a being is and the narrower
+kind of it. The law's own word for what a being is, `genos`, became the header's `kind`, a row of the law that carries
+no statement and no parent, so the edge between two beans is a verb. A garden of a market said it with `part` first,
+which is a physical part of a whole (mereology), not a kind of a kind (taxonomy); the steward chose a verb of its own
+over keeping `part` for both. A product refines one other at most, so its broader types form a chain, and no chain comes
+back to where it began, or a type would be a narrower kind of itself (rule valency). What the broader is classed as and
+declares holds of the narrower where the narrower says nothing of its own. Neighbours weighed: each type a kind of the
+garden, which makes every new model a change to the law with no maker to say it; the maker's catalogue as a scheme of
+codes, which keeps no declared value.
