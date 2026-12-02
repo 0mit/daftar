@@ -386,6 +386,17 @@ them (rule bearer).
   the model being maintained by the rightful author and owner" (https://www.etim-international.com/?p=1811). So each
   machine reads ETIM's own copy, and daftar cites its codes, never its texts.
 
+## etim-feature and etim-value — ETIM's properties and their coded values (fetched, never forked)
+
+- **Not shipped.** `python3 bin/fetch.py etim-feature` and `python3 bin/fetch.py etim-value` read the same export as
+  `etim` (ETIM 10.0's international English edition, sha-256 above): ETIMFEATURE.csv, 17,377 features, 182 of them a
+  country's (`EF`, two letters and four digits), and ETIMVALUE.csv, 16,163 values. ETIM calls the first its features;
+  the law reads them as properties (`form: property`, level `property`), since the core's own `feature` is a part of a
+  body, and the second as values (`form: value`). Which classes a feature describes, its type and unit, and which
+  features take which values are ETIM's class-feature map, not read.
+- **Its licence:** ETIM's, as above: the Open Data Commons Attribution Licence, with one copy kept by its owner. So each
+  machine reads ETIM's own copy, and daftar cites its codes, never its texts.
+
 ## cpv — the EU's Common Procurement Vocabulary (fetched)
 
 - **Not shipped.** `python3 bin/fetch.py cpv` reads the Publications Office's Genericode of CPV 2008, version

@@ -7227,3 +7227,43 @@ reverse. It is read both ways only, by `Carry`, in a row that names its `format`
 system's client a value a field, gives it none. Neighbours weighed: a `compose` of two parts, which builds one value of
 one role from several fields, the other way round; a conversion given the whole statement, which would read roles the
 field does not name.
+
+## core/law/profiles.yaml: forms.property
+
+(core 4.21) Every dictionary of products the law reads or names keeps three things apart: the classes a product is
+put in, the properties it is described by, and the coded values a property takes — ISO 13584 and IEC 61360 (the IEC's
+Common Data Dictionary), ECLASS, ETIM, GS1's GPC (its bricks, attributes and attribute values). The law kept only the
+first: `classify` took a code of any scheme, and `measure`'s `as` took a quantity or a code of any scheme, so a code
+read as a class in one statement could be read as a property in the next and nothing said which was meant. A scheme
+now says what its codes are by its `form`, as a scheme of concepts and a chart already do, and the gate holds each code
+to its place: a property's or a value's code classes no being (rule bearer), a value's is no property. A scheme that
+says no form is read as before, so no garden's statement changes reading (the steward's choice: extend `form`, over a
+form asked of every scheme, which would refuse what gardens elsewhere hold). The law's own word is `property`: what
+`measure` reads (ISO 19156's observed property), its table `properties`. ETIM's name for the same thing, a feature, is
+the core's word for a dependent part of a body — a bore, a groove — so it stays ETIM's, in its scheme's name and its
+column, and the level is the law's (the steward's choice). A property's unit is a unit of the law, so a value given in
+it is converted exactly. Neighbours weighed: a quantity of the law, which is a property every garden shares and needs no
+scheme; a garden's own property under `details`, which nothing reads.
+
+## core/law/profiles.yaml: forms.value
+
+(core 4.21) A coded value — a camera's housing a bullet's or a dome's — is a statement's `result`, beside the property
+it is a value of (`as`). Said as a class of the camera it would be a second fact for one, and read as a property it
+would name nothing to be measured; so a value's code is refused in both places. A row may name its property, so a
+garden's value scheme says which of its properties takes it; where it names none, any property's that takes it.
+
+## core/law/registries.yaml: knowledge_schemes[etim-feature]
+
+(core 4.21) ETIM describes each of its classes by features, and a market keeps what makers declare in those terms, so a
+property is coded once for every maker: one maker's camera's horizontal field of view and another maker's are one
+property, `EF012227`. The scheme is ETIM's, fetched from the same export as its classes and never shipped, under the
+same licence: a garden reads ETIM's own copy, and daftar cites its codes, never its texts. A garden of a market first
+held these as its own rows, read by their form alone; held here, each code is checked against the release. It is
+`form: property`, so its codes are never taken for a class: ETIM's classes are `etim`'s.
+
+## core/law/registries.yaml: knowledge_schemes[etim-value]
+
+(core 4.21) ETIM gives its coded features a closed list of values, each with a code of its own (`EV023981`, a bullet's
+shape), so two makers' values compare without reading their words. `form: value`: a value is a `result`, never a class
+and never a property. Which features take which values is ETIM's class-feature map, not read here: a value is checked
+for its code, not for its feature.

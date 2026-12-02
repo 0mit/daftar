@@ -961,12 +961,20 @@ class Judge:
         given = {str(f['property']): f for f in self.L.foundations if f.get('property')}   # mass's bearer is weight's
         for b in self.G.beans.values():
             for i, verb, r in b.items:
+                as_role = ((self.L.verbs.get(verb) or {}).get('roles') or {}).get('as') or {}
+                if as_role.get('table') == 'knowledge' and isinstance(r.get('as'), str):
+                    form = self.L.code_form(r['as'])
+                    if form in ('property', 'value'):        # a scheme that says its codes are no classes (4.21)
+                        self.err('bearer', f"{b.id}[{i}] {verb}",
+                                 f"{r['as']} is a {form} (its scheme's form is `{form}`), and classes no being: "
+                                 + ("a property is given a value by `measure` (`as`)" if form == 'property' else
+                                    "a value is a statement's `result`, its `as` the property it is the value of"))
+                        continue
                 if 'of' not in r or isinstance(r.get('of'), (list, dict)) and not isinstance(r.get('of'), dict):
                     continue
                 kind = self.kind_of(r['of'], b)
                 if kind is None:
                     continue
-                as_role = ((self.L.verbs.get(verb) or {}).get('roles') or {}).get('as') or {}
                 if as_role.get('table') == 'knowledge' and isinstance(r.get('as'), str):
                     why = self.classed_at(r['as'], kind) or self.concept_root(r['as'], self.norm(r['of'], b))
                     if why:

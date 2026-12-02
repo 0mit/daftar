@@ -76,7 +76,9 @@ show.
       code of a scheme that names the positions its codes classify (`at`) is said only of a being whose kind holds one
       of them, each on its own line: a taxon of an organism, never of a host. A concept (a code of a scheme of the form
       `concept`) is said only of a being its pattern's root can fit by what is drawn of it: a device's concept never of
-      one body, one body's never of a device, a body's own never of a fiat part.
+      one body, one body's never of a device, a body's own never of a fiat part. A code of a scheme whose form says its
+      codes are properties or values (`form: property`, `form: value`) classes no being: a property is given a value
+      (`as`), a value is a `result`.
 - [ ] **frame** — A position is in a declared system, in its one form, and finds its other half by its complement; a day
       is reckoned in the garden's `zone`, and `now` is written at `at` alone.
 - [ ] **names** — A name its namespace gives once names one being. A garden's id is twelve hexadecimal digits, and never

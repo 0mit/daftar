@@ -185,7 +185,7 @@ profiles:
   - profile: knowledge
     meaning: "for a garden that says what things ARE in the world's shared terms: the field of knowledge a skill or a technology draws on (ISCED-F 2013), the occupation a role or a person's work is (ISCO-08), and the established technology a program, instance or host runs (with its official documentation). The codes are UNIVERSAL: the same in every garden, so knowledge merges across gardens that never met — and a being that IS one of them (an occupation, a field, a technology) is identified by it, `identifier: isco-08:2522`, a coding."
     verbs: [classify]
-    forms: [pattern, class, concept]
+    forms: [pattern, class, concept, property, value]
     went: { knowledge: "the verbs `classify` (`classified_as`) and `use` (`uses`, `draws_on`)" }
   - profile: view
     meaning: "for a garden that draws what it keeps: a page of drawings, each of a mapping or a bean the garden holds, read at four lenses, with live values beside the drawing and actions a host may run. Its asset is `assets/view/`, which a garden receives only while it extends this profile. A garden that draws nothing should inherit none of it."
@@ -515,6 +515,24 @@ forms:
       cpv:
         in: { type: text }
         meaning: "the code the CPV gives the same thing: a code of the scheme `cpv`"
+  property:
+    meaning: "what a code of a scheme of properties is, on the rows of a scheme that names this form (`form: property`), beside its code, its level and its name: a property a statement gives a value of — the `as` of `measure` — never a class of a being. A code of it is refused where a being is classed (rule bearer); its values are quantities, or codes of a scheme of values"
+    attrs:
+      unit:
+        in: { registry: units, take: unit }
+        meaning: "the unit its values are given in, a unit of the law: `m`, `deg`, `[in_i]`; `1` for a number of no unit. Absent, the property takes a coded value, or says no unit"
+      meaning:
+        in: { type: text }
+        meaning: "what the property is, said for a reader, where its name does not say it"
+  value:
+    meaning: "what a code of a scheme of values is, on the rows of a scheme that names this form (`form: value`), beside its code, its level and its name: a coded value a statement gives — the `result` of `measure` — never a class of a being and never a property. A code of it is refused where a being is classed (rule bearer) and where a property is named (`as`)"
+    attrs:
+      property:
+        in: { type: coding }
+        meaning: "the property whose value it is, a code of a scheme of properties; absent, any property's that takes it"
+      meaning:
+        in: { type: text }
+        meaning: "what the value is, said for a reader, where its name does not say it"
   keep:
     meaning: "what a code of a policy scheme asks of its members' keepings, on the rows of a scheme that names this form (`form: keep`) beside its code, level, parent and name: the risks each member must be safe against, how recently a keeping must have been found whole, and the codes of other schemes it is read for. A content's code is read by `inherit` — what a person classed it, or its nearest whole, as — else it is the code whose `for` names a code the content holds; a content of no code is read for what its keepings resolve, and judged against nothing"
     attrs:
