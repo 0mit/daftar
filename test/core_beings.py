@@ -167,6 +167,22 @@ name: part of
           got == [{'code': 'EG020017', 'level': 'group', 'parent': '', 'name': 'Machine element', 'synonyms': '', 'version': ''},
                   {'code': 'EC003882', 'level': 'class', 'parent': 'EG020017', 'name': 'V belt pulley',
                    'synonyms': 'Belt pulley', 'version': '3'}], got)
+    FEAT = zipped({'ETIMFEATURE.csv': utf16('FEATUREID;FEATUREGROUPID;FEATUREDESC\r\nEF012227;EFG00004;Horizontal field of view\r\n'
+                                            'EFAT0001;EFG00007;Rated current of overload protection device\r\n'),
+                   'ETIMVALUE.csv': utf16('VALUEID;VALUEDESC\r\nEV023981;Bullet shape\r\n')})
+    check("etim-features-csv and etim-values-csv: each feature (ETIM's own and a country's) and each value of the same export",
+          readers.etim_features_csv(FEAT) == [{'code': 'EF012227', 'level': 'feature', 'parent': '',
+                                                'name': 'Horizontal field of view', 'synonyms': '', 'version': ''},
+                                               {'code': 'EFAT0001', 'level': 'feature', 'parent': '',
+                                                'name': 'Rated current of overload protection device', 'synonyms': '',
+                                                'version': ''}]
+          and readers.etim_values_csv(FEAT) == [{'code': 'EV023981', 'level': 'value', 'parent': '',
+                                                  'name': 'Bullet shape', 'synonyms': '', 'version': ''}],
+          (readers.etim_features_csv(FEAT), readers.etim_values_csv(FEAT)))
+    check("etim-features-csv: a code not a feature's, refused; an export with no feature table, refused",
+          'no feature read here' in refused(readers.etim_features_csv, zipped({
+              'ETIMFEATURE.csv': utf16('FEATUREID;FEATUREGROUPID;FEATUREDESC\r\nEC001511;EFG00004;x\r\n')}))
+          and 'holds no ETIMFEATURE.csv' in refused(readers.etim_features_csv, zipped({'ETIMVALUE.csv': utf16('VALUEID;VALUEDESC\r\n')})))
     check("etim-csv: a class in a group the export has not, refused",
           'no class read here' in refused(readers.etim_csv, zipped({
               'ETIMARTGROUP.csv': utf16('ARTGROUPID;GROUPDESC\r\n'),

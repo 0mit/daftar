@@ -1058,16 +1058,20 @@ def _etim_csv(z, name):
     return list(csv.DictReader(io.StringIO(text), delimiter=';'))
 
 
+def _etim_zip(data):
+    import zipfile
+    try:
+        return zipfile.ZipFile(io.BytesIO(data))
+    except zipfile.BadZipFile as e:
+        raise Refused(f"ETIM's export is no zip it can be read in: {e}") from None
+
+
 def etim_csv(data):
     """ETIM International's model in its CSV export (a zip of tables, UTF-16, `;` between cells): each group of
     ETIMARTGROUP.csv (code `EG…`, level `group`, name) and each class of ETIMARTCLASS.csv (code `EC…`, level `class`,
     parent its group, name, version), with the synonyms ETIMARTCLASSSYNONYMMAP.csv gives a class, written with ` | `.
-    Its features, values and units are ETIM's too, and are not read."""
-    import zipfile
-    try:
-        z = zipfile.ZipFile(io.BytesIO(data))
-    except zipfile.BadZipFile as e:
-        raise Refused(f"ETIM's export is no zip it can be read in: {e}") from None
+    Its features and values are read by etim-features-csv and etim-values-csv, its units not."""
+    z = _etim_zip(data)
     groups = _etim_csv(z, 'ETIMARTGROUP.csv')
     classes = _etim_csv(z, 'ETIMARTCLASS.csv')
     synonyms = {}
@@ -1092,6 +1096,33 @@ def etim_csv(data):
     if len(out) == len(known):
         raise Refused("ETIM's export names no class")
     return out
+
+
+def _etim_codes(data, table, column, form, level, name_column, what):
+    out = []
+    for r in _etim_csv(_etim_zip(data), table):
+        code = r.get(column) or ''
+        if not re.fullmatch(form, code):
+            raise Refused(f"ETIM's {what}s name {code!r}: no {what} read here")
+        out.append({'code': code, 'level': level, 'parent': '', 'name': r.get(name_column) or '', 'synonyms': '',
+                    'version': ''})
+    if not out:
+        raise Refused(f"ETIM's export names no {what}")
+    return out
+
+
+def etim_features_csv(data):
+    """ETIM's features, from the export etim-csv reads: each feature of ETIMFEATURE.csv (code `EF…`, ETIM's own six digits or a country's
+    two letters and four, `EFAT0001`; level `feature`; name), a concept a product of a class is described by — the property a `measure` or a `declare` gives a value of.
+    Which classes a feature describes, its type and its unit are ETIM's class-feature map, not read here."""
+    return _etim_codes(data, 'ETIMFEATURE.csv', 'FEATUREID', r'EF([0-9]{6}|[A-Z]{2}[0-9]{4})', 'feature',
+                       'FEATUREDESC', 'feature')
+
+
+def etim_values_csv(data):
+    """ETIM's values, from the export etim-csv reads: each value of ETIMVALUE.csv (code `EV…`, level `value`, name),
+    what a coded feature takes — a statement's `result`. Which features take which values is not read here."""
+    return _etim_codes(data, 'ETIMVALUE.csv', 'VALUEID', r'EV[0-9]{6}', 'value', 'VALUEDESC', 'value')
 
 
 _CPV_LEVELS = {2: 'division', 3: 'group', 4: 'class'}
@@ -1138,5 +1169,6 @@ FETCHED = {'ilo-isco-08-xlsx': ilo_isco_08_xlsx, 'unece-rec20-xlsx': unece_rec20
            'loinc-table-csv': loinc_table_csv, 'ifc-express': ifc_express, 'epsg-sql': epsg_sql,
            'gs1-syntax-dictionary': gs1_syntax_dictionary, 'cldr-units-json': cldr_units_json,
            'geonames-dump': geonames_dump, 'photon-dump': photon_dump, 'shared-mime-info': shared_mime_info,
-           'obo': obo, 'coldp': coldp, 'etim-csv': etim_csv, 'cpv-genericode': cpv_genericode,
+           'obo': obo, 'coldp': coldp, 'etim-csv': etim_csv, 'etim-features-csv': etim_features_csv,
+           'etim-values-csv': etim_values_csv, 'cpv-genericode': cpv_genericode,
            'iucn-get-maps': iucn_get_maps}

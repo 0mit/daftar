@@ -44,6 +44,8 @@ registry_files:
   - { registry: chebi, key: code }
   - { registry: iucn-get, key: code }
   - { registry: etim, key: code }
+  - { registry: etim-feature, key: code }
+  - { registry: etim-value, key: code }
   - { registry: cpv, key: code }
   - { registry: made, file: "seed/knowledge/made.yaml", key: code, format: yaml }
 knowledge_schemes:
@@ -407,6 +409,36 @@ knowledge_schemes:
     at: [device, component]
     levels: [{ level: group }, { level: class }]
     neighbours: [cpv]
+    sources: "seed/knowledge/SOURCES.md"
+  - scheme: etim-feature
+    classifies: "the features of ETIM's classes: the concepts a technical product of a class is described by (its rated current, its field of view, its number of ports), each the property a statement gives a value of, never a class of a being; ETIM's own coded `EF` and six digits, a country's `EF`, its two letters and four (`EFAT0001`)"
+    holding: fetched
+    fetch:
+      from: "https://www.etim-international.com/wp-content/uploads/2024/12/ETIM-10.0-ALL-SECTORS-CSV-METRIC-EI-2024-12-05.zip"
+      reader: etim-features-csv
+      latest: "ETIM International publishes each release of its model in its international English edition (EI) at https://www.etim-international.com/downloads/?_sft_downloadcategory=model-releases, a CSV export among its formats"
+    licence: ODC-By-1.0
+    release: "ETIM 10.0, its international English edition of `2024-12-05`"
+    code_pattern: "^EF([0-9]{6}|[A-Z]{2}[0-9]{4})$"
+    publisher: "ETIM International"
+    url: "https://www.etim-international.com"
+    levels: [{ level: feature }]
+    neighbours: [etim]
+    sources: "seed/knowledge/SOURCES.md"
+  - scheme: etim-value
+    classifies: "the values of ETIM's coded features (a camera's construction type: bullet shape, dome shape), each the coded result a statement gives, never a class of a being"
+    holding: fetched
+    fetch:
+      from: "https://www.etim-international.com/wp-content/uploads/2024/12/ETIM-10.0-ALL-SECTORS-CSV-METRIC-EI-2024-12-05.zip"
+      reader: etim-values-csv
+      latest: "ETIM International publishes each release of its model in its international English edition (EI) at https://www.etim-international.com/downloads/?_sft_downloadcategory=model-releases, a CSV export among its formats"
+    licence: ODC-By-1.0
+    release: "ETIM 10.0, its international English edition of `2024-12-05`"
+    code_pattern: "^EV[0-9]{6}$"
+    publisher: "ETIM International"
+    url: "https://www.etim-international.com"
+    levels: [{ level: value }]
+    neighbours: [etim]
     sources: "seed/knowledge/SOURCES.md"
   - scheme: cpv
     classifies: "what public bodies buy — supplies, works and services — by the EU's Common Procurement Vocabulary (CPV 2008); a service classifies no body"
