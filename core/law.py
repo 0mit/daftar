@@ -1802,7 +1802,8 @@ class Law:
     def scheme_at_problems(self):
         """[(where, message)]: the positions a scheme says its codes classify (`at`, core 4.0) — the release's
         `knowledge_schemes` and a garden's own `schemes` — each a position of the law on a facet of the ladder, never
-        the frame, named once."""
+        the frame, or a kind of the nature sayable whose beings they class (core 4.22: a product as it is sold), named
+        once."""
         out = []
         released = [(f"core/law/registries.yaml knowledge_schemes {r.get('scheme')!r}", r)
                     for r in listed(self._registries().get('knowledge_schemes')) if isinstance(r, dict)]
@@ -1814,9 +1815,11 @@ class Law:
             if not at:
                 out.append((where, "`at` names the positions its codes classify: one at least, or no `at`"))
             for lv in at:
+                if (self.kinds.get(lv) or {}).get('nature') == 'sayable':
+                    continue                                # a sayable kind's beings, which hold no position (4.22)
                 if self.level_line(lv) not in self.facets:
                     out.append((where, f"`at`: {lv!r} is no position on a line of the ladder but the frame "
-                                       f"({', '.join(self.facets)})"))
+                                       f"({', '.join(self.facets)}), and no kind of the nature sayable"))
             if len(set(at)) != len(at):
                 out.append((where, "`at` names a position twice"))
         return out

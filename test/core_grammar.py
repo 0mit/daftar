@@ -273,6 +273,25 @@ try:
           and '# written otherwise' in text and 'flows:\n- flow: sent-out\n' in text and "# == THE CORE'S ROWS ==" in text
           and again == [] and alone == ['VOCAB.md'] and 'kinds' not in left
           and 'namespaces:\n  - { namespace: anchor-hostname' in left, (moved, text, again, left))
+    # THE VERBS THE LAW TOOK (core 4.22): a garden's own row of a verb the law now holds, its roles in their shapes, goes
+    with open(os.path.join(T, 'VOCAB.md'), 'w', encoding='utf-8', newline='') as fh:
+        fh.write("---\nverbs:\n  - verb: offer\n    meaning: \"a garden's own\"\n    roles: { by: { shape: being } }\n"
+                 "    required: [by]\n  - verb: embody\n    meaning: \"to be one of a product\"\n"
+                 "    roles: { by: { shape: being }, of: { shape: being } }\n    required: [by, of]\n"
+                 "    vacant: \"its first unit\"\n"
+                 "  - verb: declare   # written otherwise: its `as` a text\n    meaning: \"a value\"\n"
+                 "    roles: { of: { shape: being }, as: { shape: text } }\n    required: [of, as]\n"
+                 "kinds:\n  - { kind: lot, nature: body, organisation: component }\n---\n# the garden's own rows\n")
+    moved = translate.between('4.21', '4.22', T)
+    text = open(os.path.join(T, 'VOCAB.md'), encoding='utf-8').read()
+    verbs = [str(r['verb']) for r in dmparse.loads(dmparse.split_front_matter(text)[0])['verbs']]
+    again = translate.between('4.21', '4.22', T)
+    check("the translator moves a garden's own verbs to core 4.22: a row of a verb the law now holds, each of its roles in "
+          "the same shape (embody, the law's adding the natures its roles take), is the law's and goes; one written "
+          "otherwise (declare, its `as` a text) stays for the gate to name, its comment kept; a verb of its own stays; "
+          "the rest of the file as it was; once",
+          moved == ['VOCAB.md'] and verbs == ['offer', 'declare'] and '# written otherwise' in text
+          and 'kinds:\n  - { kind: lot' in text and again == [], (moved, text, again))
 finally:
     shutil.rmtree(T, ignore_errors=True)
 

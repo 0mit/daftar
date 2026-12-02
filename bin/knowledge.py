@@ -36,7 +36,8 @@ person who gives them — met by a reading whose inputs `precision-at-<k>-<schem
 stored.
 
 `propose` reads only the schemes whose `at` names a position the being's kind holds — no taxon is proposed for a host —
-and, of a scheme of millions, streams its rows; `find` passes such schemes over unless one is named. It asks no
+or, for a sayable, its kind (a product: ETIM's and the CPV's classes, as it is sold), and, of a scheme of millions,
+streams its rows; `find` passes such schemes over unless one is named. It asks no
 authority anything: a being's words never leave the garden through it.
 
 In a garden of the core (v1 part 7) the schemes are core/law/registries.yaml's and the garden's own rows `schemes` and
@@ -667,9 +668,11 @@ def _propose(k, root, args):
             return 1
         fm = _fm(p)
         positions = _positions_of(root, fm.get("kind"))
+        if not positions and fm.get("kind") and k.at_positions([str(fm.get("kind"))]):
+            positions = [str(fm.get("kind"))]          # a sayable kind a scheme's `at` names: a product as sold (4.22)
         if not positions:
-            print("knowledge: %s is a %s, at no position of the ladder: a sayable is classed by no scheme of beings"
-                  % (words[0], fm.get("kind")))
+            print("knowledge: %s is a %s, at no position of the ladder, and no scheme's `at` names its kind: no scheme "
+                  "here classes it" % (words[0], fm.get("kind")))
             return 1
         words = [str(fm.get("title") or words[0])]
     else:

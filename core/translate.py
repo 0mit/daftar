@@ -2262,6 +2262,54 @@ def concern_about(root):
 def law_kinds(root):
     """[path]: VOCAB.md's own kinds that the law now holds with the same nature and positions — its meaning and a
     `vacant` aside — taken out, in place."""
+    from core import read
+    from core.law import LAW_DIR
+    law = {str(r.get('kind')): r for r in read.data(os.path.join(LAW_DIR, 'kinds.yaml')).get('kinds') or []
+           if isinstance(r, dict)}
+
+    def held(row):
+        h = law.get(str(row.get('kind')))
+        return h is not None and not any(str(h.get(c) or '') != str(row.get(c) or '')
+                                         for c in set(h) | set(row) if c not in ('meaning', 'vacant'))
+    return _taken_out(root, 'kinds', held)
+
+
+# THE VERBS THE LAW TOOK (core 4.22): a verb a garden wrote itself and used — `embody` and `declare`, which a garden of a
+# market wrote first — is the law's once the law holds a verb of its name that takes each of the garden's roles and
+# qualifiers in the same shape, and its row goes, which would declare it twice (one name, one row). What the law's row
+# adds — a nature a role is held to, a role the garden's did not take — the gate then judges of the garden's statements.
+# A row written another way stays, for the gate to name.
+def law_verbs(root):
+    """[path]: VOCAB.md's own verbs that the law now holds with each of their roles and qualifiers in the same shape —
+    a role's `shape`, `table` and `form` — taken out, in place."""
+    from core import read
+    from core.law import LAW_DIR
+    law = {}
+    for name in ('core.yaml', 'verbs.yaml'):
+        for r in read.data(os.path.join(LAW_DIR, name)).get('verbs') or []:
+            if isinstance(r, dict) and r.get('verb'):
+                law[str(r['verb'])] = r
+
+    def same(mine, theirs):
+        mine, theirs = (mine if isinstance(mine, dict) else {}), (theirs if isinstance(theirs, dict) else {})
+        return all(str(mine.get(k) or '') == str(theirs.get(k) or '') for k in ('shape', 'table', 'form') if k in mine)
+
+    def held(row):
+        h = law.get(str(row.get('verb')))
+        if h is None:
+            return False
+        for part in ('roles', 'qualifiers'):
+            mine, theirs = row.get(part) or {}, h.get(part) or {}
+            if not isinstance(mine, dict) or any(k not in theirs or not same(v, theirs[k]) for k, v in mine.items()):
+                return False
+        return True
+    return _taken_out(root, 'verbs', held)
+
+
+def _taken_out(root, key, held):
+    """[path]: VOCAB.md's own rows under `key` that `held(row)` says the law now holds, taken out of the front matter as
+    written — each row whole, a comment beside it kept, the rest of the file as it was — and a list left with no row
+    gone with its key; a list written on one line is the gate's to name."""
     p = os.path.join(root, 'VOCAB.md')
     if not os.path.isfile(p):
         return []
@@ -2277,19 +2325,13 @@ def law_kinds(root):
         return []
     if not isinstance(node, yaml.MappingNode):
         return []
-    from core import read
-    from core.law import LAW_DIR
-    law = {str(r.get('kind')): r for r in read.data(os.path.join(LAW_DIR, 'kinds.yaml')).get('kinds') or []
-           if isinstance(r, dict)}
-    rows = (yaml.safe_load(fm) or {}).get('kinds') or []
+    rows = (yaml.safe_load(fm) or {}).get(key) or []
     cuts = []
     for k, v in node.value:
-        if k.value != 'kinds' or not isinstance(v, yaml.SequenceNode) or v.flow_style:
+        if k.value != key or not isinstance(v, yaml.SequenceNode) or v.flow_style:
             continue                                  # a list written on one line is the gate's to name
         for item, row in zip(v.value, rows):
-            held = law.get(str(row.get('kind'))) if isinstance(row, dict) else None
-            if held is None or any(str(held.get(c) or '') != str(row.get(c) or '')
-                                   for c in set(held) | set(row) if c not in ('meaning', 'vacant')):
+            if not isinstance(row, dict) or not held(row):
                 continue
             a = item.start_mark.index
             line_start = fm.rfind('\n', 0, a) + 1
@@ -2303,13 +2345,14 @@ def law_kinds(root):
     was = fm
     for a, b in sorted(cuts, reverse=True):
         fm = fm[:a] + fm[b:]
-    fm = re.sub(r'(?m)^kinds:[ \t]*\r?\n(?![ \t]*-)', '', fm)       # a list left with no row says nothing
+    fm = re.sub(r'(?m)^' + re.escape(key) + r':[ \t]*\r?\n(?![ \t]*-)', '', fm)   # a list left with no row says nothing
     with open(p, 'w', encoding='utf-8', newline='') as fh:
         fh.write(text[:start] + fm + text[start + len(was):])
     return ['VOCAB.md']
 
 
-BETWEEN = (('3.2', url_remotes), ('4.0', ladder_vocab), ('4.1', concern_about), ('4.7', law_kinds))
+BETWEEN = (('3.2', url_remotes), ('4.0', ladder_vocab), ('4.1', concern_about), ('4.7', law_kinds),
+           ('4.22', law_verbs))
 
 
 def between(have, gives, root):

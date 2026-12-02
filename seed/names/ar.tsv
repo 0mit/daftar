@@ -165,6 +165,9 @@ verbs:mark	تَحْدِيد	ح-د-د (to set a limit: حدّ, a boundary): a cel
 verbs:depict	تَصْوِير	ص-و-ر (to form, to picture: صورة, an image): a place of one being shown at a place of another	proposed	agent (claude opus-5.5), by hand
 verbs:produce	إنشاء	ن-ش-أ (to arise, to grow): bringing into being an artifact — a file, a build, a report; and the art of composing words (الإنشاء)	proposed	agent (claude opus-5.5), by hand
 verbs:draw	رَسْم	ر-س-م (to trace, to mark): a page draws — each drawing a رسم of what it draws	proposed	agent (claude opus-5.5), by hand
+verbs:declare	تَصْرِيح	ص-ر-ح (to make plain, open): a value of a property a maker states its product has	proposed	agent (claude opus-5.5), by hand
+verbs:refine	تَخْصِيص	خ-ص-ص (to single out, to make particular): a narrower kind of a product, a نوع of its جنس	proposed	agent (claude opus-5.5), by hand
+verbs:embody	تَجْسِيد	ج-س-د (a body): a unit, a body, made as one of a product	proposed	agent (claude opus-5.5), by hand
 qualifiers:channel	قَناة	قناة (a channel, a conduit — and a spear-shaft): what a listening surface, a link or a treatment is as a channel	proposed	agent (claude opus-5.5), by hand
 qualifiers:charged	مُعادِل	ع-د-ل (to make even): what a payment came to in another currency	proposed	agent (claude opus-5.5), by hand
 qualifiers:class	فِئة	ف-ي-ء (a band, a group): a class of the Contract of Parts; تصنيف is `classify`'s	proposed	agent (claude opus-5.5), by hand

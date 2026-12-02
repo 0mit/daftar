@@ -165,6 +165,9 @@ verbs:mark	Abgrenzen	Grenze (a boundary): a cell's boundary fixed by a mark at a
 verbs:depict	Abbilden	Bild (a picture): a place of one being shown at a place of another	proposed	agent (claude opus-5.5), by hand
 verbs:produce	Erzeugen	zeugen (to beget): an artifact brought into being — a file, a build, a report	proposed	agent (claude opus-5.5), by hand
 verbs:draw	Zeichnen	zeichnen (to mark, to draw — Zeichen, a sign): a page draws	proposed	agent (claude opus-5.5), by hand
+verbs:declare	Angeben	an + geben (to give): die Herstellerangabe, a value of a property a maker gives for its product	proposed	agent (claude opus-5.5), by hand
+verbs:refine	Verfeinern	fein (fine): a narrower type of a product, as a species is of its genus	proposed	agent (claude opus-5.5), by hand
+verbs:embody	Verkörpern	Körper (a body): a unit, a body, made as one of a product	proposed	agent (claude opus-5.5), by hand
 qualifiers:channel	Kanal	canalis (a pipe, a groove): what a listening surface, a link or a treatment is as a channel	proposed	agent (claude opus-5.5), by hand
 qualifiers:charged	Gegenwert	gegen (against) + Wert (worth): what a payment came to in another currency	proposed	agent (claude opus-5.5), by hand
 qualifiers:class	Klasse	classis (a division of the Roman people): a class of the Contract of Parts	proposed	agent (claude opus-5.5), by hand

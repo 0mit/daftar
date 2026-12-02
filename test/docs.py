@@ -214,7 +214,8 @@ _wrong = law_counts(text["MODEL.md"], text["CHECKLIST.md"], text["AGENTS.md"], _
 check("MODEL.md, CHECKLIST.md and AGENTS.md count the verbs and the rules as the law has them, and list the rules in "
       "its order: the face's verbs, verbs.yaml's rows and each in their table, the gate's rules and Part A's items",
       not _wrong, _wrong)
-_planted = {"a count of rows": (text["MODEL.md"].replace("**The 47 rows**", "**The 48 rows**"), text["CHECKLIST.md"]),
+_planted = {"a count of rows": (re.sub(r"\*\*The (\d+) rows\*\*", lambda m: f"**The {int(m.group(1)) + 1} rows**",
+                                        text["MODEL.md"], count=1), text["CHECKLIST.md"]),   # one more than it says
             "a count of rules": (text["MODEL.md"], text["CHECKLIST.md"].replace("Twenty-one rules, each", "Twenty rules, each")),
             "a rule's name": (text["MODEL.md"], text["CHECKLIST.md"].replace("**bearer** —", "**weight** —")),
             "a rule's words typed by hand": (text["MODEL.md"], text["CHECKLIST.md"].replace(

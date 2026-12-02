@@ -70,8 +70,8 @@ except frame.Refused as e:
     check("a day with no zone to be reckoned in is refused: its place half is the bearer's", 'names none' in str(e), e)
 
 # ------------------------------------------------------------------------------------------------ the law
-check("the law is whole: the face's 21 verbs, the 47 rows and the 23 levels of bodies, 0 problems",
-      not LAW0.problems() and len(LAW0.verbs) == 68 and len(LAW0.levels) == 29, LAW0.problems())
+check("the law is whole: the face's 21 verbs, the 50 rows and the 23 levels of bodies, 0 problems",
+      not LAW0.problems() and len(LAW0.verbs) == 71 and len(LAW0.levels) == 29, LAW0.problems())
 CASES = read.data(os.path.join(ROOT, 'test', 'core-cases.yaml'))
 LAW = Law.load(('VOCAB.md', CASES['vocab']))
 check(f"...and with the cases' own rows ({len(LAW.kinds)} kinds, {len(LAW.namespaces)} namespaces, {len(LAW.flows)} "
@@ -255,6 +255,7 @@ OVERRIDE = {('pass', 'from'): 'world', ('pass', 'to'): 'history', ('pass', 'thro
             ('need', 'interval'): {'of': 'time', 'measure': {'count': '10', 'unit': 'min'}},
             ('possible', 'chance'): {'count': '0.3', 'unit': '1'},
             ('specify', 'of'): 'self', ('specify', 'whole'): 'true', ('specify', 'count'): '1',
+            ('refine', 'by'): 'self',                  # the statement's own sayable, so it refines another, never itself
             ('possible', 'within'): {'of': 'time', 'from': '2026-11-01', 'to': '2026-11-30'},
             ('weigh', 'weighing'): {'criteria': [{'name': 'a', 'what': 'x'}, {'name': 'b', 'what': 'y'}],
                                     'pairwise': [{'a': 'a', 'b': 'b', 'judged': '3'}]}}   # forms whole (v1 part 12b)

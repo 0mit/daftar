@@ -925,18 +925,82 @@ class Judge:
 
     def classed_at(self, coding, kind):
         """Why a being of `kind` is not classed by `coding`, a code of a scheme that names the positions its codes
-        classify (`at`): '' where its kind holds one of them, each compared on its own line, or where the scheme names
-        none."""
+        classify (`at`): '' where its kind holds one of them, each compared on its own line, where its kind is a
+        sayable kind the scheme names (core 4.22: a product as it is sold), or where the scheme names none."""
         scheme, _code = dmparse.split_coding(coding)
         row = (self.L.std.knowledge.schemes.get(scheme) if self.L.std and scheme else None) or {}
         at = [str(x) for x in listed(row.get('at'))]
-        if not at:
+        if not at or kind in at:
             return ''
         mine = self.L.positions(kind)
         if any(mine.get(self.L.level_line(p)) == p for p in at):
             return ''
-        return f"{scheme}'s codes classify beings at {', '.join(at)}, and a {kind} holds " + \
+        said = [p for p in at if (self.L.kinds.get(p) or {}).get('nature') == 'sayable']
+        places = [p for p in at if p not in said]
+        return f"{scheme}'s codes classify beings at {', '.join(places) or 'no position'}" + \
+            (f" and beings of the kind {', '.join(said)}" if said else '') + f", and a {kind} holds " + \
             (', '.join(f"{ln} {lv}" for ln, lv in mine.items()) or 'no position on the ladder')
+
+    def through_product(self):
+        """What rule bearer reads a unit's class through (core 4.22): the products each unit embodies (`embody`), the
+        product each refines (`refine`), and the code each product is classed by in each scheme (`classify`)."""
+        embodies, broader, classed = {}, {}, {}
+        for b in self.G.beans.values():
+            for _i, verb, r in b.items:
+                if verb in ('embody', 'refine') and isinstance(r.get('by'), str) and isinstance(r.get('of'), str):
+                    if verb == 'embody':
+                        embodies.setdefault(self.norm(r['by'], b), []).append(self.norm(r['of'], b))
+                    else:
+                        broader.setdefault(self.norm(r['by'], b), self.norm(r['of'], b))
+                elif verb == 'classify' and isinstance(r.get('of'), str) and isinstance(r.get('as'), str):
+                    scheme, _code = dmparse.split_coding(r['as'])
+                    if scheme:
+                        classed.setdefault(self.norm(r['of'], b), {}).setdefault(scheme, r['as'])
+        return embodies, broader, classed
+
+    def classed_through(self, coding, unit, read):
+        """Why `coding` is not said of `unit` (rule bearer, core 4.22): the unit embodies a product that a code of the
+        same scheme classes, itself or a broader product it refines, so the unit's class is read through it."""
+        embodies, broader, classed = read
+        scheme, _code = dmparse.split_coding(coding)
+        for p in embodies.get(unit, ()):
+            q, seen = p, set()
+            while q and q not in seen:
+                seen.add(q)
+                code = (classed.get(q) or {}).get(scheme)
+                if code:
+                    via = f", which refines {q}," if q != p else ''
+                    return (f"{unit} embodies {p}{via} classed as {code}: what a unit is classed as by {scheme} is "
+                            f"read through the product it embodies, and never said of it again")
+                q = broader.get(q)
+        return ''
+
+    def refined(self):
+        """Rule valency, of `refine` (core 4.22): a product refines one other at most, and no chain of them comes back
+        to where it began."""
+        broader = {}
+        for b in self.G.beans.values():
+            for i, verb, r in b.items:
+                if verb != 'refine' or not isinstance(r.get('by'), str) or not isinstance(r.get('of'), str):
+                    continue
+                by, of = self.norm(r['by'], b), self.norm(r['of'], b)
+                if by in broader and broader[by][0] != of:
+                    self.err('valency', f"{b.id}[{i}] refine",
+                             f"{by} refines {broader[by][0]} already ({broader[by][1]}): a product refines one other "
+                             f"at most, its narrower types refining it in turn")
+                    continue
+                broader.setdefault(by, (of, f"{b.id}[{i}]"))
+        told = set()
+        for start in broader:
+            q, path = start, []
+            while q in broader and q not in path:
+                path.append(q)
+                q = broader[q][0]
+            if q == start and start not in told:
+                told |= set(path)
+                self.err('valency', f"{broader[start][1]} refine",
+                         f"a chain of `refine` comes back to {start} ({' → '.join(path + [start])}): no product is "
+                         f"a narrower type of itself")
 
     def concept_root(self, code, who):
         """'' unless `code` is a concept's (a scheme of the form `concept`, core 4.2) and what the garden draws of the
@@ -959,6 +1023,7 @@ class Judge:
         dims = {str(d.get('dimension')): d for d in (self.L.std.tables.get('dimensions') or []) if isinstance(d, dict)} \
             if self.L.std else {}
         given = {str(f['property']): f for f in self.L.foundations if f.get('property')}   # mass's bearer is weight's
+        through = self.through_product()                    # a unit's class, read through its product (4.22)
         for b in self.G.beans.values():
             for i, verb, r in b.items:
                 as_role = ((self.L.verbs.get(verb) or {}).get('roles') or {}).get('as') or {}
@@ -976,7 +1041,8 @@ class Judge:
                 if kind is None:
                     continue
                 if as_role.get('table') == 'knowledge' and isinstance(r.get('as'), str):
-                    why = self.classed_at(r['as'], kind) or self.concept_root(r['as'], self.norm(r['of'], b))
+                    why = self.classed_at(r['as'], kind) or self.concept_root(r['as'], self.norm(r['of'], b)) \
+                        or (self.classed_through(r['as'], self.norm(r['of'], b), through) if verb == 'classify' else '')
                     if why:
                         self.err('bearer', f"{b.id}[{i}] {verb}", f"{r['as']} is stated of {self.norm(r['of'], b)}: {why}")
                 rules = []                                  # (what holds, why it is asked)
@@ -1548,6 +1614,7 @@ class Judge:
         self.responses()
         self.covers()
         self.bearer()
+        self.refined()
         self.names()
         self.layers()
         self.text_and_gardener()

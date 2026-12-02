@@ -165,6 +165,9 @@ verbs:mark	borner	borne (a boundary stone): a cell's boundary fixed by a mark at
 verbs:depict	figurer	figura (a shape, a figure): a place of one being shown at a place of another	proposed	agent (claude opus-5.5), by hand
 verbs:produce	produire	producere (to lead forth): an artifact brought into being — a file, a build, a report	proposed	agent (claude opus-5.5), by hand
 verbs:draw	dessiner	designare (to mark out): a page draws	proposed	agent (claude opus-5.5), by hand
+verbs:declare	déclarer	declarare (to make clear): a value of a property a maker says its product has	proposed	agent (claude opus-5.5), by hand
+verbs:refine	affiner	fin (fine): a narrower type of a product, as a species is of its genus	proposed	agent (claude opus-5.5), by hand
+verbs:embody	incarner	in + caro (flesh): a unit, a body, made as one of a product	proposed	agent (claude opus-5.5), by hand
 qualifiers:channel	canal	canalis (a pipe, a groove): what a listening surface, a link or a treatment is as a channel	proposed	agent (claude opus-5.5), by hand
 qualifiers:charged	contre-valeur	contra + valere: the bankers' contre-valeur — what a payment came to in another currency	proposed	agent (claude opus-5.5), by hand
 qualifiers:class	classe	classis (a division of the Roman people): a class of the Contract of Parts	proposed	agent (claude opus-5.5), by hand

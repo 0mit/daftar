@@ -165,6 +165,9 @@ verbs:mark	işaretleme	işaret (Persian: a sign)	proposed	agent (claude opus-5.5
 verbs:depict	tasvir	تصوير (Arabic: to give a form, to picture)	proposed	agent (claude opus-5.5), by hand
 verbs:produce	üretme	üremek (to multiply, to arise)	proposed	agent (claude opus-5.5), by hand
 verbs:draw	çizme	çizmek (to draw a line)	proposed	agent (claude opus-5.5), by hand
+verbs:declare	beyan etme	beyan (Arabic بيان: making plain): a value of a property a maker states for its product	proposed	agent (claude opus-5.5), by hand
+verbs:refine	alt tür olma	alt (under) + tür (a kind): a narrower type of a product, as a species is of its genus	proposed	agent (claude opus-5.5), by hand
+verbs:embody	somutlaştırma	somut (concrete) + -laş-: a unit, a body, made as one of a product	proposed	agent (claude opus-5.5), by hand
 qualifiers:channel	kanal	canalis	proposed	agent (claude opus-5.5), by hand
 qualifiers:charged	karşılığı	karşılık (an equivalent, a counterpart)	proposed	agent (claude opus-5.5), by hand
 qualifiers:class	sınıf	Arabic ṣinf (a kind)	proposed	agent (claude opus-5.5), by hand

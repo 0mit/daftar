@@ -251,6 +251,34 @@ run oldest first and those from 17.0 newest first, as they were written; a new v
   repetitions with no change to the gate. `each` requires `in:`, because a level belongs to its system. An extent may
   name a system too, and then carries a measure where the system is metered and its aspect is not.
 
+- **daftar v4.22.0** (2026-12-02, core 4.22, RULE-CHANGE) — **a product and its units: a type a maker names, classed as
+  it is sold, its narrower types, the values its maker declares, and the units made as it.** Ratified by the steward on
+  2026-12-02. ETIM and the CPV class products as they are sold and bought, and core 4.1 could place their codes on
+  bodies alone, since a scheme's `at` named only positions of the ladder, which a sayable does not hold: a market's
+  products were classed by nothing, and a classed unit carried what its type should carry once, for every unit made as
+  it. A scheme's `at` may name a kind of the nature sayable (registries.yaml `knowledge_scheme_form.at`): `etim` classes
+  `[product, device, component]` and `cpv` `[product, service, device, component]`, a device or a component whose
+  product nobody knows still classed directly. Three verbs of the core, from a garden of a market, which wrote
+  `declare` in its own law and declared 109 values by it, wrote `embody` ahead of its first unit, and said what
+  `refine` says with `part`:
+  `embody` (a unit, a body, is one of the product it was made as, the narrowest type it is known as), `declare` (a value
+  of a property its maker says a product has — by whom, through which document, as of when — its `as` `measure`'s, a
+  quantity or a property's code, and never a unit's reading) and `refine` (a product is a narrower type of another, as
+  a species is of its genus: a series of its line, a model of its series, a variant of its model; `part` stays a
+  physical part). Rule bearer refuses a unit classed by a scheme that classes the product it embodies, or a broader one
+  that product refines: its class is read through the product. Rule valency refuses a product that refines two, and a
+  chain of `refine` that comes back to where it began. bin/knowledge.py `propose` reads, for a sayable, the schemes whose
+  `at` names its kind. MODEL.md counts and lists the three; CHECKLIST.md's rules are written again; seed/names names
+  each in its nine languages, proposed; seed/RATIONALE.md says why each; test/docs.py plants a wrong count of rows as
+  one more than MODEL.md says, where it replaced the words `47 rows`. test/core_beings.py holds a line classed by ETIM, a
+  model that refines it and declares a value, a unit that embodies it, and each refusal. Additive: nothing that passed
+  before stops passing. A garden's own `embody` or `declare` in its `VOCAB.md` would declare a verb twice, which the
+  gate refuses (one name, one row), and a move cannot begin with the rows already taken out, since the gate of the
+  release it runs reads its statements by them: so the move takes them out itself (core/translate.py `between`, the
+  step `law_verbs`, beside 4.7's `law_kinds` on one cutter), where the law's row takes each of the garden's roles and
+  qualifiers in the same shape; a row written otherwise stays for the gate to name. Measured on a rehearsal of the
+  garden that wrote them, moved to this release.
+
 - **daftar v4.21.0** (2026-12-02, core 4.21, RULE-CHANGE) — **a scheme says what its codes are: classes, properties or
   values; and ETIM's properties and their coded values.** Ratified by the steward on 2026-12-02. Every dictionary of
   products keeps a product's classes, its properties and their coded values apart (ISO 13584 and IEC 61360, ECLASS, ETIM,
