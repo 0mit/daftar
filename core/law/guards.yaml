@@ -13,7 +13,7 @@ guards:
     stance: forbidden
     reads: command
     takes: {}
-    meaning: "a command is parsed by one shell, the garden's: text meant for another interpreter goes to it as a file, on standard input or as one argument, never inside another interpreter's quotes. Refused before it runs: an interpreter — a shell (bash, sh, zsh, dash, ksh, fish), pwsh, powershell, cmd, `python -c`, `perl -e`, `node -e`, or a command for another host (`ssh <host> …`) — given its text as a quoted argument that holds a line break, a heredoc, a backquote, `$(` or the other quote; a double-quoted argument anywhere that holds a backquote or `$(`; and, failing closed, a command whose quotes, substitutions or heredocs do not close"
+    meaning: "a command is parsed by one shell, the garden's: text meant for another interpreter goes to it as a file, on standard input or as one argument, never inside another interpreter's quotes. Refused before it runs: an interpreter — a shell (bash, sh, zsh, dash, ksh, fish), pwsh, powershell, cmd, `python -c`, `perl -e`, `node -e`, or a command for another host (`ssh <host> …`) — given its text as a quoted argument that holds a line break, a heredoc, a backquote, `$(` or the other quote; a double-quoted argument anywhere that holds a backquote; and, failing closed, a command whose quotes, substitutions or heredocs do not close"
     vectors:
       - { command: "bash -c 'python3 tools/choices.py beans/x.md \"the gardener's choices\"'; python3 bin/save.py agent \"x: the choices\" --body \"- action: x gained the choices\"", refused: "true" }
       - { command: "bash -c \"python3 tools/messages.py --set 'a copy goes under `Other`, by `folder`'\"", refused: "true" }
@@ -36,7 +36,9 @@ guards:
       - { command: "zsh -c 'ls `pwd`'", refused: "true" }
       - { command: "sudo -u web bash -lc 'echo \"x\"'", refused: "true" }
       - { command: "find . -name '*.md' -exec bash -c 'wc -l \"$0\"' {} \\;", refused: "true" }
-      - { command: "echo \"today is $(date)\"", refused: "true" }
+      - { command: "echo \"today is `date`\"", refused: "true" }
+      - { command: "echo \"today is $(date)\"", refused: "false" }
+      - { command: "n=5; sed -n \"$((n-2)),$((n))p\" notes.txt", refused: "false" }
       - { command: "x=$(bash -c 'printf \"%s\" x')", refused: "true" }
       - { command: "bash -c 'echo \"unclosed", refused: "true" }
       - { command: "bash script.sh", refused: "false" }
