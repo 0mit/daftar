@@ -251,6 +251,27 @@ run oldest first and those from 17.0 newest first, as they were written; a new v
   repetitions with no change to the gate. `each` requires `in:`, because a level belongs to its system. An extent may
   name a system too, and then carries a measure where the system is metered and its aspect is not.
 
+- **daftar v4.21.0** (2026-12-02, core 4.21, RULE-CHANGE) — **a scheme says what its codes are: classes, properties or
+  values; and ETIM's properties and their coded values.** Ratified by the steward on 2026-12-02. Every dictionary of
+  products keeps a product's classes, its properties and their coded values apart (ISO 13584 and IEC 61360, ECLASS, ETIM,
+  GS1's GPC); the law took a code of any scheme wherever a code was asked, so one code could class a being in one
+  statement and be measured in the next. The knowledge profile brings two forms of a scheme beside `pattern`, `class`
+  and `concept`: `property` (profiles.yaml `forms.property`: its rows' `unit`, a unit of the law, and `meaning`) and
+  `value` (`forms.value`: its rows' `property`, a code of a scheme of properties, and `meaning`). Rule bearer refuses a
+  property's or a value's code where a being is classed (the `as` of `classify` and `can`), saying what takes it; the
+  table `properties` (`measure`'s `as`) refuses a value's code, saying it is a `result`. A scheme that names no form is
+  read as before. A scheme its publisher holds (`fetched`, `at-authority`) is not read for its rows by its form's
+  check, which judged a garden's own and the release's shipped rows only in effect, and failed where a fetched copy
+  was not on the machine. ETIM's features and values become two schemes of the core, `etim-feature` (`form: property`,
+  level `property`: the core's own `feature` is a part of a body, so ETIM's word stays in the scheme's name) and
+  `etim-value` (`form: value`), read by the readers `etim-features-csv` and `etim-values-csv` from the export `etim`
+  reads (ETIM 10.0: 17,377 features, 182 a country's, and 16,163 values), each code checked against the fetched copy,
+  or by its form where none is fetched; seed/knowledge/SOURCES.md says how each is held. seed/RATIONALE.md says why
+  each. test/core_beings.py holds the readers, each refusal, a measure of a property with a coded result and with a
+  quantity, and a garden's own schemes of properties and values. Additive: nothing that passed before stops passing; a
+  garden that holds `etim-feature` or `etim-value` in its own `VOCAB.md` takes the rows out when it adopts this
+  release, since a row never takes a name the law has.
+
 - **daftar v4.20.0** (2026-11-30, core 4.20, RULE-CHANGE) — **a point carried into a model's world and back, exactly, and
   a field that reads two roles.** A BCF viewpoint's camera is a point and two directions in the model's world, and a
   garden says a camera's eye and what it looks at across a storey's lines, the storey placed in the model by `depict`.

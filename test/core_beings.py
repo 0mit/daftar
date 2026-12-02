@@ -6,12 +6,15 @@ finder.
 - the law: the eleven schemes' rows, each `at` the positions the ladder's design gives it (option scheme-at A), Wikidata
   with none; each held as its licence allows; the law's proof reads no problem of them;
 - the readers, each on a small file of its format: `obo` (an ontology's own terms, its ranks, synonyms, parts and an
-  obsolete term; an imported term left out), `coldp`, `etim-csv` (UTF-16, as ETIM writes it), `cpv-genericode` and
-  `iucn-get-maps`, and what each refuses;
+  obsolete term; an imported term left out), `coldp`, `etim-csv` (UTF-16, as ETIM writes it), `etim-features-csv`
+  and `etim-values-csv`, `cpv-genericode` and `iucn-get-maps`, and what each refuses;
 - the index: a fetched copy keeps its codes sorted, and a code is found there by a binary search, never by its rows;
 - the gate: a taxon said of a person (an organism) and an anatomy's code of an organ stand; a taxon of a host, an
   organ's code of a component and ETIM's class of a product (a sayable, which holds no position) are refused by rule
   `bearer`, naming the positions; a code its copy lacks is refused;
+- a scheme says what its codes are (core 4.21): a property's or a value's code classes no being (rule `bearer`), a
+  value's names no property (`as`); a measure of a property, with a coded result or a quantity, stands; a garden's own
+  schemes of properties and values are held to their forms;
 - the finder: `propose` reads only the schemes whose `at` names a position the being's kind holds, by a name, a folded
   plural or a synonym; it asks no authority anything, and has no way to; `find` passes the schemes of beings over
   unless one is named.
@@ -171,9 +174,9 @@ name: part of
                                             'EFAT0001;EFG00007;Rated current of overload protection device\r\n'),
                    'ETIMVALUE.csv': utf16('VALUEID;VALUEDESC\r\nEV023981;Bullet shape\r\n')})
     check("etim-features-csv and etim-values-csv: each feature (ETIM's own and a country's) and each value of the same export",
-          readers.etim_features_csv(FEAT) == [{'code': 'EF012227', 'level': 'feature', 'parent': '',
+          readers.etim_features_csv(FEAT) == [{'code': 'EF012227', 'level': 'property', 'parent': '',
                                                 'name': 'Horizontal field of view', 'synonyms': '', 'version': ''},
-                                               {'code': 'EFAT0001', 'level': 'feature', 'parent': '',
+                                               {'code': 'EFAT0001', 'level': 'property', 'parent': '',
                                                 'name': 'Rated current of overload protection device', 'synonyms': '',
                                                 'version': ''}]
           and readers.etim_values_csv(FEAT) == [{'code': 'EV023981', 'level': 'value', 'parent': '',
@@ -286,6 +289,60 @@ name: part of
     check("gate: a code the fetched copy does not hold is refused, looked up in its index",
           any('bee-three' in f and 'EC999999' in f and 'no code of etim' in f for f in found), found)
     os.remove(os.path.join(G, 'beans', 'bee-three.md'))
+
+    # ---- A SCHEME SAYS WHAT ITS CODES ARE (4.21): a property's and a value's code class no being
+    bean('a-housing', 'component', 'a housing', 'read: { by: sam, at: now }',
+         'classify: { of: self, as: "etim-feature:EF000767" }')
+    bean('a-shape', 'component', 'a shape', 'read: { by: sam, at: now }',
+         'classify: { of: self, as: "etim-value:EV023981" }')
+    bean('a-reading', 'component', 'a reading', 'read: { by: sam, at: now }',
+         'measure: { of: self, as: "etim-value:EV023981" }')
+    found = gate()
+    check("gate: a property's code (its scheme's form `property`) is refused where a being is classed, by rule bearer, "
+          "naming what gives a property a value",
+          any('bearer' in f and 'a-housing' in f and 'is a property' in f and '`measure`' in f for f in found), found)
+    check("gate: a value's code (form `value`) is refused where a being is classed, naming the role it belongs in",
+          any('bearer' in f and 'a-shape' in f and 'is a value' in f and '`result`' in f for f in found), found)
+    check("gate: a value's code is refused where a property is named (`as`), naming the role it belongs in",
+          any('a-reading' in f and 'is a value' in f and '`result`' in f for f in found), found)
+    for b in ('a-housing', 'a-shape', 'a-reading'):
+        os.remove(os.path.join(G, 'beans', b + '.md'))
+    bean('a-dome', 'component', 'a dome camera', 'read: { by: sam, at: now }',
+         'measure: { of: self, as: "etim-feature:EF000767", result: "etim-value:EV023981" }',
+         'measure: { of: self, as: "etim-feature:EF004569", value: { count: "2.8", unit: mm } }')
+    found = gate()
+    check("gate: a property's code names what a measure gives a value of — a coded value its result, or a quantity — "
+          "and the scheme, held at its publisher and not fetched here, is not read for its rows",
+          not found, found[:6])
+    os.remove(os.path.join(G, 'beans', 'a-dome.md'))
+    with open(os.path.join(G, 'VOCAB.md'), encoding='utf-8') as fh:
+        vocab = fh.read()
+    with open(os.path.join(G, 'VOCAB.md'), 'w', encoding='utf-8') as fh:
+        fh.write("---\nprofiles: [knowledge]\nschemes:\n"
+                 "  - { scheme: lens, classifies: \"what this garden's lenses are declared by\", holding: extract, "
+                 "licence: CC0-1.0, publisher: the gardener, url: \"https://example.org/lens\", levels: [ { level: "
+                 "property } ], neighbours: none, sources: extracts/lens.tsv, form: property }\n"
+                 "  - { scheme: lens-value, classifies: \"the coded values of its lenses' properties\", holding: "
+                 "extract, licence: CC0-1.0, publisher: the gardener, url: \"https://example.org/lens\", levels: [ { "
+                 "level: value } ], neighbours: none, sources: extracts/lens-value.tsv, form: value }\n"
+                 "files:\n  - { registry: lens, file: extracts/lens.tsv, key: code }\n"
+                 "  - { registry: lens-value, file: extracts/lens-value.tsv, key: code }\n---\n# the garden's own rows\n")
+    os.makedirs(os.path.join(G, 'extracts'), exist_ok=True)
+    with open(os.path.join(G, 'extracts', 'lens.tsv'), 'w', encoding='utf-8') as fh:
+        fh.write("code\tlevel\tname\tunit\tmeaning\naperture\tproperty\tmaximum aperture\t1\ta lens's f-number\n"
+                 "format\tproperty\tsensor format\t[in_i]\t\nreach\tproperty\ta reach\tfurlongs\t\n")
+    with open(os.path.join(G, 'extracts', 'lens-value.tsv'), 'w', encoding='utf-8') as fh:
+        fh.write("code\tlevel\tname\tproperty\nfixed\tvalue\ta fixed lens\tlens:aperture\n"
+                 "odd\tvalue\tan odd value\tlens-value:fixed\n")
+    found = gate()
+    check("a garden's own scheme of properties: a unit of the law stands, and a unit the law has not is refused by its row",
+          any('lens reach' in f and 'unit' in f and 'furlongs' in f for f in found)
+          and not any('lens aperture' in f or 'lens format' in f for f in found), found)
+    check("a garden's own scheme of values: a row's property a code of a scheme of properties, or refused",
+          any('lens-value odd' in f and 'no code of a scheme of properties' in f for f in found)
+          and not any('lens-value fixed' in f for f in found), found)
+    with open(os.path.join(G, 'VOCAB.md'), 'w', encoding='utf-8') as fh:
+        fh.write(vocab)
 
     # ---- THE FINDER
     K = dmk.Knowledge(G)

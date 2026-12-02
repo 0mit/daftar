@@ -411,7 +411,8 @@ knowledge_schemes:
     neighbours: [cpv]
     sources: "seed/knowledge/SOURCES.md"
   - scheme: etim-feature
-    classifies: "the features of ETIM's classes: the concepts a technical product of a class is described by (its rated current, its field of view, its number of ports), each the property a statement gives a value of, never a class of a being; ETIM's own coded `EF` and six digits, a country's `EF`, its two letters and four (`EFAT0001`)"
+    classifies: "the properties ETIM's classes describe a technical product by — ETIM calls them its features (its rated current, its field of view, its number of ports): each a property a statement gives a value of (`as`), never a class of a being; ETIM's own coded `EF` and six digits, a country's `EF`, its two letters and four (`EFAT0001`)"
+    form: property
     holding: fetched
     fetch:
       from: "https://www.etim-international.com/wp-content/uploads/2024/12/ETIM-10.0-ALL-SECTORS-CSV-METRIC-EI-2024-12-05.zip"
@@ -422,11 +423,12 @@ knowledge_schemes:
     code_pattern: "^EF([0-9]{6}|[A-Z]{2}[0-9]{4})$"
     publisher: "ETIM International"
     url: "https://www.etim-international.com"
-    levels: [{ level: feature }]
+    levels: [{ level: property }]
     neighbours: [etim]
     sources: "seed/knowledge/SOURCES.md"
   - scheme: etim-value
-    classifies: "the values of ETIM's coded features (a camera's construction type: bullet shape, dome shape), each the coded result a statement gives, never a class of a being"
+    classifies: "the values ETIM's coded properties take (a camera's construction type: bullet shape, dome shape): each a coded value a statement gives (`result`), never a class of a being and never a property"
+    form: value
     holding: fetched
     fetch:
       from: "https://www.etim-international.com/wp-content/uploads/2024/12/ETIM-10.0-ALL-SECTORS-CSV-METRIC-EI-2024-12-05.zip"

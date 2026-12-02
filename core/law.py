@@ -1042,7 +1042,12 @@ class Law:
                 if value in self.std.quantities:
                     return ''
                 why = self.std.code(value)
-                return '' if not why else f"{value!r} is no quantity of the law and no code of a scheme: {why}"
+                if why:
+                    return f"{value!r} is no quantity of the law and no code of a scheme: {why}"
+                if self.code_form(value) == 'value':
+                    return (f"{value!r} is a value (its scheme's form is `value`), not a property: a value is a "
+                            f"statement's `result`, and its `as` names the property it is the value of")
+                return ''
             return f"`{name}` is a standard's table this engine has no reader for"
         rows = self.table(name)
         if rows is None:
@@ -1381,7 +1386,10 @@ class Law:
         (core/profiles.py `charts`). A PATTERN (the knowledge profile's) — its template in the slots of
         core/law/lines.yaml, what it suggests codes of the schemes the garden reads, what it reads a field path, its
         calendar a system of time, its grouping a row of `groupings`, its `within` and `beside` codes. A CLASS — a
-        being it stands for once, `apart` true or absent, and no cycle among its codes' parents."""
+        being it stands for once, `apart` true or absent, and no cycle among its codes' parents. A PROPERTY — its unit
+        a unit of the law. A VALUE — its property a code of a scheme of properties. A scheme its publisher holds
+        (`fetched`, `at-authority`) has its rows read where they are kept: its form says what its codes are, and its
+        rows are not judged here."""
         out = []
         if not self.std:
             return out
@@ -1401,6 +1409,8 @@ class Law:
             if self.taken_where is not None and owner not in self.taken and scheme not in released:
                 out.append((where, f"`{form}` is the {owner} profile's, which this garden does not take"))
                 continue
+            if srow.get('holding') in ('fetched', 'at-authority'):
+                continue                                    # its publisher's rows, read where they are kept, judged there
             try:
                 rows = [dict(r) for r in K.rows(str(scheme))]
             except (KeyError, OSError, ValueError) as e:
@@ -1416,7 +1426,8 @@ class Law:
                     out.append((f"scheme {scheme} {code or '(no code)'}",
                                 f"{', '.join(odd)}: no column of a {form} ({', '.join(sorted(cols))})"))
             judge = {'chart': self._chart_rows, 'pattern': self._pattern_rows, 'class': self._class_rows,
-                     'keep': self._keep_rows, 'schema': self._schema_rows, 'concept': self._concept_rows}.get(str(form))
+                     'keep': self._keep_rows, 'schema': self._schema_rows, 'concept': self._concept_rows,
+                     'property': self._property_rows, 'value': self._value_rows}.get(str(form))
             if judge:
                 out += judge(scheme, rows)
         return out + self._signature_problems(released)
@@ -1608,6 +1619,41 @@ class Law:
                 if r.get(k) not in (None, '') and parent:
                     out.append((at, f"{k}: a schema's, not a node's"))
         return out
+
+    def _property_rows(self, scheme, rows):
+        """A scheme of properties (the knowledge profile's form `property`): a row's unit, where it names one, a unit of
+        the law."""
+        out = []
+        for r in rows:
+            unit = str(r.get('unit') or '')
+            why = self.has('units', unit) if unit else ''
+            if why:
+                out.append((f"scheme {scheme} {r.get('code') or '(no code)'}", f"unit: {why}"))
+        return out
+
+    def _value_rows(self, scheme, rows):
+        """A scheme of values (the form `value`): a row's property, where it names one, a code of a scheme of
+        properties."""
+        out = []
+        for r in rows:
+            prop = str(r.get('property') or '')
+            if not prop:
+                continue
+            why = self.std.code(prop) or ('' if self.code_form(prop) == 'property' else
+                                          f"{prop!r} is no code of a scheme of properties (`form: property`)")
+            if why:
+                out.append((f"scheme {scheme} {r.get('code') or '(no code)'}", f"property: {why}"))
+        return out
+
+    def code_form(self, coding):
+        """The form the scheme of `coding` names (`property`, `value`, `concept`, …), or None where it names none or
+        `coding` is no code of a scheme the knowledge tree holds."""
+        if not self.std or not isinstance(coding, str):
+            return None
+        import parse as dmparse
+        scheme, _code = dmparse.split_coding(coding)
+        row = self.std.knowledge.schemes.get(scheme) if scheme else None
+        return str(row['form']) if isinstance(row, dict) and row.get('form') else None
 
     def _class_rows(self, scheme, rows):
         from core import groupings

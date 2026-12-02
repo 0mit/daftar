@@ -1112,16 +1112,17 @@ def _etim_codes(data, table, column, form, level, name_column, what):
 
 
 def etim_features_csv(data):
-    """ETIM's features, from the export etim-csv reads: each feature of ETIMFEATURE.csv (code `EF…`, ETIM's own six digits or a country's
-    two letters and four, `EFAT0001`; level `feature`; name), a concept a product of a class is described by — the property a `measure` or a `declare` gives a value of.
-    Which classes a feature describes, its type and its unit are ETIM's class-feature map, not read here."""
-    return _etim_codes(data, 'ETIMFEATURE.csv', 'FEATUREID', r'EF([0-9]{6}|[A-Z]{2}[0-9]{4})', 'feature',
+    """ETIM's features, from the export etim-csv reads: each feature of ETIMFEATURE.csv (code `EF…`, ETIM's own six
+    digits or a country's two letters and four, `EFAT0001`; name), read as the law's property (level `property`, the
+    scheme's form): what a statement gives a value of, its `as`. Which classes a feature describes, its type and its
+    unit are ETIM's class-feature map, not read here."""
+    return _etim_codes(data, 'ETIMFEATURE.csv', 'FEATUREID', r'EF([0-9]{6}|[A-Z]{2}[0-9]{4})', 'property',
                        'FEATUREDESC', 'feature')
 
 
 def etim_values_csv(data):
     """ETIM's values, from the export etim-csv reads: each value of ETIMVALUE.csv (code `EV…`, level `value`, name),
-    what a coded feature takes — a statement's `result`. Which features take which values is not read here."""
+    what a coded property takes — a statement's `result`. Which properties take which values is not read here."""
     return _etim_codes(data, 'ETIMVALUE.csv', 'VALUEID', r'EV[0-9]{6}', 'value', 'VALUEDESC', 'value')
 
 
