@@ -7315,3 +7315,25 @@ back to where it began, or a type would be a narrower kind of itself (rule valen
 declares holds of the narrower where the narrower says nothing of its own. Neighbours weighed: each type a kind of the
 garden, which makes every new model a change to the law with no maker to say it; the maker's catalogue as a scheme of
 codes, which keeps no declared value.
+
+## core/law/profiles.yaml: degrees
+
+(core 4.23) Two schemes rarely cut the world at the same joints: the made scheme's pulley is a role, ETIM's V belt
+pulley a product of one kind of belt, the CPV's flywheels and pulleys a heading of a procurement list. A crosswalk that
+writes each as the same thing says what is not so. The five degrees are SKOS's mapping relations (W3C, 2009), the
+vocabulary every published crosswalk between thesauri and classifications already uses, so a reader brings the meaning
+with them: the same, close enough to be read for it, broader, narrower, related. The direction is the other scheme's:
+`broad` says the other code names more, as SKOS's `broadMatch` does. Neighbours weighed: a number of nearness, which
+nobody can measure; the four degrees alone, which left a role and a product of one form — an idler and a V belt pulley —
+with nothing true to say.
+
+## core/law/profiles.yaml: forms.concept.attrs.nearness
+
+(core 4.23) A crosswalk is a judgment, and a judgment names its judge and is never recorded as a property of the thing
+judged (manifesto: judge). A concept's columns `wikidata`, `etim` and `cpv` said, of every code, "the same thing", and
+the judgment's author was nowhere. Each code that is not the same thing now says how near it is, on the row of the
+scheme that makes the judgment, so the scheme's publisher is its judge: the release for its made scheme, a garden for
+its own. A code no entry names keeps the meaning the columns always had, so no row's reading changes. The made scheme's
+were judged from each code's label in its own scheme, and each entry's comment names that label, so a reader can judge
+the judgment. Neighbours weighed: a degree written into each column's value, which would change the form of every code
+a garden reads; a statement of a mapping in a garden's beans, which a shipped scheme has no bean to hold.

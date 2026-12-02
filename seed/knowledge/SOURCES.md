@@ -436,3 +436,7 @@ them (rule bearer).
 - **Its crosswalk** — the columns `wikidata`, `etim` and `cpv` — is the draft's: each concept's Wikidata item (CC0),
   and the codes ETIM (ODC-By 1.0) and the CPV (Commission Decision 2011/833/EU) give it, cited and never their texts;
   their own tables are each machine's fetched copy (`etim`, `cpv` above).
+- **How near each code is** (`nearness`, core 4.23) was judged on 2026-12-02 from each code's label in its own scheme:
+  ETIM 10.0's and CPV 2008's fetched copies, with ETIM's synonyms and the CPV's parents, and Wikidata's items read by
+  their numbers alone (labels and descriptions, CC0). Of 53 codes, 31 are not the concept's same thing and say how
+  near they are; each entry's comment in made.yaml names the label it was judged from. The release is their judge.

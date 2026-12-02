@@ -446,6 +446,12 @@ planes:
   - plane: control
     meaning: "how the being decides where traffic goes: routing adjacencies, discovery, redundancy election"
   - { plane: management, meaning: "how an operator reaches the being to configure or observe it" }
+degrees:                                    # how near another scheme's code is to a concept: SKOS's mapping relations (W3C, 2009)
+  - { degree: exact,   skos: exactMatch,   meaning: "the same thing: either may be read for the other" }
+  - { degree: close,   skos: closeMatch,   meaning: "near enough to be read for it in most uses, and not the same: a rubber O-ring seal for an O-ring" }
+  - { degree: broad,   skos: broadMatch,   meaning: "the other code names more: the concept is one kind of what it names — a bearing, for a deep groove ball bearing" }
+  - { degree: narrow,  skos: narrowMatch,  meaning: "the other code names less: what it names is one kind of the concept — a V belt pulley, for a pulley" }
+  - { degree: related, skos: relatedMatch, meaning: "associated, and neither the same nor one kind of the other: a V belt pulley, for an idler pulley, which may be one or not" }
 forms:
   pattern:
     meaning: "a name's template, on the rows of a scheme that names this form (`form: pattern`), beside its code, level, parent and name: what a name fits, what text it is read from, what it suggests and where it applies. A row is read by the operation `fit`, the most specific first"
@@ -508,13 +514,16 @@ forms:
         meaning: "its other names in English, the workshop's among them, ` | ` between two: a word is a row of its own only where its pattern or its limits differ"
       wikidata:
         in: { type: text }
-        meaning: "the item Wikidata gives the same thing, or a list of them: its Q-number, a code of the scheme `wikidata`"
+        meaning: "the item Wikidata gives it, or a list of them: its Q-number, a code of the scheme `wikidata`; the same thing, unless `nearness` says how near"
       etim:
         in: { type: text }
-        meaning: "the class ETIM gives the same thing: its code, a code of the scheme `etim`"
+        meaning: "the class ETIM gives it: its code, a code of the scheme `etim`; the same thing, unless `nearness` says how near"
       cpv:
         in: { type: text }
-        meaning: "the code the CPV gives the same thing: a code of the scheme `cpv`"
+        meaning: "the code the CPV gives it: a code of the scheme `cpv`; the same thing, unless `nearness` says how near"
+      nearness:
+        in: { entries: { code: { required: "true", in: { type: coding } }, degree: { required: "true", in: { registry: degrees, take: degree } } }, keyed_by: code }
+        meaning: "how near each code its `wikidata`, `etim` and `cpv` name is, where it is not the same thing: a list of `{ code: <scheme>:<code>, degree: <a row of degrees> }`, each code once. The scheme's publisher is its judge"
   property:
     meaning: "what a code of a scheme of properties is, on the rows of a scheme that names this form (`form: property`), beside its code, its level and its name: a property a statement gives a value of — the `as` of `measure` — never a class of a being. A code of it is refused where a being is classed (rule bearer); its values are quantities, or codes of a scheme of values"
     attrs:
@@ -1042,6 +1051,7 @@ forms:
   orientations: { order: required, of: required, axis: required, sense: required, follows: required, commands: optional, meaning: required }
   aspects: { aspect: required, home: required, follows: required, points: required, order: required, of: required, meaning: required }
   planes: { plane: required, meaning: required }
+  degrees: { degree: required, skos: required, meaning: required }
   keeping_properties: { property: required, meaning: required }
   layout_slots: { slot: required, meaning: required, forms: optional }
   risks: { risk: required, meaning: required, resolved_by: required }

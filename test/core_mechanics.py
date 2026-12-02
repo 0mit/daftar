@@ -5,7 +5,8 @@ matcher `fits` calls for a concept, and the law's refusal of a second row of one
 - the law: the core's compliances (4), pairs (13, each lower pair with the freedoms it leaves) and closures (5); `join`'s
   row; the made scheme, shipped, at device and component, of the knowledge profile's form `concept`: 52 rows, 13 forms
   and 39 roles, each pattern in its form and no two of one signature; the codes of machine-elements.tsv (0mit/daftar#264)
-  kept on the rows of the same concepts; the law's proof reads no problem of them;
+  kept on the rows of the same concepts, and how near each is where it is not the same thing (`nearness`, core 4.23:
+  21 rows, 31 codes); a garden's own concept held to the same; the law's proof reads no problem of them;
 - the signature: a copy of a row under new names of its nodes is the row; one limit more is another concept of the same
   topology; three groups of one topology are told apart by their limits alone;
 - the self-check: `core/check.py --law` refuses a second row of one signature, and each fault of a pattern's form;
@@ -124,6 +125,14 @@ try:
     p = subprocess.run([PY, 'core/check.py', '--law'], cwd=ROOT, capture_output=True, text=True, encoding='utf-8')
     check("the law's proof reads no problem of them", p.returncode == 0 and '0 error(s)' in p.stdout, p.stdout[-800:])
     check("no form problem, no second signature", not LAW.form_problems(), LAW.form_problems()[:4])
+    near = {c.split(':')[1]: {e['code']: e['degree'] for e in r.get('nearness') or []} for c, r in C.items()}
+    check("nearness (4.23): the made scheme says how near each code of its crosswalk is where it is not the same thing — "
+          "the pulley's ETIM class narrower, its CPV code broader, its two Wikidata items its own — on 21 rows, 31 codes",
+          near['pulley'] == {'etim:EC003882': 'narrow', 'cpv:42141400': 'broad'}
+          and near['idler-pulley']['etim:EC003882'] == 'related' and near['gasket'] == {'cpv:34312500': 'narrow'}
+          and not near['hydraulic-cylinder'].get('etim:EC012253') and not near['bush']
+          and sum(1 for v in near.values() if v) == 21 and sum(len(v) for v in near.values()) == 31,
+          {k: v for k, v in near.items() if v})
     cw = {c.split(':')[1]: (r.get('wikidata'), r.get('etim'), r.get('cpv')) for c, r in C.items()}
     check("the crosswalk of machine-elements.tsv kept on its concepts' rows, a word of one concept on one row",
           cw['pulley'] == (['Q48378', 'Q1057381'], 'EC003882', '42141400') and cw['bush'] == ('Q12832024', None, None)
@@ -429,6 +438,21 @@ try:
     check("rule profile: a garden's own concept of the release's signature is refused, the release's row standing "
           "first; its own new concept stands, and is said of a component",
           len(found) == 1 and "shop ring-seal: its pattern and limits are made:o-ring's" in found[0], found)
+    with open(os.path.join(G, 'extracts', 'shop.yaml'), encoding='utf-8') as fh:
+        shop = fh.read()
+    write('extracts/shop.yaml', shop + "- code: lobed-seal\n  level: form\n  name: \"a lobed seal\"\n  pattern:\n    root: {"
+          " compliance: elastic, shape: ring, section: four-lobed }\n  etim: EC010584\n  nearness:\n    - { code: "
+          "\"etim:EC010584\", degree: close }\n    - { code: \"etim:EC999999\", degree: close }\n    - { code: "
+          "\"etim:EC010584\", degree: nearish }\n")
+    p = grow.run(PY, 'core/check.py', '.', cwd=G)
+    found = [ln for ln in p.out.splitlines() if ln and not ln.startswith('core check')]
+    check("nearness (4.23): a garden's own concept says how near its crosswalk's codes are; a code its row names in no "
+          "column, a code said twice and a degree that is no row of `degrees` are each refused",
+          any('shop lobed-seal' in f and 'etim:EC999999 is no code this row names' in f for f in found)
+          and any('shop lobed-seal' in f and 'etim:EC010584 is said twice' in f for f in found)
+          and any('shop lobed-seal' in f and 'degree nearish is no row of `degrees`' in f for f in found)
+          and not any('shop square-ring' in f for f in found), found)
+    write('extracts/shop.yaml', shop)
     try:
         LAW.fits({'concept': 'made:no-such'}, 'damper', D)
         check("`fits` refuses a code no concept of the law has", False)
