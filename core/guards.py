@@ -832,10 +832,23 @@ def _segments(p):
     return [x for x in s.split('/') if x not in ('', '.', '~', '$HOME', '${HOME}')]
 
 
+def _matches(name, pattern):
+    """True where `name` is `pattern` as written, or is matched by it as a shell pattern (`*`, `?`, `[…]`): a pattern
+    that matches nothing is passed on by the shell as written, so it names that file too. A bracket whose range runs
+    backwards (`[z-a]`, as a bean's link `[[note-a]]` holds) matches nothing; Python before 3.10 compiles it and raises,
+    and a door that raised would refuse the command, failing closed, for a word that names no file but itself."""
+    if name == pattern:
+        return True
+    try:
+        return fnmatch.fnmatchcase(name, pattern)
+    except re.error:
+        return False
+
+
 def _tail_of(short, long_):
     """True where the parts `short` (patterns) match the end of `long_`."""
     return 0 < len(short) <= len(long_) and all(
-        fnmatch.fnmatchcase(lp, sp) for sp, lp in zip(short, long_[len(long_) - len(short):]))
+        _matches(lp, sp) for sp, lp in zip(short, long_[len(long_) - len(short):]))
 
 
 def _names_file(t, f):
@@ -848,7 +861,7 @@ def _names_file(t, f):
     if word_abs and _absolute(f):
         return len(ws) == len(fs) and _tail_of(ws, fs)
     if word_abs:                                     # the file named from a home this door cannot read
-        return len(fs) <= len(ws) and all(fnmatch.fnmatchcase(fp, wp) for wp, fp in zip(ws[len(ws) - len(fs):], fs))
+        return len(fs) <= len(ws) and all(_matches(fp, wp) for wp, fp in zip(ws[len(ws) - len(fs):], fs))
     return _tail_of(ws, fs) or (str(f).startswith('~') and _tail_of(fs, ws))
 
 
@@ -856,7 +869,7 @@ def _above(t, f):
     """True where an absolute word names a folder above the file."""
     ws, fs = _segments(t), _segments(f)
     return _absolute(t) and _absolute(f) and 0 < len(ws) < len(fs) and all(
-        fnmatch.fnmatchcase(fp, wp) for wp, fp in zip(ws, fs))
+        _matches(fp, wp) for wp, fp in zip(ws, fs))
 
 
 def _searches_whole(name, rest):
@@ -916,7 +929,7 @@ def own_worktree(operand, path, ctx):
 def _in_folder(p, pattern):
     """True where the path lies in a folder the pattern matches (`*` any name), or is that folder."""
     ends = [k for k, ch in enumerate(p) if ch == '/' and k] + [len(p)]
-    return any(fnmatch.fnmatchcase(p[:k], pattern) for k in ends)
+    return any(_matches(p[:k], pattern) for k in ends)
 
 
 def no_memory_write(operand, path, ctx):

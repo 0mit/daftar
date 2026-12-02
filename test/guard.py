@@ -175,6 +175,10 @@ try:
     events = sorted((cfg.get('hooks') or {}))
     check("germination installs the agent's own door in the clone's own settings: the five events, start among them",
           events == ['PostToolUse', 'PreToolUse', 'SessionEnd', 'SessionStart', 'UserPromptSubmit'], cfg)
+    exf = os.path.join(G, '.git', 'info', 'exclude')
+    exl = open(exf, encoding='utf-8').read().splitlines() if os.path.isfile(exf) else []
+    check("...and keeps off git, beside the clone's own settings, what a Mac's Finder leaves: `.DS_Store`, and `._*` on "
+          "a share", '/.claude/settings.local.json' in exl and '.DS_Store' in exl and '._*' in exl, exl)
     import hook as dmhook  # noqa: E402 — this tree's, for the harness's rule and the shell it finds
     key = 'CLAUDE_CODE_GIT_BASH_PATH' if SYSTEM == 'windows' else 'CLAUDE_CODE_SHELL'
     path, why = dmhook.find_shell('bash', '5.0')
@@ -402,6 +406,21 @@ try:
         check(f"the door gives each of the law's {len(vs)} vectors of {g_} under the gardener's operand the verdict "
               f"the law gives it", vs and not wrong, wrong)
 
+    # A WORD WHOSE BRACKET IS NO PATTERN (a range that runs backwards: a bean's link in a save's body, `[[note-a]]`, holds
+    # `e-a`). Python before 3.10 compiled it and raised, and the door, failing closed, refused the command; read as
+    # written, it names no file but itself, on every Python.
+    for c, file_, refused in (
+            ('python3 bin/save.py agent "x" --body "- action: [[note-a]] written"', '/root/rdp-launch', False),
+            ('cat [[note-a]]', '/root/rdp-launch', False),
+            ("grep -n '[z-a]' beans/x.md", '/root/rdp-launch', False),
+            ('cat /srv/keys/[z-a]', '/srv/keys/[z-a]', True)):
+        try:
+            why, err = guards.credential_file({'files': [file_]}, c, {'cwd': RG}), None
+        except Exception as e:  # noqa: BLE001 — what the door would have refused the command for
+            why, err = None, f'{type(e).__name__}: {e}'
+        check(f"credential-file reads a word whose bracket is no pattern as written, never raising "
+              f"({'refused' if refused else 'passes'}) — {c}", err is None and bool(why) == refused, err or why)
+
     # ---- III.2 and ledger step 5: A WRITE'S PATH — the harness's memory folder
     conf = os.path.join(T, 'claude-config')
     mem = os.path.join(conf, 'projects', '-x-garden', 'memory')
@@ -569,6 +588,18 @@ try:
     r = raw_hook('pre', b'not an event', 'utf-8')
     check("...and what is no event at all is refused, saying the harness's event could not be read",
           r.returncode == 2 and "could not read the harness's event" in r.out, r.out)
+    # A PYTHON WITH NO PyYAML (a Mac's own python3, before anything is installed for it): refused, failing closed, naming
+    # that Python and the command that mends it, never only "fix the hook"
+    noyaml = os.path.join(T, 'noyaml.py')
+    with open(noyaml, 'w', encoding='utf-8') as fh:
+        fh.write("import runpy, sys\nsys.modules['yaml'] = None\nh = sys.argv[1]\nsys.argv = [h, 'pre']\n"
+                 "runpy.run_path(h, run_name='__main__')\n")
+    ev = json.dumps({'session_id': 'noyaml000001', 'cwd': G, 'hook_event_name': 'PreToolUse', 'tool_name': 'Bash',
+                     'tool_input': {'command': 'ls'}}).encode()
+    r = R(subprocess.run([PY, noyaml, os.path.join(G, 'bin', 'hook.py')], input=ev, capture_output=True, cwd=G,
+                         env=dict(os.environ, **SHELL_ENV)))
+    check("a Python with no PyYAML is refused, naming that Python and the command that installs it there",
+          r.returncode == 2 and 'has no PyYAML' in r.out and '-m pip install --user PyYAML' in r.out, r.out)
     r = run(PY, os.path.join(G, 'bin', 'hook.py'), 'uninstall', 'claude-code')
     cfg = json.load(open(settings, encoding='utf-8'))
     check("uninstall takes the hooks out and keeps the shell it set", r.returncode == 0 and 'hooks' not in cfg

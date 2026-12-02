@@ -142,6 +142,15 @@ try:
           and '60.0' in r.stdout and 'may NOT stamp' in r.stdout, r.stdout + r.stderr)
     r = save('sam', 'a note', '- action: wrote [[cem]]')
     check("...and on a clock its source shows within, the same save is saved", r.returncode == 0, r.out[-600:])
+    if sys.platform == 'darwin':                     # bin/clock.py by its path: bin/ on sys.path would shadow modules
+        import importlib.util
+        spec = importlib.util.spec_from_file_location('dm_clock', os.path.join(ROOT, 'bin', 'clock.py'))
+        clock = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(clock)
+        k = clock.kernel()
+        check("on macOS the kernel's discipline is read (ntp_gettime), so a Mac that names no time server in "
+              "/etc/ntp.conf still has its kernel as a source", k is not None and k.source == 'the kernel'
+              and k.shows in ('within', 'nothing'), k)
 
     # A MOMENT TYPED IS REFUSED, AND SAVED ONCE IT IS `now`
     bean('ben', 'person', [{'say': {'by': 'ben', 'at': '2026-10-01 10:00+03:30'}}, {'own': {'by': 'theone', 'of': 'self'}}, BEN_AGREES])
