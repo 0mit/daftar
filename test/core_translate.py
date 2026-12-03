@@ -342,10 +342,10 @@ try:
                  "neighbours: none, sources: extracts/analytic.tsv }\n"
                  "  units:\n"
                  "    - { unit: gigabyte-per-day, quantity: data-rate, factor: [312500, 27] }\n"
-                 "    - { unit: rack-unit, quantity: length, factor: [889, 20000] }\n"
+                 "    - { unit: ceiling-tile, quantity: length, factor: [3, 5] }\n"
                  "vacancies:\n"
                  "  - { at: 'registry:units', position: gigabyte-per-day, reason: prediction, why: 'the rate of a backup, to come' }\n"
-                 "  - { at: 'registry:units', position: rack-unit, reason: prediction, why: 'a rack, to come' }\n---\n")
+                 "  - { at: 'registry:units', position: ceiling-tile, reason: prediction, why: 'a ceiling grid, to come' }\n---\n")
     os.makedirs(os.path.join(G, 'extracts'))
     with open(os.path.join(G, 'extracts', 'analytic.tsv'), 'w', encoding='utf-8') as fh:
         fh.write("code\tlevel\tparent\tname\nprojects\tplan\t\tProjects\norchard\taccount\tprojects\tThe orchard\n"
@@ -500,7 +500,7 @@ try:
           "with its reason",
           {'unit': 'GBy/d', 'name': 'gigabyte-per-day', 'quantity': 'data-rate', 'factor': ['312500', '27'],
            'vacant': 'prediction: the rate of a backup, to come'} in v2.get('units', [])
-          and any(u.get('unit') == 'rack-unit' and u.get('ucum') == 'false' and u.get('why') for u in v2.get('units', [])),
+          and any(u.get('unit') == 'ceiling-tile' and u.get('ucum') == 'false' and u.get('why') for u in v2.get('units', [])),
           v2.get('units'))
     vt = open(os.path.join(C, 'VOCAB.md'), encoding='utf-8').read()
     old_v = translate.dmparse.loads(translate.dmparse.split_front_matter(open(os.path.join(G, 'VOCAB.md'),

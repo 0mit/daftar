@@ -69,6 +69,7 @@ profiles:
   - profile: network
     meaning: "for a garden that manages machines that talk to each other: what a being ANSWERS ON, what it REACHES FOR, the LINKS those ride over, and what a forwarding device DOES to traffic in between. A garden with one host and no network should inherit none of it."
     verbs: [serve, carry, route, translate, filter]
+    units: [rack-unit]
     tables: [planes]
     went:
       endpoints: "the verb `serve`"
@@ -1065,6 +1066,7 @@ forms:
     verbs: optional
     kinds: optional
     namespaces: optional
+    units: optional
     tables: optional
     forms: optional
     adds: optional
