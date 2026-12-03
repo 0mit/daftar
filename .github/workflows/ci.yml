@@ -332,6 +332,9 @@ jobs:
         env:
           HOMEBREW_NO_AUTO_UPDATE: "1"
         run: brew install bash && cd test && python3 guard.py
+      - name: "guard, on macOS's own python3 (the Command Line Tools', older than the one set up above): the Python a Mac's agent first runs the hook with, where a word the guards read as a file pattern once broke them"
+        if: runner.os == 'macOS'
+        run: /usr/bin/python3 -m pip install --user PyYAML && /usr/bin/python3 test/guard.py
   # DAFTARD ON EVERY SYSTEM A MACHINE RUNS IT ON: the daemon in daftard/, built and vetted by Go, every package tested,
   # its Go reader held to this commit's core/read.py over a garden grown from this tree, and its worker's own tests run
   # against this tree — one commit, one verdict for both readers

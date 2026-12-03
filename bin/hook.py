@@ -798,10 +798,14 @@ def install(root, harness, on=True, guard=False):
             lines = fh.read().splitlines()
     except OSError:
         lines = []
-    if '/' + h['settings'] not in lines:
+    # Kept off git with the clone's own settings: what a Mac's Finder leaves in each folder it shows (`.DS_Store`) and,
+    # on a volume that keeps no resource forks (a share), beside each file (`._*`), which the save's `git add -A` would
+    # otherwise stage as the garden's
+    want = [x for x in ('/' + h['settings'], '.DS_Store', '._*') if x not in lines]
+    if want:
         os.makedirs(os.path.dirname(ex), exist_ok=True)
         with open(ex, 'a', encoding='utf-8') as fh:
-            fh.write('/' + h['settings'] + '\n')
+            fh.write(''.join(x + '\n' for x in want))
     print(f"hook: {'installed in' if on else 'removed from'} {h['settings']} (this clone's own, kept off git)"
           + ('' if on else "; the shell it names is kept"))
     if refused:
@@ -878,6 +882,12 @@ def main(argv):
         return 0
     except SystemExit:
         raise
+    except ModuleNotFoundError as e:                   # FAILING CLOSED, naming what mends it: a module this Python lacks
+        need = {'yaml': 'PyYAML', 'stdnum': 'python-stdnum'}.get((e.name or '').split('.')[0], e.name)
+        deny(f"the hook could not judge this ({type(e).__name__}: {e}): the Python it runs with, {sys.executable}, "
+             f"has no {need}. Install it for that Python — `{sys.executable} -m pip install --user {need}`, or the "
+             f"system's own package of it — and the next command is judged; or uninstall the hook: "
+             f"{PY} bin/hook.py uninstall claude-code")
     except Exception as e:                             # FAILING CLOSED: a hook that breaks lets nothing through
         deny(f"the hook could not judge this ({type(e).__name__}: {e}); fix the hook, or uninstall it: "
              f"{PY} bin/hook.py uninstall claude-code")

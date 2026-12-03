@@ -12,8 +12,9 @@ its keeper — while every reading and showing goes on. It is the save's to chec
 the same on every machine, and a clock is a property of one.
 
 THE SOURCES ARE SIBLINGS, none privileged (manifesto: sibling):
-  the kernel   on Linux, the kernel's own discipline (adjtimex, read only): when a time daemon keeps it synchronised,
-               it states a bound on its error, which holds offline until it grows past the tolerance
+  the kernel   the kernel's own discipline, read only — on Linux by adjtimex, on macOS by ntp_gettime, which timed
+               keeps: when a time daemon keeps it synchronised, it states a bound on its error, which holds offline
+               until it grows past the tolerance
   SNTP         (RFC 4330) to the servers this host was given — the ones its time daemon is configured with (chrony,
                ntpd, systemd-timesyncd, OpenNTPD; on Windows, w32time's NtpServer). Asked when the kernel shows nothing,
                so a machine inside a cut asks the servers it has inside it
@@ -49,8 +50,45 @@ class Reading:
         return f"{self.source}: {self.shows} — {self.said}"
 
 
+def _shown(state, maxerror, how):
+    """The kernel's Reading from its clock state and its maximum error in microseconds, as `how` read them."""
+    if state < 0 or maxerror < 0:
+        return None
+    if state == TIME_ERROR:
+        return Reading('the kernel', 'nothing', f"no time daemon keeps it synchronised ({how}: unsynchronised)")
+    bound = maxerror / 1e6
+    if bound > TOLERANCE:
+        return Reading('the kernel', 'nothing', f"synchronised, its error bound {bound:.1f} s past the tolerance "
+                                                f"(offline too long, or not yet settled)")
+    return Reading('the kernel', 'within', f"synchronised, its error at most {bound:.3f} s")
+
+
+def _darwin():
+    """macOS: the kernel's discipline as `ntp_gettime` gives it (xnu's <sys/timex.h>), which timed keeps, read only. Its
+    state is TIME_ERROR where the clock is unsynchronised, and its maximum error grows while nothing disciplines it."""
+    try:
+        import ctypes
+        import ctypes.util
+
+        class Timespec(ctypes.Structure):
+            _fields_ = [('tv_sec', ctypes.c_long), ('tv_nsec', ctypes.c_long)]
+
+        class NtpTimeval(ctypes.Structure):                # struct ntptimeval, xnu's <sys/timex.h>
+            _fields_ = [('time', Timespec), ('maxerror', ctypes.c_long), ('esterror', ctypes.c_long),
+                        ('tai', ctypes.c_long), ('time_state', ctypes.c_int)]
+        libc = ctypes.CDLL(ctypes.util.find_library('c') or None, use_errno=True)
+        ntv = NtpTimeval()
+        state = libc.ntp_gettime(ctypes.byref(ntv))
+    except (OSError, AttributeError, ValueError):
+        return None
+    return _shown(state, ntv.maxerror, 'ntp_gettime')
+
+
 def kernel():
-    """What the kernel shows of its own discipline (Linux), or None where it has none to show."""
+    """What the kernel shows of its own discipline (Linux's adjtimex, macOS's ntp_gettime), or None where it has none
+    to show."""
+    if sys.platform == 'darwin':
+        return _darwin()
     if not sys.platform.startswith('linux'):
         return None
     try:
@@ -73,15 +111,7 @@ def kernel():
         state = libc.adjtimex(ctypes.byref(tx))
     except (OSError, AttributeError, ValueError):
         return None
-    if state < 0 or tx.maxerror < 0:
-        return None
-    if state == TIME_ERROR or tx.status & STA_UNSYNC:
-        return Reading('the kernel', 'nothing', "no time daemon keeps it synchronised (adjtimex: unsynchronised)")
-    bound = tx.maxerror / 1e6
-    if bound > TOLERANCE:
-        return Reading('the kernel', 'nothing', f"synchronised, its error bound {bound:.1f} s past the tolerance "
-                                                f"(offline too long, or not yet settled)")
-    return Reading('the kernel', 'within', f"synchronised, its error at most {bound:.3f} s")
+    return _shown(TIME_ERROR if state >= 0 and tx.status & STA_UNSYNC else state, tx.maxerror, 'adjtimex')
 
 
 def _hosts_in(path, keys):
@@ -250,6 +280,8 @@ def refusal(found, root):
     shown = '; '.join(f"{r.source}: {r.said}" for r in found) or "no source: this host names no time server"
     machine = f"{socket.gethostname()}" + (f" (bean {hid})" if hid else "")
     fix = ("`w32tm /resync` (and w32time's NtpServer set)" if os.name == 'nt' else
+           "Date & Time's \"Set time and date automatically\" (or `sudo systemsetup -setusingnetworktime on`), or "
+           "the servers named in DAFTAR_TIME_SOURCES" if sys.platform == 'darwin' else
            "a time daemon with servers it can reach (chrony, ntpd or systemd-timesyncd), or the servers named in "
            "DAFTAR_TIME_SOURCES")
     return (f"NOT STAMPED: this machine's clock ({machine}) cannot be shown within {TOLERANCE:.0f} s of its time "
