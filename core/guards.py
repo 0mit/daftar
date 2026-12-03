@@ -55,8 +55,8 @@ INSTEAD = {
            "`ssh <host> bash -s < script.sh`",
     'body': "write the entry with the file tools and give it on standard input: "
             "`python3 bin/save.py \"<who>\" \"<what>\" < entry.md`",
-    'text': "write the text with the file tools and pass the file; a value a command prints goes into a variable first "
-            "(`v=$(cmd)`), then `\"$v\"`",
+    'text': "put the text in single quotes, where a backquote is only a character, or write it with the file tools and "
+            "pass the file; a command's output is `\"$(cmd)\"`, never backquotes",
     'unclosed': "write the command with the file tools as a script, and run the script: `bash script.sh`",
     'cmdline': "count or name the processes: `pgrep -c <name>`, `pgrep -l <name>`, or `ps` with its columns named "
                "and none the command line (`ps -o pid,etime,comm`)",
@@ -80,7 +80,7 @@ class Unclosed(ValueError):
 
 class Word:
     """One word of a simple command: its parts as they were quoted, each (quoting, text) — quoting '' (none), "'", '"',
-    or "$'" (its text as the shell gives it); and whether a double-quoted part holds a backquote or `$(` the shell runs."""
+    or "$'" (its text as the shell gives it); and whether a double-quoted part holds a backquote the shell runs."""
 
     def __init__(self):
         self.parts, self.runs_in_quotes = [], False
@@ -251,12 +251,11 @@ class _Scan:
                     break
                 if ch == '\\':
                     self.i += 2
-                elif ch == '`':
+                elif ch == '`':                            # a backquote: text that reads as words runs as a command
                     w.runs_in_quotes = True
                     self.i = self.ticks(self.i + 1)
-                elif ch == '$' and self.peek(1) == '(':
-                    w.runs_in_quotes = True
-                    self.i = self.closing(self.i + 2)
+                elif ch == '$' and self.peek(1) == '(':    # `$( … )` is written to run, and `$(( … ))` runs nothing:
+                    self.i = self.closing(self.i + 2)      # each read past, what it runs read as a command of its own
                 elif ch == '$' and self.peek(1) == '{':
                     self.i = self.brace(self.i + 2)
                 else:
@@ -477,8 +476,8 @@ def one_text_one_parser(operand, command):
             if w.runs_in_quotes:
                 body = any((x.plain or '').endswith('save.py') for x in c.words) and \
                     any(x.plain == '--body' for x in c.words)
-                return Refusal("a double-quoted argument holds a backquote or `$(`, which the shell runs before the "
-                               "command sees the text", INSTEAD['body' if body else 'text'])
+                return Refusal("a double-quoted argument holds a backquote, which the shell runs as a command before "
+                               "the command sees the text", INSTEAD['body' if body else 'text'])
     if unclosed is not None:
         return Refusal(f"the command does not close ({unclosed}), so the shell would read it otherwise than it is "
                        f"written", INSTEAD['unclosed'])

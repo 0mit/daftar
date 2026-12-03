@@ -251,6 +251,17 @@ run oldest first and those from 17.0 newest first, as they were written; a new v
   repetitions with no change to the gate. `each` requires `in:`, because a level belongs to its system. An extent may
   name a system too, and then carries a measure where the system is metered and its aspect is not.
 
+- **daftar v4.24.0** (2026-12-03, core 4.24, RULE-CHANGE) — **a double-quoted argument is refused for a backquote
+  alone.** Ratified by the steward's merge. The guard `one-text-one-parser` refused a double-quoted argument anywhere
+  that held a backquote or `$(`. A backquote is how text in prose runs by accident: a code span in a save's body or a
+  message runs as a command. `$( … )` in double quotes is written to run, the shell's own way to keep a command's
+  output one word; and `$(( … ))`, arithmetic, runs nothing, yet held `$(` and was refused for it. Measured over the
+  agents' sessions on one machine: 47 refusals by the clause, 30 of a substitution meant to run, 17 of arithmetic alone,
+  none of a backquote. The clause now refuses a backquote alone (core/guards.py; core/law/guards.yaml's meaning and
+  vectors: ``echo "today is `date`"`` refused, `echo "today is $(date)"` and arithmetic let through); what a substitution
+  runs is still read as a command of its own by every guard, and an interpreter's own text holding `$(` is refused as
+  before. Additive: nothing let through before is refused now.
+
 - **daftar v4.23.0** (2026-12-02, core 4.23, RULE-CHANGE) — **how near another scheme's code is to a concept, judged by
   the scheme that says it.** Ratified by the steward on 2026-12-02. A concept's columns `wikidata`, `etim` and `cpv`
   said of every code that it gives the same thing, and the made scheme's pulley, a role, was ETIM's V belt pulley and

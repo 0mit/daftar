@@ -6804,6 +6804,19 @@ through files, and the refusal makes the file the easy way. The table is closed,
 is a row the law states and a function the release ships, held to the row's vectors, so a gardener names a guard and
 never writes one, and the same act gets the same verdict on every system; a garden's own guard would be a new power.
 
+## core/law/guards.yaml: guards[one-text-one-parser]
+
+(core 4.24) A DOUBLE-QUOTED ARGUMENT IS REFUSED FOR A BACKQUOTE ALONE. The clause refused one that held a backquote or
+`$(`, both of which the shell runs before the command sees the text. They are not alike in how they come to be there: a
+backquote is what prose holds by accident, a code span in a save's body or a commit message, and runs a word of it as a
+command; `$( … )` is written on purpose, the shell's own way to keep a command's output one word, and its arithmetic
+neighbour `$(( … ))` runs nothing at all. Measured over the agents' sessions on one machine before the change: of 47
+refusals by the clause, 30 held a substitution meant to run, 17 arithmetic alone, and none a backquote, the case the
+clause was written for, so the clause cost every time and caught nothing. What a substitution runs is still read as a
+command line of its own, and judged by every guard; an interpreter given its text in quotes holding `$(` is still
+refused, since there the text is another program's. Weighed and not taken: letting arithmetic alone through, which
+left the 30 refused; and naming the substitution's command in the refusal, which keeps refusing what is right.
+
 ## core/law/guards.yaml: guards[shell-is]
 
 NO SHELL IS PRIVILEGED BY THE LAW (manifesto sibling): `shell-is` takes any shell the technology catalogue names, and
