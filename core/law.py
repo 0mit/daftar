@@ -538,8 +538,8 @@ class Law:
             if self.std and c in self.std.currencies else None), self.unit_rules)
 
     def home_of(self, table, name):
-        """The profile a row of the law's `kinds` or `namespaces` is the profile's own, or None for the core's."""
-        row = {'kinds': self.kinds, 'namespaces': self.namespaces}[table].get(name)
+        """The profile a row of the law's `kinds`, `namespaces` or `units` is the profile's own, or None for the core's."""
+        row = {'kinds': self.kinds, 'namespaces': self.namespaces, 'units': self.units}[table].get(name)
         h = row.get('home') if isinstance(row, dict) else None
         return h if h in self.profiles else None
 
@@ -678,7 +678,7 @@ class Law:
                         self.garden_crosswalks.append((at, row))
                     continue
                 fields = ROW_FIELDS[key] | (set(self.facets) if key == 'kinds' else set()) \
-                    | ({'home'} if where != GARDEN and key in ('kinds', 'namespaces') else set())   # a profile's own
+                    | ({'home'} if where != GARDEN and key in ('kinds', 'namespaces', 'units') else set())   # a profile's own
                 extra = set(row) - fields
                 if extra:
                     self.found.append(('law', at, f"{', '.join(sorted(extra))}: no field of a row of `{key}`, whose "
@@ -2157,7 +2157,7 @@ class Law:
             if self.profiles and v.get('home') not in (None, 'core') and v.get('home') not in self.profiles:
                 bad(f"verb {name}", f"its home `{v.get('home')}` is the core or a profile of the law "
                                     f"({', '.join(self.profiles)})")
-        for table, rows in (('kinds', self.kinds), ('namespaces', self.namespaces)):
+        for table, rows in (('kinds', self.kinds), ('namespaces', self.namespaces), ('units', self.units)):
             for name, row in rows.items():
                 h = row.get('home') if isinstance(row, dict) else None
                 if h is not None and (h not in self.profiles or name not in listed(self.profiles[h].get(table))):

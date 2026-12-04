@@ -5869,6 +5869,11 @@ the two, each in base64url — added by the gardener like any identity (class F)
 against what the garden itself says, and the machine serving it keeps no list of its own: a key the gardener takes out
 of the bean signs nobody in. A WebAuthn signature does not carry its key, as an SSH signature carries its fingerprint's
 key, which is why the public key is in the name and not only a digest of it.
+
+(core 4.25) THE SHORTEST KEY WEBAUTHN GIVES IS AN Ed25519 ONE, 56 CHARACTERS. The public half's lower bound was 58, and
+an Ed25519 key in COSE — its type, its algorithm (WebAuthn requires `alg`), its curve and its 32 bytes — is 42 bytes,
+56 characters of base64url: no EdDSA passkey could be named in any garden, and a page that met one could only refuse
+it. The bound is that key's length; a longer one (P-256's 77 bytes, an RSA key's hundreds) was named before and still is.
 ## core/law/quantities.yaml: dimensions
 
 THE DIMENSIONS STAND ON THE LADDER (2026-10-10, the operator: "time x length is a pair, mass is possible on it,
@@ -5946,6 +5951,19 @@ THE TOMAN IS A UNIT OF THE RIAL (2026-10-10). Iran counts money in tomans every 
 ten rials make a toman, exactly. It is a unit of IRR (`per: IRR`, factor ten), never a currency of its own, so an amount
 in tomans converts into rials by the law and into any other currency only through an observed rate, as every currency
 does.
+
+## core/law/units.yaml: units[rack-unit]
+
+(core 4.25) A RACK'S HEIGHT IS COUNTED IN ITS OWN UNIT, AND THE UNIT IS THE NETWORK PROFILE'S. EIA-310 fixes the rack
+unit at 1.75 inches, exactly 0.04445 m (889/20000), and every rack and every device in one is sold and placed by it:
+a rack holds 42 of them, a panel takes one. Said in metres alone the law could carry it exactly, yet nobody reads
+`0.0889 m` as two units, and the gate's room for a rack (`hold` and `takes`, the measured rule) is judged in the unit
+the rack is sold in. UCUM writes none, and the `U` racks print is UCUM's enzyme unit, so the code is the law's name, as
+the attenuations' are. It is the network profile's (a garden that keeps racks keeps a network), so a unit row may name
+a home as a kind's and a namespace's do: the profile's row lists it in `units`, the self-check holds the two together,
+and rule `profile` refuses a quantity in it, in any role or form, in a garden that does not take the profile. Weighed:
+metres alone, exact and no new law, which leaves the rack's own count unwritten; the row in the core, which gives every
+garden a word only a network's has use for.
 
 ## core/law/crosswalks.yaml: crosswalks
 

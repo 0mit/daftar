@@ -251,6 +251,18 @@ run oldest first and those from 17.0 newest first, as they were written; a new v
   repetitions with no change to the gate. `each` requires `in:`, because a level belongs to its system. An extent may
   name a system too, and then carries a measure where the system is metered and its aspect is not.
 
+- **daftar v4.25.0** (2026-12-03, core 4.25, RULE-CHANGE) — **an Ed25519 passkey can be named, and a rack's height
+  has its own unit, the network profile's.** Ratified by the steward's merge.
+  - The namespace `passkey` takes a public key of 56 characters or more, where it took 58: an Ed25519 key in COSE is
+    42 bytes, 56 characters of base64url, the shortest WebAuthn gives, so no EdDSA passkey could be named
+    (core/law/namespaces.yaml).
+  - The unit `rack-unit`, EIA-310's 1.75 inches (889/20000 m exactly), a length UCUM writes none of and racks print as
+    `U`, the enzyme unit's code (core/law/units.yaml). A unit row may name a profile as its `home`, as a kind's and a
+    namespace's do; the network profile lists it in `units`; the self-check holds the two together (core/law.py), and
+    rule `profile` refuses a quantity in a profile's unit, in any role or form, where the garden does not take that
+    profile (core/profiles.py; core/law/core.yaml's rule names a unit).
+  Additive: nothing that passed before is refused now. test/core.py holds both.
+
 - **daftar v4.24.0** (2026-12-03, core 4.24, RULE-CHANGE) — **a double-quoted argument is refused for a backquote
   alone.** Ratified by the steward's merge. The guard `one-text-one-parser` refused a double-quoted argument anywhere
   that held a backquote or `$(`. A backquote is how text in prose runs by accident: a code span in a save's body or a

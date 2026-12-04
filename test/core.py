@@ -79,11 +79,11 @@ check(f"...and with the cases' own rows ({len(LAW.kinds)} kinds, {len(LAW.namesp
 units = LAW0.units
 check(f"units are UCUM's, the law's English name attached: each of the law's {len(units)} units is a row "
       f"(kg is kilogram, GiBy gibibyte, {{item}} item, Ohm ohm), and those UCUM cannot write say why — the two "
-      f"attenuations (§22), the radio's dBm, the phon and the toman",
-      len(units) == 213 and units['kg']['name'] == 'kilogram' and units['GiBy']['name'] == 'gibibyte'
+      f"attenuations (§22), a rack's unit, the radio's dBm, the phon and the toman",
+      len(units) == 214 and units['kg']['name'] == 'kilogram' and units['GiBy']['name'] == 'gibibyte'
       and units['{item}']['name'] == 'item' and units['Ohm']['name'] == 'ohm'
       and [u for u, r in units.items() if r.get('ucum') == 'false']
-      == ['decibel-per-metre', 'decibel-per-kilometre', 'dBm', 'phon', 'IRT']
+      == ['decibel-per-metre', 'decibel-per-kilometre', 'rack-unit', 'dBm', 'phon', 'IRT']
       and all(r.get('why') for r in units.values() if r.get('ucum') == 'false'), len(units))
 dims = {d['dimension']: d for d in LAW0.std.tables['dimensions']}
 check("the dimensions stand on the ladder (2026-10-10): the frame's two faces; mass and charge beside each other on "
@@ -142,6 +142,32 @@ check("...a passkey is named by its credential id and its COSE public key, each 
       _re.match(ns['passkey']['pattern'], PK) and not _re.match(ns['passkey']['pattern'], 'SHA256:abc')
       and not _re.match(ns['passkey']['pattern'], PK.replace('.', '+')) and ns['passkey'].get('once') == 'true',
       ns.get('passkey'))
+import base64 as _b64
+# an Ed25519 public key as WebAuthn gives it, the shortest COSE key (alg is required): { 1: 1 (OKP), 3: -8 (EdDSA),
+# -1: 6 (Ed25519), -2: its 32 bytes }, 42 bytes, 56 characters of base64url
+ED = _b64.urlsafe_b64encode(bytes.fromhex('a4010103272006215820') + bytes(range(32))).rstrip(b'=').decode()
+check("...and an Ed25519 passkey is one too, its COSE key 42 bytes, 56 characters: the shortest WebAuthn gives",
+      len(ED) == 56 and _re.match(ns['passkey']['pattern'], PK.split('.')[0] + '.' + ED)
+      and not _re.match(ns['passkey']['pattern'], PK.split('.')[0] + '.' + ED[:55]), (len(ED), ns['passkey']['pattern']))
+import types as _types  # noqa: E402
+from core import profiles as _profiles  # noqa: E402
+_rack = _types.SimpleNamespace(id='rack-a', kind='host', items=[
+    (0, 'hold', {'by': 'self', 'of': {'count': '42', 'unit': 'rack-unit'}}),
+    (1, 'be', {'by': 'self', 'at': 'rack-b', 'as': 'location', 'placed': {'takes': {'count': '2', 'unit': 'rack-unit'}}})])
+_was = getattr(LAW0, 'taken', None)
+try:
+    LAW0.taken = []
+    _without = _profiles.problems(_types.SimpleNamespace(L=LAW0), _rack)
+    LAW0.taken = ['network']
+    _within = _profiles.problems(_types.SimpleNamespace(L=LAW0), _rack)
+finally:
+    LAW0.taken = _was
+_ru = LAW0.unit('rack-unit') or {}
+check("a rack unit is the network profile's, EIA-310's 1.75 inches (889/20000 m exactly): a quantity in it, in a role or "
+      "a form, is refused where the garden does not take that profile, and read where it does",
+      _ru.get('factor') == ['889', '20000'] and _ru.get('quantity') == 'length' and LAW0.home_of('units', 'rack-unit') == 'network'
+      and len([m for _w, m in _without if '`rack-unit`' in m and "network profile's" in m]) == 2 and not _within,
+      (_ru, _without, _within))
 check("...a unit written by its English name is refused, naming its code; a currency is ISO 4217's",
       "English name of `kg`" in LAW0.has('units', 'kilogram') and not LAW0.has('units', 'XTS')
       and LAW0.has('units', 'dB/m'), LAW0.has('units', 'kilogram'))

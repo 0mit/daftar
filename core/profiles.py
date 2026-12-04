@@ -84,6 +84,20 @@ def _named(x, dom_attrs, path):
     return out
 
 
+def _units_in(value, path=''):
+    """[(path, unit)] of each quantity (`{ count, unit }`) a statement's value holds, at any depth of its roles and forms."""
+    out = []
+    if isinstance(value, dict):
+        if 'count' in value and isinstance(value.get('unit'), str):
+            out.append((path or 'unit', value['unit']))
+        for k, v in value.items():
+            out += _units_in(v, f"{path}.{k}" if path else str(k))
+    elif isinstance(value, list):
+        for i, v in enumerate(value):
+            out += _units_in(v, f"{path}[{i}]")
+    return out
+
+
 def problems(J, b):
     """[(where, message)] of rule `profile` for bean `b`."""
     from core import lines
@@ -110,6 +124,10 @@ def problems(J, b):
         home = L.home_of('namespaces', ns) if ns else None      # a name in a profile's namespace
         if home and home not in have:
             out.append((f"{where}.by", f"`{ns}` — {take(home)}"))
+        for path, unit in _units_in(r):                         # a quantity in a profile's unit, in any role or form
+            home = L.home_of('units', unit)
+            if home and home not in have:
+                out.append((f"{where}.{path}", f"`{unit}` — {take(home)}"))
         v = L.verbs.get(verb) or {}
         for q, spec in (v.get('qualifiers') or {}).items():
             if isinstance(spec, dict) and spec.get('form') and isinstance(r.get(q), dict):

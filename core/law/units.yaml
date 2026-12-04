@@ -83,6 +83,8 @@ units:
   - { unit: "rad/s", name: radian-per-second, quantity: angular-speed, why: "through π, as the radian" }
   - { unit: "[in_i]", name: inch, quantity: length, factor: ["127", "5000"] }
   - { unit: "[ft_i]", name: foot, quantity: length, factor: ["381", "1250"] }
+  - { unit: rack-unit, name: rack-unit, quantity: length, factor: ["889", "20000"], ucum: "false", home: network,
+      why: "EIA-310's rack unit, 1.75 inches exactly: the height a device takes in a rack's rails. UCUM writes none, and `U`, the symbol racks print, is UCUM's enzyme unit, so the law's name is the code" }
   - { unit: "[mi_i]", name: mile, quantity: length, factor: ["201168", "125"] }
   - { unit: "[yd_i]", name: yard, quantity: length, factor: ["1143", "1250"] }
   - { unit: "[ft_us]", name: us-survey-foot, quantity: length, factor: ["1200", "3937"] }
@@ -248,5 +250,5 @@ composed:
 # the required ones and no other (core/law.py, `columns`). A reading names a table they declare as an input said by
 # the law (core/law/lines.yaml `selection_form.inputs`).
 columns:
-  units: { unit: required, name: required, quantity: required, factor: optional, per: optional, ucum: optional, why: optional }
+  units: { unit: required, name: required, quantity: required, factor: optional, per: optional, ucum: optional, why: optional, home: optional }
   composed: { form: required, pattern: required, quantity: required, meaning: required }
