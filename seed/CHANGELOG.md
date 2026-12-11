@@ -251,16 +251,23 @@ run oldest first and those from 17.0 newest first, as they were written; a new v
   repetitions with no change to the gate. `each` requires `in:`, because a level belongs to its system. An extent may
   name a system too, and then carries a measure where the system is metered and its aspect is not.
 
-- **daftar v4.25.1** (2026-12-11, code, core 4.25) — **every clause of the law's rules names what breaks it again.**
-  test/core_conformance.py holds that each clause of each rule's `says` names the case or suite that breaks it, in the
-  order its rule says it. Four clauses that v4.21.0 and v4.22.0 added named none, so the check failed from v4.21.0 on:
-  CI's whole list runs it, and v4.18.0 to v4.25.0 were released on the brief set, which does not. test/core-cases.yaml
-  names each now by test/core_beings.py, which refuses a fault of each: valency's «A product refines (`refine`) one
-  other at most» (a product that refines two, and a chain of `refine` that comes back), and bearer's «ETIM's class of a
-  product, as it is sold» (ETIM's class of a document), «A unit that embodies a product (`embody`) is not classed by a
-  scheme that classes that product» (a unit classed again by the scheme that classes its product's line) and «A code of
-  a scheme whose form says its codes are properties or values classes no being» (a property's code and a value's code
-  where a being is classed). No case is added: that suite breaks each already. No file of the law changed.
+- **daftar v4.26.0** (2026-12-12, core 4.26, RULE-CHANGE) — **three words made public in the files that already say
+  them, and every clause of the law's rules names what breaks it again.**
+  - seed/PUBLIC-ALLOW, three lines, each for two files and no other: the number of IFC's release IFC4X3_ADD2, which
+    core/law/registries.yaml and seed/knowledge/SOURCES.md cite and the leak guard reads as a network address; and two
+    words of three letters that the compressed bytes of the Vazirmatn font happen to spell, in the two copies vendored
+    (assets/view/lib/widgets, daftard/web/widgets). A garden that names the same refused every push of this repository
+    over them. Ratified by the steward's word: the first line on 2026-12-11 (60 A), the two others on 2026-12-12 (63 A).
+    No verdict moves.
+  - test/core_conformance.py holds that each clause of each rule's `says` names the case or suite that breaks it, in the
+    order its rule says it. Four clauses that v4.21.0 and v4.22.0 added named none, so the check failed from v4.21.0 on:
+    CI's whole list runs it, and v4.18.0 to v4.25.0 were released on the brief set, which does not. test/core-cases.yaml
+    names each now by test/core_beings.py, which refuses a fault of each: valency's «A product refines (`refine`) one
+    other at most» (a product that refines two, and a chain of `refine` that comes back), and bearer's «ETIM's class of a
+    product, as it is sold» (ETIM's class of a document), «A unit that embodies a product (`embody`) is not classed by a
+    scheme that classes that product» (a unit classed again by the scheme that classes its product's line) and «A code of
+    a scheme whose form says its codes are properties or values classes no being» (a property's code and a value's code
+    where a being is classed). No case is added: that suite breaks each already.
 
 - **daftar v4.25.0** (2026-12-03, core 4.25, RULE-CHANGE) — **an Ed25519 passkey can be named, and a rack's height
   has its own unit, the network profile's.** Ratified by the steward's merge.
