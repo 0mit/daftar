@@ -631,6 +631,13 @@ class Carry:
         self.filters = _filters(st.get('with')) if isinstance(st, dict) else {}
         self.names, self.named_as = names, named_as
         self.given_names = dict(given_names or {})          # field (or `*`) -> the namespace `named: given` reads
+        from core import formats
+        for f, sp in self.fields.items():          # a name given once within a scope names no being by itself (4.28)
+            conv, ns = formats.conversion(sp.get('as') if isinstance(sp, dict) else None)[:2]
+            ns = (self.given_names.get(f) or self.given_names.get('*')) if ns == 'given' else ns
+            if conv == 'named' and law.scoped(ns):
+                raise Refused(f"the crosswalk `{name}` reads its field {f} by the names {ns} gives, and {ns} gives a name "
+                              f"once only within a scope (`once: at`): such a name alone names no being")
         self.by_url = {str(x.get('url')): str(x.get('scheme')) for x in schemes if isinstance(x, dict) and x.get('url')}
         self.url_of = {v: k for k, v in self.by_url.items()}
         self.compose = {str(k): str(v) for k, v in (self.row.get('compose') or {}).items()}

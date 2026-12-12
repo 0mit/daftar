@@ -251,6 +251,28 @@ run oldest first and those from 17.0 newest first, as they were written; a new v
   repetitions with no change to the gate. `each` requires `in:`, because a level belongs to its system. An extent may
   name a system too, and then carries a measure where the system is metered and its aspect is not.
 
+- **daftar v4.28.0** (2026-12-12, core 4.28, RULE-CHANGE) — **a namespace says within what it gives a name once: in the
+  whole garden, or within a scope.** The design ratified by the steward on 2026-12-11; the release by the steward's merge.
+  Until now a name was given once in the garden or not at all, so a label that is unique in its rack, on its floor or on
+  its panel could be held by no rule of the gate, and a page kept the rule in its own code.
+  - **`once: at`** (core/law/namespaces.yaml, `namespace_shape`): beside `"true"` and `"false"`, a namespace gives a name
+    once within the being or the feature the name is `at`. `name` takes that role: `name: { by: label, of: self, as: P2,
+    at: rack-a }`. One name there names one being or one feature of a body; the same name in another scope is another's.
+  - **The rule `names`** holds it: a name of such a namespace says its scope, or `unknown`; a name of any other namespace,
+    or given by a being, has none; one name is given once in one scope; and nothing is named within itself, through
+    others, by one namespace.
+  - **A name within names is read, never stored**: `python3 bin/cursor.py <bean>` prints `R7 · P2` by following the
+    scopes, and `python3 bin/cursor.py "<bean>#<feature>"` a feature's (core/engine.py `composed`).
+  - **The readers**: a store's put and check judge a row's scope, and a large union's check finds a name given twice in
+    one scope, as the gate does (bin/store.py); a name is sealed only with the scope its namespace asks (bin/held.py); a
+    crosswalk that looks a being up by a name (`named`) refuses a namespace that gives its names within a scope, since
+    such a name alone names no being (core/crosswalk.py). What asks for an identity — a proposal, a hub, a card — reads
+    `once: "true"` alone, so a scoped name is never one.
+  **Nothing is refused that passed before:** no `name` took `at`, and no namespace could say `once: at`. A name a being
+  gives (`by: rack-a`) stands as it did, compared with no other. One crash is mended: a name given once whose `as` was no
+  text stopped the gate, and is now refused by the rule `valency`. test/core_scopes.py holds all of it. A garden needs to
+  change nothing; one that keeps labels adds a row, and gives each its scope.
+
 - **daftar v4.27.0** (2026-12-12, core 4.27, RULE-CHANGE) — **a feature of a body stands as a subject: a port named,
   wired and linked, with no bean of its own.** The design ratified by the steward on 2026-12-11; the release by the
   steward's merge. Until now a port, a terminal or a slot was a position, and a statement's subject a being: `specify`

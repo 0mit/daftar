@@ -34,6 +34,7 @@ who owns it.
 
 Usage:
     python3 bin/cursor.py <bean-id>
+    python3 bin/cursor.py "<bean-id>#<feature>"   # the bean, and the feature's own names
     python3 bin/cursor.py /home/user/src/app/models/invoice.py
     (`bin/cursor.py`, today's name, runs this too until v1's part 13)
 """
@@ -212,7 +213,8 @@ def core_main(target):
     from core import engine
     from core.check import garden_law
     G = engine.Garden.read(ROOT)
-    bean, covering = core_resolve(target, G)       # by the law's use `locations`, read beside the core it runs
+    of = target if target.partition('#')[0] in G.beans else None       # a bean, or a feature of one (`panel#5`)
+    bean, covering = core_resolve(target if of is None else target.partition('#')[0], G)   # by the law's use `locations`
     if not bean:
         print(f"no bean points at {target!r} — nothing in the garden claims it")
         return 2
@@ -226,6 +228,10 @@ def core_main(target):
           + (f" · living in {', '.join(map(str, habitat))}" if habitat else ''))
     print(f"  {b.header.get('title', '')}")
     judge = engine.Judge(law, G)
+    for ns in (n for n in law.namespaces if law.scoped(n)):     # its names within a scope, each read whole by following
+        for way in judge.composed(of or bean, ns):              # the scopes, and stored nowhere (core 4.28)
+            print(f"  {ns} {' · '.join(str(nm) for nm, _of, _at in way)}"
+                  + (f"   [of {of}]" if of not in (None, bean) else '') + f"   [at {' → '.join(str(at) for _n, _o, at in way)}]")
     try:
         level = judge.derived(bean)
     except Exception:
@@ -310,5 +316,5 @@ def core_main(target):
 
 if __name__ == '__main__':
     if len(sys.argv) < 2:
-        print(__doc__.strip().splitlines()[-3].strip()); sys.exit(2)
+        print(__doc__.strip().splitlines()[-4].strip()); sys.exit(2)
     sys.exit(core_main(sys.argv[1]))

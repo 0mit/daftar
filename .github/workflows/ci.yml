@@ -47,6 +47,8 @@ jobs:
         run: python3 test/core_mechanics.py
       - name: "core_features: a feature of a body as a subject (core 4.27) — a port named, wired and linked in its body's bean under the face's four rules, each way of breaking one refused once, a body at a feature at that feature's body, a store's rows that name one judged as the gate judges them, and no reader taking a port's name for its body's"
         run: python3 test/core_features.py
+      - name: "core_scopes: a name given once within a scope (core 4.28) — a namespace that says `once: at`, its names compared in the being or the feature each is at and nowhere else, one that says no scope or should say none refused, nothing named within itself, a store's rows judged as the gate judges them, a name within names read whole by following the scopes, and no reader taking a scoped name for an identity"
+        run: python3 test/core_scopes.py
       - name: "core_monitoring: monitoring as needs (core 4.3) — a probe a reading of a being's need, its failure the probe's and not the being's, a need's silence its interval, a failure found benign until its review falls due, a cause a `come` between two happenings, a board member's line of prose, and a probed name resolved where it is served on the LAN"
         run: python3 test/core_monitoring.py
       - name: "core_score: a forecast scored against what came (core 4.7) — a `possible` with a `chance` within an extent, what came said on the necessity square through another source, and the reading's `score`: the Brier and the log score, the base rate and the skill against it, and calibration by bins, on an invented set scored by hand"

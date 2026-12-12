@@ -884,9 +884,9 @@ class Store:
     def row_findings(self, being, verb, r, i=0, place=None):
         """[(rule, where, message)] of one row as its put judges it: the statement's own form, valency and frame and its
         fillers' natures (the engine's `one`, the statement alone in its bean, at index `i`), the form of a name it gives
-        (rule `names`, the engine's `name_form`), and the clauses of a row: a control character, a name kept only in the
-        held store, a code of a scheme marked special-category. Each is told at `place` where one is given (the check
-        gives a row's place in the union), else at the row."""
+        and its scope (rule `names`, the engine's `name_form` and `name_scope`), and the clauses of a row: a control
+        character, a name kept only in the held store, a code of a scheme marked special-category. Each is told at
+        `place` where one is given (the check gives a row's place in the union), else at the row."""
         J = self.judge
         b = engine.Bean(being, header={'bean': being, 'kind': self.kind_of(being), 'statements': [{verb: r}]})
         J.out = dmjudge.statement(self.law, self.garden, b, i, verb, r, by=J)    # the one judge's door of a statement
@@ -897,9 +897,9 @@ class Store:
                     J.err('form', at, f"`{k}` holds a control character: text holds none but a tab — a name in bytes "
                                       f"is written `escaped`")
         if verb == 'name':
-            why, _bidi = J.name_form(r)
-            if why:
-                J.err('names', at, why)
+            for why in (J.name_form(r)[0], J.name_scope(r)):
+                if why:
+                    J.err('names', at, why)
         if verb == 'name' and isinstance(r.get('by'), str) and (self.law.namespaces.get(r['by']) or {}).get('kept') == 'held':
             J.err('harm', at, f"a name {r['by']} gives is kept only in the held store")
         marked = J._marked()
@@ -1429,6 +1429,14 @@ def _suspects(s, verb, table):
                 bad.append(raw)
         if bad:
             out |= bad_rows(tc, bad)
+    ns_of = lambda c: f"COALESCE({c[1]}, (SELECT id FROM {s._s}being WHERE n = {c[0]}))" if c[0] else c[1]  # noqa: E731
+    # A NAME'S SCOPE (rule `names`, the engine's `name_scope`): a namespace that asks one and a name that says none, or a
+    # name that says one and a namespace that asks none — a store whose names were kept before the role holds no column of it
+    if verb == 'name' and 'by' in cols:
+        asks = sorted(n for n in law.namespaces if law.scoped(n))
+        by, at, marks = ns_of(cols['by']), filled.get('at', '0'), ', '.join('?' for _n in asks)
+        out |= rows(f"WHERE ({by} IN ({marks}) AND NOT {at}) OR ({at} AND ({by} IS NULL OR {by} NOT IN ({marks})))",
+                    tuple(asks + asks))
     # A NAME'S FORM (rule `names`, the engine's `name_form`), and a name kept only in the held store
     if verb == 'name' and 'by' in cols and 'as' in cols:
         by, nm = cols['by'][1], cols['as'][1]
@@ -1437,13 +1445,12 @@ def _suspects(s, verb, table):
             out |= rows(f"WHERE {by} IN ({', '.join('?' * len(held))})", tuple(held))
         out |= rows(f"WHERE typeof({nm}) = 'text' AND {nm} GLOB ?", (_glob('bidi'),))
         shaped = sorted(x for x, r in law.namespaces.items() if (r or {}).get('pattern') and x not in ('garden-id', 'garden'))
-        ns_of = f"COALESCE({by}, (SELECT id FROM {s._s}being WHERE n = {cols['by'][0]}))" if cols['by'][0] else by
         for ns in shaped:
-            bad = [name for (name,) in s.db.execute(f"SELECT DISTINCT {nm} FROM {table} WHERE {ns_of} = ? AND {nm} IS "
-                                                    f"NOT NULL", (ns,))
+            bad = [name for (name,) in s.db.execute(f"SELECT DISTINCT {nm} FROM {table} WHERE {ns_of(cols['by'])} = ? "
+                                                    f"AND {nm} IS NOT NULL", (ns,))
                    if J.name_form({'by': ns, 'as': json.loads(name) if isinstance(name, bytes) else name})[0]]
             if bad:
-                out |= bad_rows(nm, bad, f"{ns_of} = '{ns}' AND ")
+                out |= bad_rows(nm, bad, f"{ns_of(cols['by'])} = '{ns}' AND ")
     s.db.execute("DROP TABLE IF EXISTS temp.rj_named")
     s.db.execute("DROP TABLE IF EXISTS temp.rj_bad")
     return out
@@ -1776,30 +1783,45 @@ def _readings(U, law, base):
 
 
 def _names_given(U, garden, law, base):
-    """Rule `names`' once clause over the union, by the engine's own (core/engine.py `names`): a name a namespace
-    gives once, given in a store, where over the union it names more than one being. The SQL finds those names; the
-    engine says the refusal."""
+    """Rule `names`' clauses that read more than one name, over the union, by the engine's own (core/engine.py `names`): a
+    name a namespace gives once — in the garden, or within the scope it is `at` (core 4.28) —, given in a store, where
+    over the union it names more than one being; and a being named within itself. The SQL finds those names, and, of the
+    names given within a scope, the ones a way back could run through: what they name is a scope, and their scope is
+    named. The engine says the refusal."""
     once = sorted(n for n, r in law.namespaces.items() if r.get('once') == 'true')
+    within = sorted(n for n in law.namespaces if law.scoped(n))
     st = U.statements('name')
-    w = {k: _q(st.cols[k][0]) for k in ('by', 'as', 'held')}
-    n_of, marks = _q(st.cols['of'][1]), ','.join('?' * len(once))
-    given = (f"FROM {_q(st.name)} WHERE typeof({w['by']}) = 'text' AND {w['by']} IN ({marks}) AND {w['held']} IS NULL "
-             f"AND ({w['as']} IS NULL OR {w['as']} != 'unknown')")
-    many = U.db.execute(f"SELECT {w['by']}, {w['as']} {given} GROUP BY {w['by']}, {w['as']} "
-                        f"HAVING COUNT(DISTINCT {n_of}) > 1 AND MAX(_src) > 0", once).fetchall()
-    if not many:
+    names, by, nm_ = _q(st.name), _q(st.cols['by'][0]), _q(st.cols['as'][0])
+    n_of, n_at = _q(st.cols['of'][1]), _q(st.cols['at'][1])
+    live = f"typeof({by}) = 'text' AND {_q(st.cols['held'][0])} IS NULL"
+    said = f"{nm_} IS NOT NULL AND {nm_} != 'unknown'"
+    # a scope nobody said, or nobody names, is told from no other
+    scoped = f"{live} AND {by} IN ({', '.join('?' for _n in within)}) AND typeof({n_at}) = 'text' AND {n_at} != 'unknown'"
+    hits = []
+    for scope, given, args in (('NULL', f"{live} AND {by} IN ({', '.join('?' for _n in once)})", once),
+                               (n_at, scoped, within)):
+        many = U.db.execute(f"SELECT {by}, {nm_}, {scope} FROM {names} WHERE {given} AND {said} GROUP BY 1, 2, 3 "
+                            f"HAVING COUNT(DISTINCT {n_of}) > 1 AND MAX(_src) > 0", args).fetchall() if args else []
+        if many:
+            U.db.execute("CREATE TEMP TABLE u_many (ns, nm, sc)")
+            U.db.executemany("INSERT INTO u_many VALUES (?, ?, ?)", many)
+            hits += U.db.execute(
+                f"SELECT {by}, {nm_}, {scope}, {n_of}, _src, _bean, _verb, _i, _bo1, _bo2, _vr FROM {names} WHERE {given} "
+                f"AND {said} AND _src > 0 AND EXISTS (SELECT 1 FROM u_many WHERE ns = {by} AND nm IS {nm_} AND "
+                f"sc IS {scope})", args).fetchall()
+            U.db.execute("DROP TABLE temp.u_many")
+    if within and U.db.execute(f"SELECT 1 FROM {names} WHERE {scoped} AND _src > 0 LIMIT 1", within).fetchone():
+        hits += U.db.execute(
+            f"SELECT {by}, NULL, {n_at}, {n_of}, _src, _bean, _verb, _i, _bo1, _bo2, _vr FROM {names} WHERE {scoped} AND "
+            f"_src > 0 AND ({by}, {n_of}) IN (SELECT {by}, {n_at} FROM {names} WHERE {scoped}) AND "
+            f"({by}, {n_at}) IN (SELECT {by}, {n_of} FROM {names} WHERE {scoped})", within + within + within).fetchall()
+    if not hits:
         return []
-    U.db.execute("CREATE TEMP TABLE u_many (ns, nm)")
-    U.db.executemany("INSERT INTO u_many VALUES (?, ?)", many)
     from core import union as dmunion
     also = []
-    for ns, nm, of, src, bean, verb, i, bo1, bo2 in U.db.execute(
-            f"SELECT {w['by']}, {w['as']}, {n_of}, _src, _bean, _verb, _i, _bo1, _bo2 {given} AND _src > 0 AND "
-            f"EXISTS (SELECT 1 FROM u_many WHERE ns = {w['by']} AND nm IS {w['as']}) ORDER BY _bo1, _bo2, _src, _vr, _i",
-            once).fetchall():
+    for ns, nm, sc, of, src, bean, verb, i, bo1, bo2, _vr in sorted(hits, key=lambda h: (h[8], h[9], h[4], h[10], h[7])):
         k = U.index(src, bean, verb, i)
-        also.append((ns, dmunion.dec(nm), of, f"{bean}[{k}] {verb}", (bo1, bo2, k)))
-    U.db.execute("DROP TABLE temp.u_many")
+        also.append((ns, dmunion.dec(nm), sc, of, f"{bean}[{k}] {verb}", (bo1, bo2, k)))
     J = engine.Judge(law, garden)
     J.names(also=also)
     return [(r, wh, m) for r, wh, m in J.out if r == 'names' and (r, wh, m) not in base]

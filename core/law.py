@@ -8,8 +8,9 @@ lines, levels, conditions, the crown), the face's verbs and the twenty-one rules
                                                                        the ladder but the frame, named by the line
                                                                        (`organisation: organism`), at most one a line
   levels        { level, line, stands: [{ at, as, while? }], meaning? } the detailed steps of the lines (our knowledge tree)
-  namespaces    { namespace, once?, meaning? }                         who gives names, and whether once (beside the
-                                                                       standards' own, core/law/namespaces.yaml)
+  namespaces    { namespace, once?, meaning? }                         who gives names, and whether once, in the garden
+                                                                       or within a scope (beside the standards' own,
+                                                                       core/law/namespaces.yaml)
   flows         { flow?, from, to, through, as?, grant, why?,          the flow table: which passes stand. A garden's
                   party?, basis? }                                     row refuses, or grants the party it names where
                                                                        the core's row of its name is `ratified` (part 8)
@@ -95,6 +96,8 @@ FACE_TABLES = ('ways', 'modes', 'acquisitions', 'placements', 'complements', 'kn
 DESCRIBED_BUILT_IN = ('being', 'kind', 'nature', 'bean', 'verb', 'index', 'place', 'id', 'system', 'point', 'from', 'to',
                       'unit', 'scheme')
 TRUE = 'true'
+SCOPED = 'at'                                               # `once: at`: a name given once within a scope, which the
+                                                            # name's statement says in that role (core 4.28)
 MANIFEST_FORMS = ('pin', 'bean', 'zone', 'text', 'texts')   # the manifest's forms the engine knows by name; a pattern's
                                                             # are core.yaml's `manifest_forms`
 
@@ -804,6 +807,22 @@ class Law:
             return f"a name {namespace} gives is checked by {chk}, which cannot run here: {e}"
         return '' if ok else (f"{shown} is not a name {namespace} gives: it is in its form, and fails its check ({chk}) "
                               f"— {row.get('meaning', '')}")
+
+    def scoped(self, namespace):
+        """Whether `namespace` gives a name once within a scope, the being or the feature the name is `at` (`once: at`)."""
+        return isinstance(namespace, str) and (self.namespaces.get(namespace) or {}).get('once') == SCOPED
+
+    def scope_why(self, namespace, at):
+        """'' where a name of `namespace` whose scope is `at` (None where it says none) says what its namespace asks: a
+        scope where the namespace gives names within one, and none elsewhere; else why not. The rule `names`, a store's
+        row and the held store before it seals a name ask it here."""
+        if self.scoped(namespace):
+            return '' if at is not None else (f"{namespace} gives a name once within a scope (`once: at`): say which, "
+                                              f"`at: <the being or the feature it is given within>`, or `unknown` where "
+                                              f"nobody said")
+        return '' if at is None else (f"`at` is the scope of a name a namespace gives once within one (`once: at`), and "
+                                      f"{namespace if isinstance(namespace, str) else 'its giver'} is no such "
+                                      f"namespace: leave it out")
 
     def declared_tables(self):
         """{table: (the file that declares it, its key column, its path)}: every table of rows the law's columns declare (core
@@ -2252,8 +2271,10 @@ class Law:
                     bad(f"kind {k}", f"its {ln} {lv!r} is what its {given[0]} is made of already: one path, one "
                                      f"statement")
         for ns, row in self.namespaces.items():
-            if row.get('once') not in (None, TRUE, 'false'):
-                bad(f"namespace {ns}", "`once` is true or false")
+            says = [str(x) for x in listed((self.namespace_shape or {}).get('once'))] or [TRUE, 'false']
+            if row.get('once') is not None and row['once'] not in says:
+                bad(f"namespace {ns}", f"`once: {row['once']}` is not how a namespace gives a name: one of "
+                                       f"{', '.join(says)} (core/law/namespaces.yaml `namespace_shape`)")
         layers = self.table('layers')
         for i, f in enumerate(self.flows):
             for side in ('from', 'to'):

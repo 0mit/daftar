@@ -296,7 +296,8 @@ try:
 
     # ---- the store's check of a large union, against the engine's of the same union whole
     def spoken(found):
-        return [f for f in found if f[0] in LAW.readings or (f[0] == 'names' and 'once, and it names' in f[2])]
+        return [f for f in found if f[0] in LAW.readings or
+                (f[0] == 'names' and ('once, and it names' in f[2] or 'within itself' in f[2]))]
     differ, judged, refused = [], 0, 0
     for name, c in cases:
         if c is not None and c.get('rule') not in set(LAW.readings) | {'names'}:
@@ -320,7 +321,8 @@ try:
             for x in stores:
                 x.close()
     check(f"the store's check of a large union says what the engine says of it whole: the refusals of each reading and "
-          f"each name a namespace gives once naming two beings, beyond git's own, for the garden and every case of those "
+          f"each name a namespace gives once naming two beings — in the garden or in one scope —, and each being named "
+          f"within itself, beyond git's own, for the garden and every case of those "
           f"rules kept five ways ({judged} unions, {refused} refusals)", not differ and refused, differ[:3])
 
     # ---- a cycle through git and two stores, the second's row after the first's

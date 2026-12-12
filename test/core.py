@@ -337,6 +337,8 @@ for verb, v in LAW.verbs.items():
     full = {k: filler(verb, k, s) for k, s in specs.items() if k not in left_out}
     if verb == 'specify':              # of the body here: what a feature is (feature, side, profile, count) is said of a
         full = {k: x for k, x in full.items() if k not in ('feature', 'side', 'profile', 'count')}   # position of it
+    if verb == 'name':                 # a scope is said where its namespace asks one (core 4.28), and of another being
+        full = dict(full, by='label', at='box', **{'as': 'L1'})
     problems = []
     got = verdict(verb, minimal)
     if verb == 'necessary':            # the rule `necessity`: only the crown is necessary by itself

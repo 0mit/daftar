@@ -86,11 +86,13 @@ show.
       value`) classes no being: a property is given a value (`as`), a value is a `result`.
 - [ ] **frame** — A position is in a declared system, in its one form, and finds its other half by its complement; a day
       is reckoned in the garden's `zone`, and `now` is written at `at` alone.
-- [ ] **names** — A name its namespace gives once names one being, or one feature of a body. A garden's id is twelve
-      hexadecimal digits, and never this garden's own: a `garden` bean is another garden. A name a garden gave,
-      qualified to cross, is `<garden_id>/<kind>:<name>`, by this garden or one a `garden` bean here is named by; an
-      identifier someone else assigned is never qualified. A name a namespace gives holds no bidi control character
-      (Unicode's Bidi_Control), which would make it read as another.
+- [ ] **names** — A name its namespace gives once names one being, or one feature of a body: in the whole garden, or,
+      where the namespace's row says `once: at`, within one scope, the being or the feature the name is `at`. A name of
+      such a namespace says its scope, and no other name has one; and nothing is named within itself, through others, by
+      one namespace. A garden's id is twelve hexadecimal digits, and never this garden's own: a `garden` bean is another
+      garden. A name a garden gave, qualified to cross, is `<garden_id>/<kind>:<name>`, by this garden or one a `garden`
+      bean here is named by; an identifier someone else assigned is never qualified. A name a namespace gives holds no
+      bidi control character (Unicode's Bidi_Control), which would make it read as another.
 - [ ] **layers** — A file stands in one layer; a `pass` from a layer to a layer through a method stands only where the
       flow table grants it: of the rows that hold it the nearest decide, by the keys and the tie of their use
       (core/law/lines.yaml `nearest`, `flows`) — one that names the act what it carries is known by there (`as`) is
