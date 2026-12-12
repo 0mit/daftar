@@ -1136,8 +1136,8 @@ class CoreFlows:
 
     def said_values(self, fm, beans=()):
         """{(path, value as JSON)} of each value of a statement a `say` knows — `<verb>#<id>.<role>`, or `<verb>@<n>`
-        for the n-th of its verb with no id — but what is a being, a statement or a row of the law (the law owns those:
-        no pass carries them), and `now`, `unknown` and `self`."""
+        for the n-th of its verb with no id — but what is a being, a statement, a feature of a body or a row of the law
+        (the law owns those: no pass carries them), and `now`, `unknown` and `self`."""
         sts = statements(fm)
         said, covered, blanket = set(), set(), False
         for _i, v, r in sts:
@@ -1158,7 +1158,7 @@ class CoreFlows:
             specs = dict(row.get('qualifiers') or {}, **(row.get('roles') or {}))
             for role, x in r.items():
                 sp = specs.get(role)
-                if not isinstance(sp, dict) or set(_list(sp.get('shape'))) <= {'row', 'being', 'statement'}:
+                if not isinstance(sp, dict) or set(_list(sp.get('shape'))) <= {'row', 'being', 'statement', 'feature'}:
                     continue
                 for path, leaf in _leaves(x, f"{v}#{sid}.{role}" if sid else f"{v}@{n[v]}.{role}"):
                     if leaf in ('now', 'unknown', 'self') or leaf in beans or isinstance(leaf, bool):

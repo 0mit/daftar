@@ -80,7 +80,7 @@
     if (shapes.indexOf('row') >= 0 && spec.rows) return w.choice.show(s, spec.rows);
     if (shapes.indexOf('text') >= 0 && shapes.length === 1) return w.text.show(s);
     if (o.said && o.said[s]) return w.text.show(o.said[s]);   // a statement named by its words, never by its id
-    if (shapes.indexOf('statement') >= 0 || shapes.indexOf('position') >= 0 || shapes.indexOf('row') >= 0) return w.name.show(s);
+    if (shapes.indexOf('statement') >= 0 || shapes.indexOf('feature') >= 0 || shapes.indexOf('position') >= 0 || shapes.indexOf('row') >= 0) return w.name.show(s);
     return w.text.show(s);
   }
 

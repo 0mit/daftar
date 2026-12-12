@@ -299,22 +299,24 @@ class Union:
                 kept, kind = f"COALESCE({a}.id, {val})", f"CASE WHEN {a}.id IS NOT NULL THEN {union_kind(a, gk)} END"
             else:
                 kept, kind = val, 'NULL'
-            bflag, sflag = int('being' in sh), int('statement' in sh)
+            bflag, sflag, fflag = int('being' in sh), int('statement' in sh), 'feature' in sh
+            local = self._local(K, 'b.id', 't.being', f"substr({val}, length(b.id) + 2)") if sflag else None
             written = f"CASE WHEN typeof({kept}) = 'blob' THEN dm_written({kept}, b.id, {bflag}, {sflag})"
             if bflag:
                 written += f" WHEN {kept} = b.id THEN 'self'"
             if sflag:
                 written += (f" WHEN typeof({kept}) = 'text' AND substr({kept}, 1, length(b.id) + 1) = b.id || '#' "
-                            f"THEN substr({kept}, length(b.id) + 2)")
+                            + (f"AND {local} " if fflag else '')     # a feature of it is written whole (core 4.27)
+                            + f"THEN substr({kept}, length(b.id) + 2)")
             written += f" ELSE {kept} END"
             # AS THE ENGINE READS WHAT IS WRITTEN (core/engine.py `norm`): `self` the bean, an id of one of its own
             # statements that statement; a being kept as a being, and a list, as the store keeps them
             if sflag:
                 own = f"typeof({val}) = 'text' AND substr({val}, 1, length(b.id) + 1) = b.id || '#'"
-                local = self._local(K, 'b.id', 't.being', f"substr({val}, length(b.id) + 2)")
                 named = (f"CASE WHEN {kept} IS NULL THEN NULL WHEN typeof({kept}) = 'blob' THEN {kept} "
-                         f"WHEN {kept} = b.id AND {bflag} THEN b.id WHEN {own} AND NOT {local} "
-                         f"THEN substr({val}, length(b.id) + 2) ELSE {kept} END")
+                         f"WHEN {kept} = b.id AND {bflag} THEN b.id "
+                         + (f"WHEN {own} AND NOT {local} THEN substr({val}, length(b.id) + 2) " if not fflag else '')
+                         + f"ELSE {kept} END")
             else:
                 named = kept
             sel += [written, named, kind]

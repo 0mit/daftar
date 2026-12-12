@@ -279,9 +279,10 @@ def writer_of(kind, fpr, beans):
 
 def _anchors(fm, once=()):
     """What establishes the bean's identity, to compare: today's anchors; in a garden of the core, each name a
-    namespace gives once (`once`), sealed or not."""
+    namespace gives once (`once`), sealed or not — never a name it gives a feature of the body (core 4.27)."""
     a = ((fm or {}).get('identity') or {}).get('anchors') if isinstance((fm or {}).get('identity'), dict) else None
-    names = [repr(sorted(r.items())) for v, r in _statements(fm) if v == 'name' and r.get('by') in once]
+    names = [repr(sorted(r.items())) for v, r in _statements(fm) if v == 'name' and r.get('by') in once
+             and '#' not in str(r.get('of'))]
     return sorted([repr(x) for x in a or []] + names)
 
 

@@ -1780,6 +1780,50 @@ A machine in it is at its slot: the rack is the being, and the slot a position o
   - be:     { by: self, at: [rack-a, "rack-a#u17"], as: location, placed: { takes: [ { count: "2", unit: "{item}" } ] } }
 ```
 
+## A port of a body: its kind, its wiring, its name, its link
+
+A port, a terminal or a slot cannot be taken from the body it is of, so it has no bean of its own: it is a **feature**,
+a position of the body's frame (`panel-a#3`), and everything said of it is in the body's bean. `specify` says what it is
+— its kind, a row of `features`, and its designation, as a wiring scheme — and only then is it named (`name`) or linked
+(`carry`). Its name there is a word no statement's `id` has: `panel-a#3` reads one way. Its faces are features of it,
+with nothing more to say first: a cable ends at `panel-a#3/back`, a cord at `panel-a#3/front`. Whose it is and who keeps
+it is said of the body.
+
+A link is the `network` profile's `carry`, so the garden takes that profile:
+
+<!-- example-front-matter: VOCAB.md -->
+```yaml
+profiles:
+  - network
+```
+
+<!-- example: beans/panel-a.md -->
+```markdown
+---
+bean: panel-a
+kind: component
+title: "panel-a — the office patch panel"
+summary: "The patch panel in the office rack, its jacks wired and labelled."
+statements:
+  - read:    { by: sam, at: now }
+  - own:     { by: sam, of: self }
+  - be:      { by: self, at: [rack-a, "rack-a#u20"], as: location }
+  - specify: { of: "panel-a#3", feature: jack, designation: T568B, note: "its label says how its eight contacts are wired" }
+  - name:    { by: sam, of: "panel-a#3", as: A-03 }
+  - specify: { of: "panel-a#5", feature: jack, designation: T568B }
+  - name:    { by: sam, of: "panel-a#5", as: A-05 }
+---
+The panel.
+```
+
+The machine at the other end says its own port, and the link from it:
+
+<!-- example-check: beans/nas.md -->
+```yaml
+  - specify: { of: "nas#lan1", feature: jack }
+  - carry:   { by: "nas#lan1", through: ethernet, to: "panel-a#3/front" }
+```
+
 ## A store: what git cannot carry
 
 A tool that reads thousands of things off the world — a disk's files, a machine's processes — keeps them in a store,

@@ -243,6 +243,11 @@ class _RowJudge(engine.Judge):
         verb, roles = st
         return (engine.Bean(being, header={'bean': being, 'statements': [{verb: roles}]}), 0, verb, roles)
 
+    def features(self, bid, b):
+        """The features a body specifies, wherever it does: in its bean, or in a row a store keeps (core 4.27)."""
+        got = set(super().features(bid, b)).union(*(s.features_of(bid) for s in [self.S] + list(self.S.others())))
+        return got | engine._specified(self.G.beans[bid].items, bid) if bid in self.G.beans else got
+
     def series_parts(self, bean, key):
         """A series' parts kept in the store this row is put in (rule `line`, core 4.17)."""
         return self.S.series_parts(bean, key)
@@ -624,8 +629,8 @@ class Store:
         m = REF.match(v)
         if 'statement' in shapes and m:
             b, sid = m.groups()
-            if b == being:
-                return sid
+            if b == being:                 # a statement of it by its id; a feature of it (core 4.27) whole, as it is written
+                return v if 'feature' in shapes and self.judge.statement(v, None) is None else sid
             if not self.has_bean(b) and self.has_being(b):
                 return f"store:{self.kind_of(b)}:{b}#{sid}"
             return v
@@ -738,6 +743,15 @@ class Store:
                 _id, roles, _k, _n, _b = self._decode(verb, row, [d[0] for d in cur.description])
                 return verb, dict(roles, id=_id)
         return None
+
+    def features_of(self, being):
+        """The names of the features `being` specifies in this store's rows (`specify` of `<being>#<feature>`)."""
+        r = self._being_row(being)
+        if not r or 'specify' not in self.verbs():
+            return set()
+        of = self.columns('specify')['of'][1]
+        rows = self.db.execute(f"SELECT {of} FROM {self._t('v_specify')} WHERE being=? AND {of} IS NOT NULL", (r[0],))
+        return engine._specified([(0, 'specify', {'of': x}) for (x,) in rows.fetchall()], being)
 
     def get(self, being):
         """[(verb, roles with their id, [act refs])] of every statement this store keeps of `being`."""
@@ -1336,6 +1350,12 @@ def _suspects(s, verb, table):
     for scheme in sorted(J._marked()):
         out |= rows('WHERE ' + ' OR '.join(f"instr(CAST({tc} AS TEXT), ?) > 0" for _bc, tc in cols.values()),
                     tuple(scheme + ':' for _c in cols))
+    # WHAT IS SAID OF A FEATURE, by a row of another being than its body (core 4.27): `one` reads whose bean it is in
+    for key in ('by', 'of'):
+        if key in cols and 'feature' in shapes_of(shapes.get(key)):
+            tc = cols[key][1]
+            out |= rows(f"JOIN {s._s}being o ON o.n = t.being WHERE typeof(t.{tc}) = 'text' AND instr(t.{tc}, '#') > 0 "
+                        f"AND substr(t.{tc}, 1, length(o.id) + 1) != o.id || '#'")
     # EACH FILLER, by the engine's own `fill`: once a kind for a being kept in a store and named nowhere else, once a
     # value for any other
     s.db.execute("CREATE TEMP TABLE IF NOT EXISTS rj_named (id TEXT PRIMARY KEY)")    # named elsewhere than here

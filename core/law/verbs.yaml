@@ -311,9 +311,9 @@ verbs:
     replaces: []
     home: core
   - verb: specify
-    meaning: "to say what a body is by its own make, or what a feature of it is, in the body's own bean: of the body (`of`, the bean's own being), how it gives under load (`compliance`), its shape (`shape`, a row of `outlines`), its section (`section`) and its designation (`designation`, written as a check of core/law/checks.yaml reads one: `6203`, `M10x1.25`); of a feature (`of`, a position of the body's own frame, `hub#bore`), its kind (`feature`), and where its kind takes them its side (`side`) and its profile (`profile`, a row of `sections`), and how many alike the position names (`count`). A whole drawn whole (`whole: \"true\"`) has all its parts and joints written, so what is not written of it is known absent. Each body and each feature is specified once; a form said of a body (`classify`) says what its pattern's root holds where no `specify` says it"
+    meaning: "to say what a body is by its own make, or what a feature of it is, in the body's own bean: of the body (`of`, the bean's own being), how it gives under load (`compliance`), its shape (`shape`, a row of `outlines`), its section (`section`) and its designation (`designation`, written as a check of core/law/checks.yaml reads one: `6203`, `M10x1.25`); of a feature (`of`, a position of the body's own frame, `hub#bore`), its kind (`feature`), and where its kind takes them its side (`side`) and its profile (`profile`, a row of `sections`), its designation, as of the body (a port's wiring, `T568B`; a thread's, `M10x1.25`), and how many alike the position names (`count`). A whole drawn whole (`whole: \"true\"`) has all its parts and joints written, so what is not written of it is known absent. Each body and each feature is specified once; a form said of a body (`classify`) says what its pattern's root holds where no `specify` says it"
     roles:
-      of: { shape: [being, position], nature: [body] }
+      of: { shape: [being, feature], nature: [body] }
     qualifiers:
       compliance:  { shape: row, table: compliances }
       shape:       { shape: row, table: outlines }
@@ -361,8 +361,8 @@ verbs:
     replaces: [endpoints, admitted_from, provides_ip, exposure, confidentiality, plane]
     home: network
   - verb: carry
-    meaning: "to carry what rides on it: a link carries a tunnel, a disk a volume. A link a being terminates is a `carry` by it, `through` the protocol that makes it, `to` the other end (a link is mutual: each end records the other); what rides on it — another link, a listening surface, a reach — is its `of`; what the channel protects is its `channel` (v1 part 12b)"
-    roles: { by: { shape: being }, of: { shape: [being, statement], many: true }, through: { shape: row, table: protocols }, to: { shape: [being, statement] } }
+    meaning: "to carry what rides on it: a link carries a tunnel, a disk a volume. A link a being terminates is a `carry` by it, `through` the protocol that makes it, `to` the other end (a link is mutual: each end records the other); either end may be a feature of its body, a port (`by: \"panel#3\"`, `to: \"switch#7\"`); what rides on it — another link, a listening surface, a reach — is its `of`; what the channel protects is its `channel` (v1 part 12b)"
+    roles: { by: { shape: [being, feature] }, of: { shape: [being, statement], many: true }, through: { shape: row, table: protocols }, to: { shape: [being, statement, feature] } }
     qualifiers: { channel: { shape: form, form: channel } }
     required: [by]
     replaces: [carried_by, links, via_link, peer]
@@ -497,7 +497,9 @@ closures:
 # What `specify` and a concept's pattern say of one body and its features (core 4.12): its shape and its section, the
 # limits a pattern's topology does not say, in the made scheme's words; and a feature's kind — a dependent part of one
 # body, which cannot be apart from it — named after ISO/TS 10303-1814's machining feature where one fits (`machining`),
-# with the side it lies on and the profile of its section where its kind takes them (`side`, `profile`).
+# with the side it lies on and the profile of its section where its kind takes them (`side`, `profile`); a connecting
+# one names the codes of ETIM's properties or values that count or name it (`etim`: core/law/registries.yaml
+# `etim-feature`, `etim-value`).
 outlines:
   - { shape: ring,        meaning: "a closed band about an axis, short along it: an O-ring, a bearing's ring, a pulley's rim" }
   - { shape: split-ring,  meaning: "a ring cut through once, so that it springs open and closes: a circlip" }
@@ -536,6 +538,10 @@ features:
   - { feature: raceway,      side: "true", meaning: "a groove a rolling body runs in" }
   - { feature: lug-hole,     meaning: "a small hole in a lug, for pliers" }
   - { feature: lip,          meaning: "a sealing edge" }
+  - { feature: connector,    etim: [EF001576, EF003447], meaning: "where a cable or another body is plugged to a body and unplugged again, its contacts meeting the other's" }
+  - { feature: jack,         etim: [EV002723, EF009446], meaning: "a connector fixed in its body that receives a plug" }
+  - { feature: terminal,     etim: [EV020300], meaning: "where a conductor is fixed to a body — by a screw, a clamp, solder — and stays" }
+  - { feature: slot,         etim: [EF003077, EF003597], meaning: "an opening of a body that another is put in and held by — a module, a card, a jack; the slot a key lies in is a `keyway`" }
 
 # The columns of each table of rows above: which every row holds (`required`) and which it may (`optional`); a row holds
 # the required ones and no other (core/law.py, `columns`). A reading names a table they declare as an input said by
@@ -548,4 +554,4 @@ columns:
   outlines: { shape: required, meaning: required }
   sections: { section: required, meaning: required }
   sides: { side: required, meaning: required }
-  features: { feature: required, machining: optional, side: optional, profile: optional, meaning: required }
+  features: { feature: required, machining: optional, etim: optional, side: optional, profile: optional, meaning: required }

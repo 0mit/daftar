@@ -108,6 +108,8 @@
       if (as === 'location' || as === 'place') return true;
       return !as && (!list.length || list.some(function (x) { return /^(EPSG:|osm:|geonames:)/.test(String(x)); }));
     }
+    // a filler that names a feature of a body, `<body>#<feature>`, in a role that takes one
+    function featured(shapes, v) { return shapes.indexOf('feature') >= 0 && typeof v === 'string' && v.indexOf('#') > 0; }
     // where a being is: a place to change by the lookup, already said or not — a position, but no moment as the law writes it
     function placeField(verb, k, roles, v) { return verb === 'be' && k === 'at' && !!w.place && placeLike(roles, v); }
     // A FIELD FOR EACH FACT THE READER KEEPS, by its shape: what holds a value and what the verb requires are drawn, the
@@ -121,6 +123,7 @@
         var req = (row.required || []).indexOf(k) >= 0, nm = nameOf(prefix, k), input;
         var asIs = h`<span class="eg-role" data-role="${k}" data-kept=""><span class="eg-role-name">${label(verb, k)}</span> ${showRole(v, spec)}</span>`;
         if (!may) return v === undefined ? '' : asIs;
+        if (featured(shapes, v)) return asIs;      // a feature of a body (`panel#3`) is kept as it is written
         var def = shapes.indexOf('form') >= 0 && spec.form && (data.forms || {})[spec.form];
         if (!def && shapes.indexOf('position') >= 0 && v !== undefined && !(typeof v === 'string' && DAY.test(v))
             && !placeField(verb, k, roles, v)) return asIs;
@@ -169,7 +172,7 @@
       Object.keys(roles || {}).forEach(function (k) {
         var v = roles[k], shapes = (specs[k] || {}).shape || [];
         if (placeField(verb, k, roles, v)) return;   // a place is the lookup's field, read back from it
-        if (structural(v) || (shapes.indexOf('position') >= 0 && !(typeof v === 'string' && DAY.test(v)))
+        if (structural(v) || featured(shapes, v) || (shapes.indexOf('position') >= 0 && !(typeof v === 'string' && DAY.test(v)))
             || ((Array.isArray(v) || (specs[k] || {}).many === 'true') && (shapes.indexOf('being') >= 0 || shapes.indexOf('statement') >= 0))
             || (shapes.indexOf('statement') >= 0 && shapes.length === 1 && typeof v === 'string')) out[k] = v;
       });

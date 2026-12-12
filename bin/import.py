@@ -186,7 +186,7 @@ class Import:
             hit = self._names.get(key)
         if hit is None and self.store is not None and 'name' in self.store.verbs():
             r = self.store.db.execute("SELECT (SELECT id FROM being WHERE n = b_of) FROM v_name WHERE t_by = ? AND "
-                                      "t_as = ? LIMIT 1", (namespace, value)).fetchone()
+                                      "t_as = ? AND b_of IS NOT NULL LIMIT 1", (namespace, value)).fetchone()
             hit = r[0] if r else None
         self._names[key] = hit
         return hit

@@ -665,7 +665,14 @@ shape, its section, its designation — and what kind each feature of it is are 
 said where the body is, once each: a second `specify` of one body or one feature would let two values stand for one
 fact. A feature is written by its body's bean (`hub#bore`), the spelling `join` already gives it, so one position has
 one spelling. What is the body's is never said of a feature, nor the other way; a device is bodies joined, so it has
-no compliance of its own, and a side or a profile is said only of a kind of feature that has one.
+no compliance of its own, and a side or a profile is said only of a kind of feature that has one. A designation is
+either's (core 4.27): a bearing is a `6203`, and a port is wired `T568B` while its body has no wiring of its own.
+
+A FEATURE THAT FILLS A ROLE IS HELD HERE (core 4.27; why it stands as a subject: `core/law/core.yaml: shapes[feature]`).
+One its body's bean does not specify is refused, as a being no bean records is. What is said of it, by a role that says
+whom or what a statement is about (`by`, `of`), stands in its body's bean, so a port's facts are read in one place; a
+role that only points at it (`to`, `at`) may be anywhere, as a link's far end is. And its name is no statement's `id`
+there.
 
 ## core/law/core.yaml: rules[knowing]
 
@@ -950,6 +957,10 @@ The alternatives: the gate's own list of the systems that name points — the ru
 law is for saying, and a garden's own system could not be on it; and the law left as it was, the widget writing
 `as: place` for an area it picks — right for the widget, which does so too, but a person who writes `as: location` at
 a country by hand, as the language invites, would still be refused for something true.
+
+WHAT IS AT A FEATURE IS IN ITS BODY'S ROOM (core 4.27). A jack pressed into a panel's slot is written at the slot, and is in the
+room the panel is in: a slot is an opening of the panel, with no room of its own. So a body placed at a feature of
+another is read as at that other, and the two may share one place.
 
 ## core/law/core.yaml: rules[vacancy]
 
@@ -5216,7 +5227,9 @@ multiplies kinds (a rigid component, an elastic one) and a form alone leaves the
 a tube, the oil), so the body says them in its own bean, with one verb whose qualifiers are the pattern's own
 constraints, and a form said of it says the rest of what its root holds. One verb serves the body and each feature of
 it, its `of` naming which, so a garden learns one word for what a body and its features are. A whole drawn whole says
-so (`whole`), since what is not written is not known to be absent unless the whole says it is all written.
+so (`whole`), since what is not written is not known to be absent unless the whole says it is all written. A
+designation is said of either (core 4.27): how a port is wired and what thread a hole is cut to are that feature's, and
+were kept as a garden's own codes while the verb gave them to the body alone.
 
 ## core/law/verbs.yaml: features
 
@@ -5226,6 +5239,16 @@ a lug hole, a lip — named after ISO/TS 10303-1814's machining features where o
 planar face, groove, thread, slot, circular pattern), so a reader of STEP finds its word beside ours. A side and a
 profile are said only of a kind that has one, and a groove's profile is a row of `sections`, the same rows as a body's
 section, since a groove's profile and a body's section are one geometry.
+
+WHERE A BODY IS CONNECTED (core 4.27). The machining words name what is cut, and none says where a cable, a wire or a
+module meets a body. Four rows do: a connector, a jack, a terminal, a slot. They were read in a published table before
+they were written. ETIM 10.0 counts each on a product or names it as a value: connectors on a patch panel's front and
+rear (EF003447, EF001576), jack sockets (EF009446) and the modular jack (EV002723), connection by terminals (EV020300),
+a chassis's slots and a switch's module slots (EF003077, EF003597). Each row cites those codes in its column `etim` and
+says its meaning in the law's own words, since daftar cites ETIM's codes and copies none of its texts. IEC 81346-2, which
+classes connecting objects by letters, is sold and not open to read, so no row cites it. STEP's word `slot` names what is
+cut for a key, our `keyway`; the opening a module is put in is the everyday slot, and its row says so. `port` stays the
+general word, a passage into a body.
 
 ## core/law/verbs.yaml: outlines
 
@@ -7368,3 +7391,24 @@ its own. A code no entry names keeps the meaning the columns always had, so no r
 were judged from each code's label in its own scheme, and each entry's comment names that label, so a reader can judge
 the judgment. Neighbours weighed: a degree written into each column's value, which would change the form of every code
 a garden reads; a statement of a mapping in a garden's beans, which a shipped scheme has no bean to hold.
+
+## core/law/core.yaml: shapes[feature]
+
+(core 4.27) A port is where most of a machine's facts are: what is written on it, how it is wired, what it is linked to.
+It is a part of one body that cannot be taken from it, so it was a position and never a being (Smith 1996: a dependent
+part), and a statement's subject had to be a being. The law half offered it: `specify` said its kind, and nothing could
+name it, give it its wiring or end a link at it. A link to a port was written to the statement that specified the port,
+so a reader had to learn that the statement stood for the thing. The steward chose the general answer (2026-12-11): one
+shape of filler, taken by each role whose row admits it, under four rules said once.
+
+It is said in its body's bean, so a port's facts are in one place. Its body's owner, answerer and coming hold for it,
+since a part that cannot be taken away cannot be owned, kept or bought apart: a part that can be is a being, with a bean.
+It is where its body is and takes no room of its own, so what is placed at it is in its body's room. Its name and the
+bean's statement ids are one set of words, since both are written `<bean>#<word>` and a reader of one cannot ask which
+was meant. A face of a feature — the back of a port, where a cable ends, and its front, where a cord does — is a feature
+of it and needs no word of its own first: it exists because the feature does.
+
+Neighbours weighed: two verbs opened for a port alone, which leaves the next verb that meets a port to ask again; a bean
+for every port, which gives a dependent part an owner and a place, and for a dozen panels made hundreds of beans and a
+gate several times slower; and leaving a port's wiring and name as a page's own codes, which no reader of the garden
+sees. Other models name such parts the same way: a subject nested in the thing it is a part of.
