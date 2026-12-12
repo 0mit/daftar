@@ -118,7 +118,8 @@ class Store:
     each content — in one snapshot, never written."""
 
     def __init__(self, path):
-        self.db = sqlite3.connect(f'file:{path}?mode=ro', uri=True, timeout=30)
+        import store as dmstore
+        self.db = dmstore.holding(sqlite3.connect(f'file:{path}?mode=ro', uri=True, timeout=30))
         self.db.execute('PRAGMA cache_size = -800000')
         self.db.execute('BEGIN')
         self.tables = {r[0] for r in self.db.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}

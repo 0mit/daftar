@@ -69,10 +69,18 @@ Every fact is one statement: a **verb** and its **roles**.
   in that bean, so `<bean>#<word>` has one reading. A feature is named (`name`), says its kind and its designation (`specify`),
   and ends a link (`carry`).
 - A role takes one filler, a list where its verb's row says `many`, or a map where it says `keyed`.
-- Beside its roles a statement carries the qualifiers its verb's row declares (`share` on `bear`), and four keys:
-  `id` (its name in the bean, one word), `while` (it holds while a condition or another statement matches), `why` and
-  `note` (prose). Nothing else — but a **sealed** statement, which keeps its verb and its id and carries `held`, a
+- Beside its roles a statement carries the qualifiers its verb's row declares (`share` on `bear`), and five keys:
+  `id` (its name in the bean, one word), `while` (it holds while a condition or another statement matches), `during` (the
+  window it holds in, next), `why` and `note` (prose). Nothing else — but a **sealed** statement, which keeps its verb and its id and carries `held`, a
   pointer, in place of its roles (*Who may see*, below).
+- **A statement ends; it is not taken out.** What was so and is so no more keeps its statement, with its window, `during: {
+  of: time, to: <the day or the moment it ended> }` — `from` beside it where it is known when it began — and what is so
+  now is a statement of its own beside it. So a unit whose model changed holds both models, each with its time, and a
+  service switched off is read from its bean. One whose window names no `to` **holds now**; one that has ended was
+  **held**. Every rule and every tool asks one of the two, and what holds now is what they ask unless they say otherwise:
+  an ended name is free to be given again, an ended place or port to be taken, an ended need waits on nobody, and an ended
+  grant opens nothing. An ended statement keeps its id, and the next one takes its own, so what is so now is asked of its
+  verb and never by an id. A window is written when it opens or ends, never before.
 - `unknown` fills a required role nobody has said. A role that is not required is left out instead.
 - `now` is the moment of the save, written at `at` alone; the save writes the moment in its place.
 - Every key and value is read as a string, as YAML 1.2's core schema reads it: `on` is a word, not `true`, and
@@ -90,6 +98,9 @@ provenance). These four verbs are the knowing acts; each takes statements as its
 - A knowing act with no `of` covers every statement of its bean that no other act covers. Every statement is covered.
 - A knowing act's `at` is written `now`, and the save writes the moment in its place. A moment typed there is refused:
   only the clock supplies it.
+- **Who knows that a statement ended** says that alone: an act whose `of` names its window, `<id>.during`. The act that knew
+  the statement stays as it was and goes on knowing the rest of it, so no act is ever rewritten. An end another party
+  decides is written the same way: the statement's window closed, and the act says who decided it.
 - `say` is by a person (a body at reason) or a document (a sayable). `read` is by a body. `derive` is computed from
   what was given — a count, a digest, a merge, an inference — and names it, `from`: it holds nothing its inputs did not,
   and is no better than they were. `make` is made here: prose written, a name minted — from nothing given, or out of
@@ -240,7 +251,7 @@ Four things are asked of every being, each its own statement, never one:
   (`covers`); so are two listeners at one port on one address; and a being attending two happenings whose times, to
   the moment, overlap. A garden may declare a verb **exclusive** in its `VOCAB.md`
   (`exclusive: [ { verb: attend, why: … } ]`): then one being holds it once over any extent of its `at`, across every
-  bean, and what was declined holds nothing.
+  bean, and what was declined, or has ended, holds nothing.
 
 ## Names: what establishes an identity
 A name is a statement: the namespace gives it.
@@ -363,7 +374,7 @@ A name is a statement: the namespace gives it.
    is taken by its id, `<bean>#<id>`.
 2. **Abstraction, not force-fit — and structure before prose.** What fits no verb goes into `details`, whole: never
    bent into a verb that nearly fits, never dropped. Inside a statement there are only its roles, its qualifiers and
-   the four keys; a remark goes in `note` or `why`, and a new kind of fact is proposed as a new verb or a new row
+   the five keys; a remark goes in `note` or `why`, and a new kind of fact is proposed as a new verb or a new row
    (manifesto: structure).
 3. **Reference external truth, or capture it knowingly.** A fact is stated here, pointed to where it is kept, or
    captured: a dated copy taken so something can be rebuilt, never authoritative, never applied back without reading
@@ -473,7 +484,7 @@ as it stood kept below it as history.
   `details.stores.<name>: { at, form, readers }` (core/law/layers.yaml `store_shape`); its file is kept in one of the
   forms the law lists, each an occupant of the place (SQLite, today), none of them the store itself.
 - **Each row is a statement in the law's grammar**: one relation a verb, a column a role and a qualifier, the being
-  whose statement it is, its id, `while`, `why`, `note`, and the act or acts that know it. A row names its knowing act,
+  whose statement it is, its id, `while`, `during`, `why`, `note`, and the act or acts that know it. A row names its knowing act,
   as a bean's act names what it knows (`of`): one act covers everything a run put. A row given no id is named from its
   form, `<verb>-` and sixteen hexadecimal digits of the SHA-256 of its form, so the same statement twice is one row; a
   statement of a bean that has no id is named from a store by the same digest. A name the world gives in bytes is

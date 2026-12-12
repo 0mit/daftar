@@ -1853,6 +1853,36 @@ another rack. Nobody writes the whole name: `python3 bin/cursor.py "panel-a#3"` 
 `once: "false"`, which takes no `at`. Where a label's scope was not said, it is `at: unknown`, and is compared with no
 other.
 
+## What is over: a statement ended, and the next beside it
+
+What was so and is so no more is **ended**, never taken out: its statement gains its window, `during`, whose `to` is the day
+or the moment it ended, and what is so now is a statement of its own beside it, under an id of its own. Here a second
+panel of the office rack has been moved down, from one height to another:
+
+<!-- example: beans/panel-b.md -->
+```markdown
+---
+bean: panel-b
+kind: component
+title: "panel-b — the office rack's second panel"
+summary: "The second patch panel of the office rack, moved down to make room for the first."
+statements:
+  - read: { by: sam, of: [own, at-first], at: now, note: "its place, read in the rack" }
+  - own:  { id: own, by: sam, of: self }
+  - be:   { id: at-first, by: self, at: [rack-a, "rack-a#u21"], as: location, during: { of: time, to: "2026-10-03" } }
+  - be:   { id: lower, by: self, at: [rack-a, "rack-a#u3"], as: location }
+  - say:  { by: sam, of: ["at-first.during", lower], at: now, note: "moved down" }
+---
+The second panel.
+```
+
+Two acts know it: the first knew where the panel was, and the second knows that it left there (`at-first.during`, the
+window alone) and where it is. When a statement saved before ends, only its line gains `during` and one act is added; nothing that was
+written is written again, and the gate refuses the save until an act names the window. The height it left is free at once,
+and a reading takes the panel's place as it is now. What it was is asked for: `{ id: places, op: select, entries: be,
+during: ever }`. An end decided by another — a grant a decision withdraws, a job someone leaves — is
+written the same way, the act's `through` or `note` saying by whose word.
+
 ## A store: what git cannot carry
 
 A tool that reads thousands of things off the world — a disk's files, a machine's processes — keeps them in a store,

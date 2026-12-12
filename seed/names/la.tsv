@@ -190,6 +190,7 @@ qualifiers:walk	cursus	currere (to run): a course — how a walk goes at a step	
 qualifiers:weighing	comparationes	comparare (to pair together): the judgments, pair by pair	proposed	agent (claude opus-5.5), by hand
 beside_roles:id	signum	signum (a mark, a token): what a statement is known by in its bean	proposed	agent (claude opus-5.5), by hand
 beside_roles:while	dum	dum (while, as long as): the statement holds while what it names matches	proposed	agent (claude opus-5.5), by hand
+beside_roles:during	spatium temporis	spatium (room, then a stretch) + tempus (time): the window the statement holds in	proposed	agent (claude opus-5.5), by hand
 beside_roles:why	causa	causa (a cause, a reason, a case at law): the reason, in prose; ratio (layers:reasoning) is the law's own	proposed	agent (claude opus-5.5), by hand
 beside_roles:note	adnotatio	ad + notare (to mark beside): a remark, in prose	proposed	agent (claude opus-5.5), by hand
 beside_roles:held	depositum	deponere (to lay down in trust — the Roman law's deposit): kept off git, in a store a host resolves	proposed	agent (claude opus-5.5), by hand

@@ -43,7 +43,9 @@ def taken(L):
 
 
 def _live(b, verb):
-    return [(i, r) for i, v, r in b.items if v == verb and isinstance(r, dict) and 'held' not in r]
+    """(index, roles) of each statement of `verb` in bean `b` that holds now, none sealed: a drawing a page drew, a booking
+    or a match since ended is on it no more (core 4.30)."""
+    return [(i, r) for i, v, r in b.current if v == verb and isinstance(r, dict) and 'held' not in r]
 
 
 def page_of(b):
@@ -544,6 +546,8 @@ def _bookings(J, b):
             if 'from' in sides and 'to' in sides and s_ is None and hit[2] != 'pay':
                 out.append((w, "a booking that names both sides of what is no payment moves an amount: "
                                "`share: { count, unit }`"))
+            if dmparse.ended(r):                         # what has ended is booked no more: its form is judged, its part adds
+                continue                                 # to no plan (core 4.30)
             entity = str(r.get('by') or J.G.gardener or '')
             if 'to' in sides and 'from' not in sides:
                 sch, c, form = sides['to']

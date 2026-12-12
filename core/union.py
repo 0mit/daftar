@@ -43,6 +43,10 @@ registers (`dm_walk`, `dm_cond`); so do a statement's and a position's columns (
 and an overlap's spans (`dm_span`), each by the reckoner's own reader. A bean's node holds its header, never its
 statements: a path through a bean's verbs has no SQL form here.
 
+WHAT HOLDS NOW (core 4.30). A `select` of a verb's statements reads those that have not ended, git's and the stores'
+alike, as the reckoner does, and every one with `during: ever`. A verb none of whose statements anywhere has a window is
+read as it is, with no condition added.
+
 ONE CASE IS READ OTHERWISE. A store keeps a being's id and a statement's id apart (bin/store.py `normalize`): a filler
 it keeps as a being, a list, or a text it keeps outside a statement of its own being is read as it keeps it. The engine
 reads every written name alike, and would read such an id as a statement of the bean, where the bean holds a statement
@@ -121,6 +125,7 @@ class Union:
     def __init__(self, db, J, keepings):
         self.db, self.J, self.L, self.G = db, J, J.L, J.G
         self.K = list(keepings)
+        self._windows = {}                     # (schema, table) -> whether the keeping's relation keeps windows (4.30)
         self._n, self._made, self._verbs = 0, [], {}
         self._rk = reckon.Reckoner(None, rules_law=self.L)
         db.create_function('dm_eq', 2, self._eq, deterministic=True)
@@ -133,6 +138,7 @@ class Union:
                             ('dm_stmt', 5, self._stmt_col),        # a member's own statement (core 3.2)
                             ('dm_position', 2, self._position_col),    # a position's columns (core 3.3)
                             ('dm_code', 2, self._code_col),        # a code's columns (core 4.10)
+                            ('dm_ended', 1, self._ended),          # a statement's window, closed (core 4.30)
                             ('dm_span', -1, self._span)):          # an overlap's span (core 3.3)
             db.create_function(name, k, self._guarded(fn), deterministic=True)
         self._refused = None
@@ -284,7 +290,7 @@ class Union:
             if role == 'id':
                 sel += ['t.id', 't.id', 'NULL']
                 continue
-            if role in ('while', 'why', 'note'):
+            if role in ('while', 'why', 'note') or role == 'during' and self._keeps_windows(s, t):
                 sel += [f"t.{q('c_' + role)}"] * 2 + ['NULL']
                 continue
             if role not in spec:
@@ -321,11 +327,12 @@ class Union:
                 named = kept
             sel += [written, named, kind]
             writ[role] = written
-        # ITS NODE, AS THE STORE GIVES IT (bin/store.py `get`): its roles in its columns' order, then `while`, `why` and
-        # `note`, each where it holds one, then its id
+        # ITS NODE, AS THE STORE GIVES IT (bin/store.py `get`): its roles in its columns' order, then `while`, `during`,
+        # `why` and `note`, each where it holds one, then its id
         # (a row's node is read from the store where a step reads it, by its keeping, verb and row: `@<k>:<verb>:<n>`)
-        raw = [(role, writ[role]) for role in spec if role in writ and role not in ('id', 'while', 'why', 'note')]
-        raw += [(role, f"t.{q('c_' + role)}") for role in ('while', 'why', 'note')]
+        raw = [(role, writ[role]) for role in spec if role in writ and role not in ('id', 'while', 'during', 'why', 'note')]
+        raw += [(role, f"t.{q('c_' + role)}") for role in ('while', 'during', 'why', 'note')
+                if role != 'during' or self._keeps_windows(s, t)]
         self._rawsql[(1 + k, verb)] = ([('?' + r if r != 'id' else r) for r, _x in raw] + ['id'], (
             f"SELECT {', '.join([x for _r, x in raw] + ['t.id'])} FROM {s}.{q(t)} t {' '.join(joins)} WHERE t.n = ?"))
         sel = [bo1, bo2, str(1 + k), str(K.verbs.index(verb)), 't.n', 'b.id', f"'{verb}'", 'NULL',
@@ -335,6 +342,28 @@ class Union:
         if skip:
             where = f" WHERE t.n NOT IN ({', '.join(str(n) for n in skip)})"
         return f"SELECT {', '.join(sel)} FROM {s}.{q(t)} t {' '.join(joins)}{where}"
+
+    def _keeps_windows(self, schema, table):
+        """Whether a keeping's relation has the column of a statement's window: one made before core 4.30 has none until a row
+        that has ended is put in it (bin/store.py `_window_column`)."""
+        if (schema, table) not in self._windows:
+            self._windows[(schema, table)] = any(r[1] == 'c_during' for r in self.db.execute(
+                f"PRAGMA {schema}.table_info({q(table)})"))
+        return self._windows[(schema, table)]
+
+    def _ended(self, window):
+        return 1 if reckon.dmparse.ended({'during': dec(window)}) else 0
+
+    def holding(self, st, verb):
+        """The SQL of whether a statement of `verb`, of the relation `st`, holds now (core 4.30), or None where no statement
+        of it, in git or a store, has a window: then every one does."""
+        if not any(v == verb and 'during' in r for b in self.G.beans.values() for _i, v, r in b.items) and not any(
+                verb in K.verbs and self._keeps_windows(K.schema, K.tables[verb]) and self.db.execute(
+                    f"SELECT 1 FROM {K.schema}.{q(K.tables[verb])} WHERE c_during IS NOT NULL LIMIT 1").fetchone()
+                for K in self.K):
+            return None
+        during = q(st.cols['during'][0])
+        return f"({during} IS NULL OR dm_ended({during}) = 0)"
 
     def _local(self, K, bean, being_n, val):
         """The SQL of whether `val` is the id of a statement of the bean `bean` in the union: git's, or a store's row."""
@@ -660,8 +689,9 @@ class Union:
     # select
     def _op_select(self, s):
         for k in s:
-            if k not in ('id', 'op', 'of', 'entries', 'where'):
+            if k not in ('id', 'op', 'of', 'entries', 'during', 'where'):
                 raise NoSQL(f"step {s['id']}: `select` by `{k}` has no SQL form here")
+        now = None                                     # what holds now, where the step does not ask for what was held
         if 'of' in s:
             if s.get('entries'):
                 raise NoSQL(f"step {s['id']}: the entries of a step's members have no SQL form here")
@@ -670,9 +700,10 @@ class Union:
             if not isinstance(s['entries'], str) or s['entries'] not in self.L.verbs:
                 raise NoSQL(f"step {s['id']}: `entries: {s['entries']}` is not one verb")
             base = self.statements(s['entries'])
+            now = self.holding(base, s['entries']) if s.get('during') != 'ever' else None
         else:
             base = self._beans()
-        conds = [self._cond(base, c, s['id']) for c in s.get('where') or []]
+        conds = ([now] if now else []) + [self._cond(base, c, s['id']) for c in s.get('where') or []]
         if not conds:
             return base
         cols = [q(c) for c in self._carried(base)] + [q(c) for c in self._names(base)]

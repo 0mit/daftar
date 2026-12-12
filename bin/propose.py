@@ -482,11 +482,11 @@ def core_head(bid):
 
 def core_names(fm, law):
     """[(namespace, name)] a bean of statements is known by beyond its garden: its `name`s of itself, said, by a
-    namespace that gives once."""
+    namespace that gives once, as they hold now: a name ended finds it no more."""
     import importlib
     dmpass = importlib.import_module('pass')
     out = []
-    for _i, v, r in dmpass.statements(fm):
+    for _i, v, r in dmpass.current(fm):
         if v != 'name' or 'held' in r or r.get('of') not in (None, 'self') or r.get('as') in (None, 'unknown'):
             continue
         ns = law.namespaces.get(str(r.get('by')))
@@ -498,7 +498,7 @@ def core_names(fm, law):
 def core_garden_id(fm):
     import importlib
     dmpass = importlib.import_module('pass')
-    return next((str(r['as']) for _i, v, r in dmpass.statements(fm) if v == 'name' and r.get('by') == 'garden-id'
+    return next((str(r['as']) for _i, v, r in dmpass.current(fm) if v == 'name' and r.get('by') == 'garden-id'
                  and r.get('of') in (None, 'self') and 'held' not in r and r.get('as') not in (None, 'unknown')), None)
 
 
@@ -596,7 +596,7 @@ def core_make(argv):
         refusals.append((f"--under {under} is not a `contract` in this garden's HEAD",
                          "a proposal is made under an agreement between the two gardeners: record it and commit it"))
     else:
-        parties = {x for _i, v, r in dmpass.statements(ub[0]) if v == 'agree' for x in listed(r.get('by'))}
+        parties = {x for _i, v, r in dmpass.current(ub[0]) if v == 'agree' for x in listed(r.get('by'))}
         missing = [g for g in (gardener, to_gardener) if g and g not in parties]
         if missing:
             refusals.append((f"--under {under}: {' and '.join(missing)} did not `agree` to it",
@@ -863,7 +863,7 @@ def core_analyse(path, as_test=False):
                 if v == 'take' and r.get('from') == HOME:
                     continue
                 if v in law.knowing and 'of' in r:
-                    of = [x for x in listed(r['of']) if x not in gone]
+                    of = [x for x in listed(r['of']) if dmparse.statement_named(x) not in gone]
                     if not of:
                         continue
                     r = dict(r, of=of if isinstance(r['of'], list) else of[0])

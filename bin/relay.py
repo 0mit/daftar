@@ -79,14 +79,14 @@ def loopback(addr):
 
 
 def serves(fm):
-    """{id: roles} of a bean's `serve` statements through ssh."""
-    return {str(r.get('id')): r for _i, v, r in dmpass.statements(fm) if v == 'serve' and r.get('through') == 'ssh'
+    """{id: roles} of a bean's `serve` statements through ssh that hold now: a service switched off is dialled by nobody."""
+    return {str(r.get('id')): r for _i, v, r in dmpass.current(fm) if v == 'serve' and r.get('through') == 'ssh'
             and r.get('id') is not None}
 
 
 def carries(fm, to):
-    """The roles of a bean's `carry` statements through ssh to `to`."""
-    return [r for _i, v, r in dmpass.statements(fm) if v == 'carry' and r.get('through') == 'ssh' and r.get('to') == to]
+    """The roles of a bean's `carry` statements through ssh to `to` that hold now."""
+    return [r for _i, v, r in dmpass.current(fm) if v == 'carry' and r.get('through') == 'ssh' and r.get('to') == to]
 
 
 def dialled_at(fm, but=None):
@@ -101,7 +101,7 @@ def ends(beans):
     found = {}
     for rid, rfm in sorted(beans.items()):
         rs = serves(rfm)
-        for c in [r for _i, v, r in dmpass.statements(rfm) if v == 'carry' and r.get('through') == 'ssh']:
+        for c in [r for _i, v, r in dmpass.current(rfm) if v == 'carry' and r.get('through') == 'ssh']:
             named = [rs[str(o)] for o in listed(c.get('of')) if str(o) in rs]
             peer = str(c.get('to') or '')
             if named and peer in beans:

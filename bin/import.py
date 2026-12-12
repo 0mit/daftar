@@ -168,7 +168,7 @@ class Import:
     def placed(self, being):
         """[(of, at)] of the world's `depict`s that show a point of the being at a point of the world's own lines."""
         b = self.garden.beans.get(self.world)
-        return [(r.get('of'), r.get('at')) for _i, v, r in (b.items if b is not None else [])
+        return [(r.get('of'), r.get('at')) for _i, v, r in (b.current if b is not None else [])
                 if v == 'depict' and 'held' not in r and str(r.get('of', '')).split('/', 1)[0] == being]
 
     def named(self, namespace, value):
@@ -179,14 +179,16 @@ class Import:
         hit = None
         if not self._names.get(('*', namespace)):
             for b in self.garden.beans.values():
-                for _i, v, r in b.items:
+                for _i, v, r in b.current:
                     if v == 'name' and r.get('by') == namespace and r.get('of') in ('self', b.id) and 'held' not in r:
                         self._names[(namespace, str(r.get('as')))] = b.id
             self._names[('*', namespace)] = True
             hit = self._names.get(key)
         if hit is None and self.store is not None and 'name' in self.store.verbs():
+            import store as dmstore
+            now = f" AND (c_during IS NULL OR NOT ({dmstore.ENDED}))" if self.store._has_windows('name') else ''
             r = self.store.db.execute("SELECT (SELECT id FROM being WHERE n = b_of) FROM v_name WHERE t_by = ? AND "
-                                      "t_as = ? AND b_of IS NOT NULL LIMIT 1", (namespace, value)).fetchone()
+                                      f"t_as = ? AND b_of IS NOT NULL{now} LIMIT 1", (namespace, value)).fetchone()
             hit = r[0] if r else None
         self._names[key] = hit
         return hit

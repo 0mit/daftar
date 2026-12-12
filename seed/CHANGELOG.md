@@ -251,6 +251,33 @@ run oldest first and those from 17.0 newest first, as they were written; a new v
   repetitions with no change to the gate. `each` requires `in:`, because a level belongs to its system. An extent may
   name a system too, and then carries a measure where the system is metered and its aspect is not.
 
+- **daftar v4.30.0** (2026-12-12, core 4.30, RULE-CHANGE) — **a statement ends, and is not taken out.** The design ratified by the
+  steward on 2026-12-11, its form on 2026-12-12; the release by the steward's merge. Until now a statement had no time of its
+  own, so a change replaced it: a unit's first model, a service switched off and a need that was over left the bean, and
+  each act that had known them was written again without them.
+  - **`during`** (core/law/core.yaml, `beside_roles`): every statement may say the window it holds in, an extent of time by
+    its ends, `during: { of: time, from: "2026-10-01", to: "2026-11-30" }`. One with a `to` has ended and is kept; one
+    without holds now. An ended statement keeps its id, and the next takes its own. A commit writes no end still to come.
+  - **Who knows the end**: a knowing act's `of` may name a statement's window alone, `of: ["<id>.during"]`, and the act that
+    knew the statement stays as it was. A commit that changes a window alone adds such an act (or one that names the
+    statement, or nothing).
+  - **What holds now** is what is read. The rules `names`, `room`, `squares`, `bearer`, `order` and `consent`'s offers judge what
+    holds now, so an ended name, place, port, position or part stands in nobody's way; `vacancy` counts a row an ended
+    statement uses; a person is still kept by name on a word they gave that has ended. A reading's paths and its `select`
+    read what holds now, and `select … during: ever` what was held, the ended among it. So do waiting, now, leads, the cursor,
+    routines, the ledger and the books, a grant and a hub's keys, exports, pages and a store's readers. A sheet folds what
+    has ended beneath what holds; what still holds of it is never hidden with it, and says so.
+  - **One way to end a statement**: core/inforce.py reads the window, and no longer a statement of an ending verb. `InForce` takes
+    no `today`, and its `ended`, `in_force` and `policy` no verb; `Policy` has no `dangling`; a plan says what it would end
+    (`closing`). A crosswalk's `statements` form has no `ended_by`: no garden known to the steward wrote one.
+  - **A store** keeps a row's window. A store made before this release is read as it is, and its relation gains the column with
+    the first row put in it that has ended.
+  - **A sheet's Save** reads a role whose value is a form as that form: a being whose page names `need` (its `interval`, an
+    extent) could be opened in Edit and not saved, since core 4.3.
+  **Nothing is refused that passed before**, but a crosswalk that names `ended_by`, and a garden's own verb with a qualifier named
+  `during`: no statement had the key. A garden needs to change nothing. A tool of its own that finds a statement by its id asks
+  for what holds now (`Bean.current`) once it ends one.
+
 - **daftar v4.29.0** (2026-12-12, core 4.29, RULE-CHANGE) — **a row a garden adds to a table can say why it is vacant.** The
   design ratified by the steward on 2026-12-11, its form on 2026-12-12; the release by the steward's merge. Until now a
   garden's kinds, levels, namespaces, verbs and units could say `vacant`, and a row of a table (`tables: { protocols:

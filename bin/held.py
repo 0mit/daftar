@@ -133,7 +133,7 @@ def unsealed(fm, *, root=ROOT, beans=None):
         if t == 'statements':                   # a sealed statement read back as it was said (v1 part 8)
             if isinstance(rec, dict) and f"{rec.get('verb')}#{rec.get('key')}" == label:
                 out = out or dict(fm, statements=list(fm['statements']))
-                out['statements'] = [({rec['verb']: dict(rec.get('entry') or {}, id=rec['key'])}
+                out['statements'] = [({rec['verb']: dict(rec.get('entry') or {}, id=rec['key'], **_window(e))}
                                       if isinstance(x, dict) and x.get(rec['verb']) is e else x) for x in out['statements']]
             continue
         if not isinstance(rec, dict) or rec.get('term') != t:
@@ -290,6 +290,12 @@ def put(bean, term, key, *, root=ROOT, host=None, store=None, basis=None, until=
     dmsafe.write_atomic(path_, _replace_term(text, term, node))
     return sealed['held'], f"- held: {bean} {term}.{label} added" if isinstance(fm.get(term), dict) else \
         f"- held: {bean} {term} added"
+
+
+def _window(sealed):
+    """The window a sealed statement's pointer says, `{during: …}`: a sealed statement that ends is ended beside its
+    pointer, what it said staying sealed (core 4.30)."""
+    return {'during': sealed['during']} if isinstance(sealed, dict) and 'during' in sealed else {}
 
 
 # ---- IN A GARDEN OF THE CORE (v1 part 8): a statement sealed by its id, and a person minted in statements ----

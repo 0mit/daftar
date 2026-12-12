@@ -190,6 +190,7 @@ qualifiers:walk	πορεία	πορεύομαι (to go, to journey): how a walk 
 qualifiers:weighing	συγκρίσεις	συγκρίνω (to judge together, to compare): the judgments, pair by pair	proposed	agent (claude opus-5.5), by hand
 beside_roles:id	γνώρισμα	γνωρίζω (to make known, to recognise): a token a thing is known by — a statement's in its bean	proposed	agent (claude opus-5.5), by hand
 beside_roles:while	ἐφ' ὅσον	ἐπί + ὅσος (for as much as, for as long as): the statement holds while what it names matches	proposed	agent (claude opus-5.5), by hand
+beside_roles:during	διάρκεια	διαρκέω (to last through, to suffice): the window the statement holds in	proposed	agent (claude opus-5.5), by hand
 beside_roles:why	διότι	διὰ τί (on account of what): Aristotle's τὸ διότι, the reason why, beside τὸ ὅτι, the fact (Posterior Analytics I.13) — the reason, in prose	proposed	agent (claude opus-5.5), by hand
 beside_roles:note	σημείωσις	σημειόω (to mark — σημεῖον, a sign): a remark, in prose	proposed	agent (claude opus-5.5), by hand
 beside_roles:held	παρακαταθήκη	παρακατατίθημι (to lay down beside, to entrust): a deposit in trust — kept off git, in a store a host resolves	proposed	agent (claude opus-5.5), by hand

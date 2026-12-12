@@ -306,6 +306,19 @@ try:
              {'beans/k2.md': doc('k2', {'kind': 'document', 'statements': [{'say': {'by': 'sam', 'at': '2026-10-01 10:00+03:30'}},
                                                                             {'do': {'id': 'job', 'by': 'sam', 'as': 'workstation'}}]})},
              '- action: [[k2]] tidied', 'kept', 'the statement `job` is taken out'),
+            ('end-unknown', {'beans/k3.md': doc('k3', {'kind': 'document', 'statements': [
+                {'say': {'by': 'sam', 'at': '2026-10-01 10:00+03:30'}},
+                {'do': {'id': 'job', 'by': 'sam', 'as': 'workstation', 'during': {'of': 'time', 'to': '2026-10-02'}}}]})},
+             {'beans/k3.md': doc('k3', {'kind': 'document', 'statements': [
+                 {'say': {'by': 'sam', 'at': '2026-10-01 10:00+03:30'}}, {'do': {'id': 'job', 'by': 'sam', 'as': 'workstation'}}]})},
+             '- action: [[k3]] its job over', 'knowing', 'whose `of` names the window, `job.during`'),
+            ('window-unsaid', {'beans/k4.md': doc('k4', {'kind': 'document', 'statements': [
+                say, {'do': {'id': 'job', 'by': 'sam', 'as': 'workstation'}},
+                {'say': {'by': 'sam', 'of': ['job.during'], 'at': 'now'}}]})}, None,
+             '- action: [[k4]]', 'knowing', 'names the window of `job`'),
+            ('window-ahead', {'beans/k5.md': doc('k5', {'kind': 'document', 'statements': [
+                say, {'do': {'id': 'job', 'by': 'sam', 'as': 'workstation', 'during': {'of': 'time', 'to': '2099-06-01'}}}]})},
+             None, '- action: [[k5]]', 'measured', '`to: 2099-06-01` is still to come'),
             ('no-body', {'beans/k1.md': doc('k1', {'kind': 'document', 'statements': [say]}, body='')}, None,
              '- action: [[k1]]', 'kept', 'no body'),
             ('renamed-unsaid', {'beans/r1.md': None, 'beans/r2.md': doc('r2', renamed)}, {'beans/r1.md': doc('r1', renamed)},

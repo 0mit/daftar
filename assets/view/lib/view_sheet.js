@@ -84,16 +84,33 @@
       }), ' · ');
       return h`<div class="eg-shares" data-source="${sh.source}"${said ? h` title="${said}"` : ''}><span class="eg-verb">${heading('bear')}:</span> ${parts}${from}${(sh.owes || []).length ? h` → ${owes}` : ''}</div>`;
     }
+    // the statements that take one as their `of`, beneath it; under one that has ended, each says that it still holds
+    function depsOf(deps, still) {
+      return deps.length ? h`<ol class="eg-dependents">${deps.map(function (d) {
+        return h`<li class="eg-dependent" data-fact="${d.key}"><span class="eg-verb">${heading(d.verb)}</span> ${d.roles ? rolesOf(d.verb, d.roles) : ''}${still ? h` <strong class="eg-still">${t.say('sheet-still')}</strong>` : ''}${known(d)}</li>`;
+      })}</ol>` : '';
+    }
+    // WHAT IT IS OF HAS ENDED, AND IT HOLDS: it stands in its own verb's row, and says of what, with the day that ended
+    function ofEnded(s) {
+      return (s.of_ended || []).map(function (e) {
+        return h`<div class="eg-of-ended"><span class="eg-role-name">${label(s.verb, 'of')}</span> ${heading(e.verb)} ${e.roles ? rolesOf(e.verb, e.roles) : ''} · ${t.say('sheet-ended-on')} ${w.moment.show(e.ended.to, {style: 'long'})}</div>`;
+      });
+    }
+    // WHAT HELD AND HAS ENDED (core 4.30), folded beneath what holds now: each as it was, the day it ended, who said so
+    function endedOf(r) {
+      if (!(r.ended || []).length) return '';
+      return h`<details class="eg-more eg-ended"><summary>${t.say('sheet-ended', {n: w.number.count(r.ended.length)})}</summary><ol class="eg-statements">${r.ended.map(function (s) {
+        return h`<li class="eg-statement" data-fact="${s.key}"><div class="eg-roles">${s.roles ? rolesOf(s.verb, s.roles) : ''} <span class="eg-until">${t.say('sheet-ended-on')} ${w.moment.show(s.ended.to, {style: 'long'})}</span></div>${known({known: s.ended.known})}${depsOf(s.dependents || [], true)}</li>`;
+      })}</ol></details>`;
+    }
     function readOne(s) {
       var held = s.held ? h`<span class="eg-held">${s.held.here ? t.say('sheet-held') : s.held.host ? t.say('sheet-kept-on', {host: t.titleOf(s.held.host) || s.held.host}) : t.say('sheet-kept-off')}</span>` : '';
       var deps = (s.dependents || []).filter(function (d) { return !(s.shares && d.verb === 'bear'); });
       return h`<li class="eg-statement${s.held ? ' eg-sealed' : ''}" data-fact="${s.key}">
-        <div class="eg-roles">${s.roles ? rolesOf(s.verb, s.roles) : ''} ${held}</div>${known(s)}${rowActions(s)}
+        <div class="eg-roles">${s.roles ? rolesOf(s.verb, s.roles) : ''} ${held}</div>${ofEnded(s)}${known(s)}${rowActions(s)}
         ${s.shares ? sharesLine(s) : (s.defaults || []).map(function (d) {
           return h`<div class="eg-default">${heading(d.verb)}: ${w.being.show(d.by, t.titleOf(d.by) || d.title || d.by, {action: 'open'})} — ${t.say('sheet-default', {says: d.says})}</div>`; })}
-        ${deps.length ? h`<ol class="eg-dependents">${deps.map(function (d) {
-          return h`<li class="eg-dependent" data-fact="${d.key}"><span class="eg-verb">${heading(d.verb)}</span> ${d.roles ? rolesOf(d.verb, d.roles) : ''}${known(d)}</li>`;
-        })}</ol>` : ''}</li>`;
+        ${depsOf(deps)}</li>`;
     }
 
     /* ---------------- editing: a widget per role, by its shape ---------------- */
@@ -192,7 +209,7 @@
       var p = 's' + (n++), may = s.may && !!s.roles && s.verb !== 'move';
       sealed = whereabouts || !!s.held;
       return h`<li class="eg-statement eg-editing" data-fact="${s.key}" data-prefix="${p}" data-verb="${s.verb}" data-kept="${JSON.stringify(keptOf(s.verb, s.roles))}"${may ? '' : h` data-asis=""`}${s.held ? h` data-held=""` : ''}>
-        ${parentId ? h`<span class="eg-verb">${heading(s.verb)}</span>` : ''}
+        ${parentId ? h`<span class="eg-verb">${heading(s.verb)}</span>` : ''}${ofEnded(s)}
         <div class="eg-fields">${may ? editor(s.verb, s.roles, p, true) : h`<div class="eg-roles">${s.roles ? rolesOf(s.verb, s.roles) : ''}</div>`}</div>
         ${s.held && !s.roles ? h`<span class="eg-held">${s.held.host ? t.say('sheet-kept-on', {host: t.titleOf(s.held.host) || s.held.host}) : t.say('sheet-kept-off')}</span>` : ''}
         ${s.may && (!s.held || s.held.here) ? h`<label class="eg-remove"><input type="checkbox" data-remove="${s.key}"> ${t.say('sheet-remove')}</label>` : ''}
@@ -562,13 +579,13 @@
       // its own: it is added there
       var ownRows = data.rows.filter(function (r) {
         var dependent = ((data.verbs[r.verb] || {}).roles || {}).of && (((data.verbs[r.verb] || {}).roles.of.shape) || []).join() === 'statement';
-        return r.statements.length || (editing && r.may_add && !dependent);
+        return r.statements.length || (!editing && (r.ended || []).length) || (editing && r.may_add && !dependent);
       });
       var rows = ownRows.length ? ownRows.map(function (r) {
         var meaning = (data.verbs[r.verb] || {}).meaning || '';
         return h`<section class="eg-row" data-verb="${r.verb}"><h4 title="${meaning}">${heading(r.verb)}</h4><ol class="eg-statements">${
           editing ? r.statements.map(function (s) { return editOne(s); }) : r.statements.map(function (s) { return readOne(s); })}</ol>${
-          editing && r.may_add ? h`<button type="button" class="eg-btn eg-add" data-add="${r.verb}">+ ${t.say('sheet-add')} ${heading(r.verb)}</button>` : ''}</section>`;
+          editing && r.may_add ? h`<button type="button" class="eg-btn eg-add" data-add="${r.verb}">+ ${t.say('sheet-add')} ${heading(r.verb)}</button>` : ''}${editing ? '' : endedOf(r)}</section>`;
       }) : (data.readings || []).length && !editing ? '' : h`<p class="eg-empty">${t.say('sheet-none', {kind: t.name('kinds', data.kind)})}</p>`;
       var bar = !t.write ? h`<p class="eg-copy">${t.say('sheet-copy')}</p>`
         : !mayAny ? ''
@@ -632,13 +649,13 @@
           area = area || !!r.area;
           return;
         }
-        if (q(nm + '.count')) {
+        var def = spec.form && (data.forms || {})[spec.form];   // asked first, as `editor` asks: an extent has a `count` of its own
+        if (!def && q(nm + '.count')) {
           var c = w.number.take(q(nm + '.count').value), u = w.name.take(q(nm + '.unit').value);
           if (c.error) { errs.push([nm, c.error]); return; }
           if (c.value !== '' || u.value) roles[k] = {count: c.value, unit: u.value};
           return;
         }
-        var def = spec.form && (data.forms || {})[spec.form];
         if (def) {                                  // a form's value, as the law writes it, or an error at its field
           var takeOne = function (n2) {
             var r = w.form.take(w.form.collect(li, n2), def);

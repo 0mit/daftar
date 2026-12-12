@@ -64,7 +64,7 @@ def _bean(root, bid):
 
 def garden_id(fm):
     """The id a `garden` bean names its garden by: today's `garden_id` anchor, or the core's `name: { by: garden-id }`."""
-    for _i, v, r in dmpass.statements(fm) if isinstance((fm or {}).get('statements'), list) else []:
+    for _i, v, r in dmpass.current(fm) if isinstance((fm or {}).get('statements'), list) else []:
         if v == 'name' and r.get('by') == 'garden-id' and r.get('of') in (None, 'self') and 'held' not in r:
             return str(r.get('as'))
     return _anchor(fm, 'garden_id')

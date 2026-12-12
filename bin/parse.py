@@ -313,6 +313,24 @@ def checked(name, value, rows=None):
 _LAW_RE = {}
 
 
+def ended(roles):
+    """Whether a statement's window is closed (core 4.30, core/law/core.yaml `beside_roles`): its `during` names when it
+    ended, `to`. A statement with none, or whose window names only its beginning, holds now as far as its `while` lets it.
+    Read from what is written and never by the clock, so a garden reads the same on every day: a commit states no end
+    still to come (core/commit.py, rule `measured`). The one reader of it: every tool that asks what holds now asks this."""
+    d = roles.get('during') if isinstance(roles, dict) else None
+    return isinstance(d, dict) and d.get('to') is not None
+
+
+WINDOW = '.during'        # how a knowing act's `of` names a statement's window alone: `<id>.during` (core 4.30)
+
+
+def statement_named(x):
+    """The statement a name in a knowing act's `of` is of: `<id>` for `<id>.during`, its window; any other name as it is. A
+    tool that takes a statement out takes the act that knew its end with it."""
+    return x[:-len(WINDOW)] if isinstance(x, str) and x.endswith(WINDOW) else x
+
+
 def law_match(pattern, value):
     """A value against a pattern OF THE LAW — the one way every tool matches one. ASCII only (std-vocab 16.0: in Python
     `\\d` matches every Unicode digit, and `۲۰۲۶-۰۹-۲۰` is not a second spelling of a date). And a pattern that ends in

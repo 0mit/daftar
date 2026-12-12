@@ -234,7 +234,7 @@ def harness(root=ROOT):
     dmpass = importlib.import_module('pass')
     beans = dmpass.beans_here(root)
     for bid, fm in sorted(beans.items()):
-        for _i, v, r in dmpass.statements(fm):
+        for _i, v, r in dmpass.current(fm):           # a key given up names nobody
             if v == 'name' and 'held' not in r and r.get('by') == 'ssh' and str(r.get('as')) == m.group(1) \
                     and r.get('of') in (None, 'self', bid):
                 if bid == dmpass.gardener_of(root):

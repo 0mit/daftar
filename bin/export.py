@@ -74,11 +74,12 @@ class Export:
         return self._garden
 
     def statements(self, being):
-        """[(verb, roles)] of the being, its bean's and each store's, one set; a sealed statement never."""
+        """[(verb, roles)] of the being, its bean's and each store's, one set, as it holds now: a sealed statement never, nor
+        one that has ended, which a record of another system has no place to say (core 4.30)."""
         import json
         out, seen = [], set()
         b = self.garden.beans.get(being)
-        for _i, v, r in (b.items if b is not None else []):
+        for _i, v, r in (b.current if b is not None else []):
             if 'held' in r:
                 continue
             key = json.dumps({v: {k: x for k, x in r.items() if k != 'id'}}, sort_keys=True, default=str)
@@ -87,6 +88,8 @@ class Export:
                 out.append((v, {k: _plain(x) for k, x in r.items()}))
         for S in self.stores:
             for v, r, _acts in S.get(being):
+                if dmparse.ended(r):
+                    continue
                 r = S.denormalize(being, v, r)
                 key = json.dumps({v: {k: x for k, x in r.items() if k != 'id'}}, sort_keys=True, default=str)
                 if key not in seen:
@@ -104,12 +107,12 @@ class Export:
         its bean gives a feature of it (`<being>#<feature>`, core 4.27) is that feature's."""
         own = lambda of: not str(of).startswith(being + '#')  # noqa: E731
         b = self.garden.beans.get(being)
-        for _i, v, r in (b.items if b is not None else []):
+        for _i, v, r in (b.current if b is not None else []):
             if v == 'name' and r.get('by') == namespace and 'held' not in r and own(r.get('of')):
                 return r.get('as')
         for S in self.stores:
             for v, r, _a in S.get(being):
-                if v == 'name' and r.get('by') == namespace and own(r.get('of')):
+                if v == 'name' and r.get('by') == namespace and own(r.get('of')) and not dmparse.ended(r):
                     return r.get('as')
         return None
 
