@@ -93,7 +93,7 @@ CHECKS = 'checks.yaml'                                     # what a value is hel
 MEASURES = 'measures.yaml'                                 # the forms of a measure: a region, a repetition, a clause's
                                                            # terms and a placement's, how well a value is known (part 7)
 GARDEN = 'VOCAB.md'                                        # where a garden's own rows are read from
-SPEC_KEYS = {'shape', 'table', 'nature', 'rung', 'below', 'verb', 'many', 'keyed', 'form'}
+SPEC_KEYS = {'shape', 'table', 'nature', 'rung', 'below', 'verb', 'key', 'many', 'keyed', 'form'}
 FACE_TABLES = ('ways', 'modes', 'acquisitions', 'placements', 'complements', 'knowing')
 # THE COLUMNS `describe` GIVES OF ITS OWN (core/reckon.py `described`): beside them, one a facet, named by its line — so
 # no line takes one of these names
@@ -1017,7 +1017,7 @@ class Law:
         """The drawing of a garden read by core/engine.py (`G`, its beans), made once for it."""
         d = getattr(G, '_mech_drawing', None)
         if d is None:
-            d = self.drawing([(b.id, b.kind, [(v, r) for _, v, r in b.items]) for b in G.beans.values()
+            d = self.drawing([(b.id, b.kind, [(v, r) for _, v, r in b.current]) for b in G.beans.values()   # as it is now
                               if not getattr(b, 'unread', None)])
             G._mech_drawing = d
         return d
@@ -1245,10 +1245,10 @@ class Law:
 
         def statements_ok(where, spec, naming):
             """A `statements` form (core/inforce.py `matching`): its keys, a verb of the law, filters and the role that
-            names the bean of that verb, an ending verb of the law. `naming` where the form must say which role names
+            names the bean of that verb. `naming` where the form must say which role names
             the bean it is read for (a select's, a field's), and never where its statements are the records."""
             if not isinstance(spec, dict):
-                out.append((where, "`statements` is a mapping: { verb, with, naming, in_force_on, ended_by, standing }"))
+                out.append((where, "`statements` is a mapping: { verb, with, naming, in_force_on, standing }"))
                 return None
             for k in spec:
                 if st_keys and k not in st_keys:
@@ -1267,8 +1267,6 @@ class Law:
                 out.append((where, "statements that are the records name no bean: no `naming`"))
             if spec.get('naming') and spec['naming'] not in mine:
                 out.append((where, f"`{spec['naming']}` is no role of {verb}"))
-            if spec.get('ended_by') is not None and spec['ended_by'] not in self.verbs:
-                out.append((where, f"`ended_by`: {spec['ended_by']!r} is no verb of the law"))
             if spec.get('standing') is not None and str(spec['standing']).lower() not in ('true', 'false'):
                 out.append((where, "`standing` is true or false"))
             return verb
@@ -1301,7 +1299,7 @@ class Law:
             verb, role, keys = m.group(1), m.group(5), m.group(6)
             if verb not in self.verbs:
                 out.append((where, f"{p!r}: {verb} is no verb of the law"))
-            elif role not in roles and role not in verb_roles(verb) | {'while', 'why', 'note'}:
+            elif role not in roles and role not in verb_roles(verb) | {'while', 'during', 'why', 'note'}:
                 out.append((where, f"{p!r}: {role} is no role of {verb}"))
             elif keys:                              # a key inside the form the role holds, as the form names it
                 v = self.verbs.get(verb) or {}
@@ -1391,7 +1389,7 @@ class Law:
                     if fverb and 'from' in spec and str(spec['from']) not in verb_roles(fverb) | roles:
                         out.append((fw, f"`{spec['from']}` is no role of {fverb}"))
                 elif own_role:
-                    if frm.split('.')[0] not in verb_roles(record_verb) | roles | {'id', 'while', 'why', 'note'}:
+                    if frm.split('.')[0] not in verb_roles(record_verb) | roles | {'id', 'while', 'during', 'why', 'note'}:
                         out.append((fw, f"`{frm}` is no role of {record_verb}"))
                 elif 'from' in spec:
                     path_ok(fw, spec['from'])
@@ -2480,6 +2478,12 @@ class Law:
                 for w in listed(spec['verb']):
                     if w not in self.verbs:
                         bad(where, f"`{r}`: `verb` names {w!r}, no verb of the law")
+            if spec.get('key') is not None:       # A KEY OF A STATEMENT, NAMED ALONE (core 4.30): `<id>.<key>`
+                if 'statement' not in shapes_of(spec):
+                    bad(where, f"`{r}`: `key` lets a role that takes a statement name one key of it alone, `<id>.<key>`")
+                for w in listed(spec['key']):
+                    if w not in self.beside:
+                        bad(where, f"`{r}`: `key` names {w!r}, no key a statement carries beside its roles")
             for flag in ('many', 'keyed'):
                 if spec.get(flag) not in (None, TRUE):
                     bad(where, f"`{r}`: `{flag}` is written `true`, or not at all")

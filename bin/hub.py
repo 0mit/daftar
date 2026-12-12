@@ -265,10 +265,11 @@ class Tree:
 
 def writer_of(kind, fpr, beans):
     """The bean that carries the key: today, as an identity anchor; in a garden of the core, a `name` the key's
-    namespace gives it."""
+    namespace gives it, while it holds: a key whose name has ended in the garden these `beans` are signs for nobody."""
     for bid, fm in sorted(beans.items()):
         for v, r in _statements(fm):
-            if v == 'name' and 'held' not in r and r.get('by') == KEY_NAMESPACES[kind] and str(r.get('as')) == fpr \
+            if v == 'name' and 'held' not in r and not dmparse.ended(r) and r.get('by') == KEY_NAMESPACES[kind] \
+                    and str(r.get('as')) == fpr \
                     and r.get('of') in (None, 'self', bid):
                 return bid
         for a in ((fm.get('identity') or {}).get('anchors') or []) if isinstance(fm.get('identity'), dict) else []:

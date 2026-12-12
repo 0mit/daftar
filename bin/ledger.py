@@ -831,7 +831,9 @@ def core_agreement(b, G, units):
     prints — positions and debts per currency, every figure exact; a statement not read is a NOTE. Its clauses are its
     `can` statements and the figure each stands under, each read as today's clause is (`clause_lines`): when it falls
     due and next falls due, how it repeats, its notice, its window, an allowance, what it occurs for and what brings it
-    into force — its form, `clause` (core/measures.py, v1 part 7)."""
+    into force — its form, `clause` (core/measures.py, v1 part 7). It reads what holds now: a share, a clause or a payment
+    whose statement has ended counts for nothing more. Its parties are all who agreed, since who paid and owes is still
+    one of them; and a payment a clause asked is no payment made, the clause ended or not (core 4.30)."""
     ag = {'bean': b.id, 'title': b.header.get('title'), 'parties': {}, 'fm': {}, 'notes': [], 'txs': [], 'asked': [],
           'position': {}, 'owed': {}, 'clauses': [], 'pending': [], 'disputed': [], 'left_out': [], 'maybe': set()}
     for _i, v, r in b.items:
@@ -840,7 +842,7 @@ def core_agreement(b, G, units):
                 if isinstance(who, str):          # a party by its bean: who pays and bears is a bean in the core
                     ag['parties'][who] = who
     bears = {}
-    for _i, v, r in b.items:
+    for _i, v, r in b.current:
         if v == 'bear' and 'held' not in r and isinstance(r.get('of'), str):
             bears.setdefault(r['of'].split('#')[-1], []).append(r)
     # A PAYMENT A CLAUSE ASKS IS NOT A PAYMENT MADE: the `of` of a position on the permission square (the rent a lease
@@ -856,6 +858,8 @@ def core_agreement(b, G, units):
             continue
         n[v] = n.get(v, 0) + 1
         key = r.get('id') if isinstance(r.get('id'), str) else f"pay@{n[v]}"
+        if dmparse.ended(r):
+            continue
         asked = r.get('id') in asks
         tx = {'key': key, 'what': r.get('note') or '', 'day': r.get('at'), 'notes': [], 'paid': None, 'borne': None,
               'whole': None, 'unit': None, 'priced': None}
@@ -911,11 +915,11 @@ def core_agreement(b, G, units):
         for p, x in tx['borne'].items():
             pos[p] = pos.get(p, Fraction(0)) - x
     figs = {}
-    for _i, v, r in b.items:
+    for _i, v, r in b.current:
         if v in measures.FIGURE_PERMISSION and isinstance(r.get('of'), str):
             figs.setdefault(r['of'], []).append(v)
     views = measures.clauses_of(b, ROOT)
-    for _i, v, r in b.items:
+    for _i, v, r in b.current:
         if v == 'can' and 'held' not in r:
             ag['clauses'].append((r.get('id'), r, figs.get(r.get('id'), []), views.get(r.get('id'))))
     for key, e in views.items():                  # a position on the square of a statement that is no `can`
@@ -925,7 +929,7 @@ def core_agreement(b, G, units):
     from core import lines
     ag['fm'] = lines.view(b, G)                     # what a clause occurs for, and what each payment settles of it
     said = {}                                       # who acts for another, and who declined (v1 part 12b), as today's
-    for _i, v, r in b.items:                        # parties said it, so one printer says both laws'
+    for _i, v, r in b.current:                      # parties said it, so one printer says both laws'
         if 'held' in r or not isinstance(r.get('by'), str):
             continue
         if v == 'represent' and isinstance(r.get('of'), str):

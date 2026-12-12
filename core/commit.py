@@ -10,7 +10,11 @@ commits, and is judged here:
            heading's moment, which the save (bin/save.py, through journal) writes in place of its `now`: a `now`
            left is a write not saved, and a moment typed there is refused, since only the clock supplies it. A
            statement the commit adds or changes is known by an act of this commit, because whoever wrote it now said it
-           now: an old act's moment is older than the statement.
+           now: an old act's moment is older than the statement. A STATEMENT ENDED (core 4.30) is changed in its window
+           alone, `during`: an act that names that window, `<id>.during`, knows the end, and the act that knew the
+           statement goes on knowing the rest. An act names the window of a statement only where one is, or was, said.
+  measured A commit states no window's end still to come (core 4.30): the `from` and the `to` of a `during` it writes have
+           come by the moment of its entry.
            THE ADOPTION, ONCE (ratified 2026-10-01): the commit that makes the core a garden's language — it moves
            GARDEN.md's `extends` from a std-vocab pin to the core's (`core@<version>`) — and says RULE-CHANGE, which a
            person ratifies, carries the garden's acts translated with the moments history recorded; the gate grants it
@@ -55,7 +59,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, ROOT)
 sys.path.insert(0, os.path.join(ROOT, 'bin'))
-from core import engine, frame, read  # noqa: E402
+from core import engine, frame, measures, read  # noqa: E402
 from core.law import listed  # noqa: E402
 import journal as dmjournal  # noqa: E402 — the register of the headings the clock wrote
 import check as dmcheck  # noqa: E402 — bin/check.py (bin/ stands first above), the one reader of a garden's pin
@@ -185,6 +189,9 @@ def findings(root, law, changes=None, garden=None, register=True):
                                             f"(`{garden.gardener or '<id>'}`), or the session an agent works in "
                                             f"(`session-<slug>`, bin/session.py open) — `bin/save.py <bean> \"<what>\"`"))
     said = ' or '.join(sorted(moments)) or 'none: this commit adds no entry'
+    M, when = measures.Measures(law, garden.zone if garden is not None else None), _entry_moment(moments, law)
+    # (an entry's moment is the clock's to the second, so what came within that second has come)
+    ahead = lambda r, k: M.ahead(r.get(k), when + 999) if when is not None and k in r else []            # noqa: E731
     adopting = any(p == MANIFEST for _s, p in changes) and bool(RULE_CHANGE.search(entry)) \
         and dmcheck.pin(root, 'HEAD').startswith('std-vocab@') and dmcheck.pin(root, '').startswith('core@')
     past = history(root) if adopting else set()
@@ -220,6 +227,7 @@ def findings(root, law, changes=None, garden=None, register=True):
         # A STATEMENT SEALED is the statement it was, held off git (v1 part 8): its verb and id are HEAD's, and rule
         # harm judges the seal by the entry's `- held:` line; it asks no new act
         was_ids = {(v, r.get('id')) for _i, v, r in before if isinstance(r.get('id'), str) and 'held' not in r}
+        was = {r['id']: (v, r) for _i, v, r in before if isinstance(r.get('id'), str)}
         for i, verb, r in new:
             c = canon(verb, r)
             if 'held' in r and (verb, r.get('id')) in was_ids:
@@ -233,9 +241,21 @@ def findings(root, law, changes=None, garden=None, register=True):
         # THE ACTS OF THIS COMMIT are the knowing acts it adds. Not every act whose moment is this entry's: two saves in
         # one minute share a moment, and an act the last commit holds knows only what it knew then.
         acts = [r for _i, verb, r in fresh if verb in law.knowing]
+        now = {r['id']: r for _i, _v, r in new if isinstance(r.get('id'), str)}
         for i, verb, r in fresh:
             where = f"{bid}[{i}] {verb}"
             at = r.get('at')
+            for k, end in ahead(r, 'during'):
+                out.append(('measured', f"{where}.during", f"`{k}: {end}` is still to come: a statement's window is "
+                                                           f"written when it opens or ends, never before — what is "
+                                                           f"known ahead is said where the law holds a window ahead "
+                                                           f"(a clause's `during`, a grant's `window`)"))
+            if verb in law.knowing:
+                for sid in sorted(engine.own_windows(r.get('of'), bid)):
+                    if sid in now and 'during' not in now[sid] and 'during' not in was.get(sid, ('', {}))[1]:
+                        out.append(('knowing', where, f"names the window of `{sid}`, `{sid}{engine.WINDOW}`, and "
+                                                      f"`{sid}` says none: an act names the end of a statement in the "
+                                                      f"commit that writes it, or after"))
             if at == 'now' or (isinstance(at, list) and 'now' in at):
                 out.append(('knowing', where, "`at: now` is still `now`: the save writes the moment in its place — "
                                               "commit with bin/save.py, its entry naming the bean"))
@@ -261,10 +281,20 @@ def findings(root, law, changes=None, garden=None, register=True):
                                                   f"moments" + (", and history holds no such moment" if adopting else "")))
                 continue
             sid = r.get('id') if isinstance(r.get('id'), str) else None
-            if not any('of' not in rr or (sid is not None and sid in listed(rr.get('of'))) for rr in acts):
-                out.append(('knowing', where, "added or changed by this commit, and known by no act it adds: whoever "
-                                              "wrote it says, reads, makes or derives it now — a knowing act at `now` "
-                                              "whose `of` names it, or one with no `of`, which covers the rest"))
+            if any('of' not in rr or (sid is not None and sid in engine.own_ids(rr.get('of'), bid)) for rr in acts):
+                continue
+            # ITS WINDOW ALONE CHANGED (core 4.30): the statement as it was, but for when it ended
+            v_, r_ = was.get(sid, (None, {}))
+            if v_ == verb and canon(v_, _unwindowed(r_)) == canon(verb, _unwindowed(r)):
+                if not any(sid in engine.own_windows(rr.get('of'), bid) for rr in acts):
+                    out.append(('knowing', where, f"its window alone is changed by this commit, and no act it adds knows "
+                                                  f"it: whoever ended it says so now — a knowing act at `now` whose "
+                                                  f"`of` names the window, `{sid}{engine.WINDOW}`; the act that knew "
+                                                  f"the statement stays as it is, and knows the rest"))
+                continue
+            out.append(('knowing', where, "added or changed by this commit, and known by no act it adds: whoever "
+                                          "wrote it says, reads, makes or derives it now — a knowing act at `now` "
+                                          "whose `of` names it, or one with no `of`, which covers the rest"))
     out += guarded(root, law, changes, entry, added, moments, garden, adopting, merge=bool(others))
     out += held_to_pin(root, changes, entry, others)
     out += claimed(root, law, changes, garden)
@@ -281,6 +311,22 @@ def findings(root, law, changes=None, garden=None, register=True):
 
 
 RENAMED = re.compile(r'^- renamed: \[\[([^\]\s]+)\]\] → \[\[([^\]\s]+)\]\]\s*$')     # `- renamed: [[X]] → [[Y]]`
+
+
+def _unwindowed(roles):
+    """A statement's roles without its window: what the act that knew it before it ended goes on knowing."""
+    return {k: x for k, x in roles.items() if k != 'during'}
+
+
+def _entry_moment(moments, law):
+    """The moment of the entry the commit adds (one of `moments`, its headings'), in milliseconds, or None."""
+    when = None
+    for m in moments:
+        try:
+            when = frame.read(frame.one_form(m), law.std.systems, None).moment
+        except frame.Refused:
+            pass
+    return when
 
 
 def _renamed(lines, changes):
@@ -347,12 +393,7 @@ def guarded(root, law, changes, entry, added, moments, garden=None, adopting=Fal
         if '(fill in' in ln:
             out.append(('kept', JOURNAL, "the entry still holds a template's `(fill in`: say what was done"))
     g = (garden.gardener if garden is not None else None)
-    when = None
-    for m in moments:
-        try:
-            when = frame.read(frame.one_form(m), law.std.systems, None).moment
-        except frame.Refused:
-            pass
+    when = _entry_moment(moments, law)
     closes = _closes(garden) if garden is not None and not adopting else []
     for status, path in changes:
         if closes and status in ('M', 'D') and path.endswith('.md') \
@@ -400,12 +441,12 @@ def guarded(root, law, changes, entry, added, moments, garden=None, adopting=Fal
             continue
         b = garden.beans[bid]                                 # CONSENT: no future whereabouts of another person
         judge = engine.Judge(law, garden)
-        times = [judge._span(x) for _i, v, r in b.items if v == 'be' and 'held' not in r for x in listed(r.get('at'))]
+        times = [judge._span(x) for _i, v, r in b.current if v == 'be' and 'held' not in r for x in listed(r.get('at'))]
         times = [t for t in times if t]
-        others = [x for _i, v, r in b.items if v in ('attend', 'concern') and 'held' not in r
+        others = [x for _i, v, r in b.current if v in ('attend', 'concern') and 'held' not in r
                   for x in judge._beans_in(r.get('by') if v == 'attend' else r.get('of'), b)
                   if x != g and judge._is_person(x)]
-        placed = [r for _i, v, r in b.items if v == 'be' and 'held' not in r and r.get('as') == 'location']
+        placed = [r for _i, v, r in b.current if v == 'be' and 'held' not in r and r.get('as') == 'location']
         if times and all(lo > when for lo, _hi in times) and others and placed:
             out.append(('consent', path, f"places {', '.join(sorted(set(others)))} somewhere in the future, in git: a "
                                          f"future whereabouts of a person who is not the gardener is held off git "

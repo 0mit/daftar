@@ -154,6 +154,7 @@ from core import profiles as _profiles  # noqa: E402
 _rack = _types.SimpleNamespace(id='rack-a', kind='host', items=[
     (0, 'hold', {'by': 'self', 'of': {'count': '42', 'unit': 'rack-unit'}}),
     (1, 'be', {'by': 'self', 'at': 'rack-b', 'as': 'location', 'placed': {'takes': {'count': '2', 'unit': 'rack-unit'}}})])
+_rack.current = _rack.items
 _was = getattr(LAW0, 'taken', None)
 try:
     LAW0.taken = []

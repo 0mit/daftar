@@ -168,11 +168,13 @@ def _split_position(text):
         return None, text
 
 
-def terms(b, beans=()):
+def terms(b, beans=(), ever=False):
     """A bean of the core as the terms `details` keeps under today's names — with its header (`bean` or `mapping`,
     `kind`, `title`, `summary`), each `be` as location as an entry of `located_at` (what `details.located_at` keeps of
     it beside, its host — a being of `beans` in its `at` — and its form, `placed`), each clause (`can`) as an entry of
-    `clauses` (core/measures.py), and each name a namespace of a machine gives as an anchor (`identity.anchors`)."""
+    `clauses` (core/measures.py), and each name a namespace of a machine gives as an anchor (`identity.anchors`): what
+    holds now, a place left and a name given up not among them (core 4.30) — but, with `ever`, each place it was at, in its
+    window (`during`), for a reader that asks where it was at a moment (bin/geo.py)."""
     sys.path.insert(0, os.path.dirname(HERE))
     from core import measures
     details = b.header.get('details') if isinstance(b.header.get('details'), dict) else {}
@@ -186,8 +188,8 @@ def terms(b, beans=()):
     located, anchors = [], []
     for e in details.get('located_at') if isinstance(details.get('located_at'), list) else []:
         located.append(e)                          # an entry no position was read from (`openness: unknown`), whole
-    for _i, verb, r in b.items:
-        if 'held' in r:
+    for _i, verb, r in b.items if ever else b.current:
+        if 'held' in r or verb != 'be' and dmparse.ended(r):
             continue
         if verb == 'be' and r.get('as') == 'location':
             for at in (r.get('at') if isinstance(r.get('at'), list) else [r.get('at')]):
@@ -196,6 +198,8 @@ def terms(b, beans=()):
                     e = dict(kept.get(r.get('id')) or {}, at=pos, system=system, **measures.placed_of(r, ROOT, beans))
                     if 'note' in r:
                         e['note'] = r['note']
+                    if 'during' in r:                  # the statement's window, where the placement says none of its own
+                        e.setdefault('during', r['during'])
                     located.append(e)
         if verb == 'name' and r.get('by') in HOSTNAME and isinstance(r.get('as'), str) and '#' not in str(r.get('of')):
             anchors.append({'key': HOSTNAME[r['by']], 'value': r['as']})

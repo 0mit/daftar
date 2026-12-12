@@ -190,6 +190,7 @@ qualifiers:walk	روند	رفتن (raftan: to go): a course of steps	confirmed	a
 qualifiers:weighing	مقایسه‌ها	ق-ی-س (to measure against): the comparisons, pair by pair	confirmed	agent (claude opus-5.5), by hand; confirmed by 0mit (2026-10-11)
 beside_roles:id	شناسه	شناختن (shenākhtan: to know, to recognise): what it is known by	confirmed	agent (claude opus-5.5), by hand; confirmed by 0mit (2026-10-11)
 beside_roles:while	مادامی که	ما (mā, Arabic: so long as) + دام (dāma: it lasted; د-و-م, to last, to endure, as in دوام، مدام، دائم) + که: for as long as it lasts. مادام alone is also the French madame (خانم), so که is kept. Neighbour: تا وقتی که (vaqt: a time)	confirmed	0mit, a reader of Persian (2026-10-11)
+beside_roles:during	در بازهٔ	در (in) + بازه (a span): the window the statement holds in, its beginning and its end	proposed	agent (claude opus-5.5), by hand
 beside_roles:why	دلیل	د-ل-ل (to point the way): the reason	confirmed	agent (claude opus-5.5), by hand; confirmed by 0mit (2026-10-11)
 beside_roles:note	یادداشت	یاد (yād: memory) + داشتن: a remark kept	confirmed	agent (claude opus-5.5), by hand; confirmed by 0mit (2026-10-11)
 beside_roles:held	سپرده	سپردن (sepordan: to entrust): kept in trust, off git	confirmed	agent (claude opus-5.5), by hand; confirmed by 0mit (2026-10-11)

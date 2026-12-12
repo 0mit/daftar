@@ -190,6 +190,7 @@ qualifiers:walk	percorso	percursus (a running through): how a walk goes at a ste
 qualifiers:weighing	confronti a coppie	confrontare (to set face to face) + copula (a pair): the judgments, pair by pair	proposed	agent (claude opus-5.5), by hand
 beside_roles:id	identificativo	idem (the same): what a statement is known by in its bean	proposed	agent (claude opus-5.5), by hand
 beside_roles:while	fintanto che	fino (until) + tanto (so much): as long as — the statement holds while what it names matches	proposed	agent (claude opus-5.5), by hand
+beside_roles:during	durante	durare (to last): the window the statement holds in	proposed	agent (claude opus-5.5), by hand
 beside_roles:why	motivo	movere (to move): what moves it — the reason, in prose; motivazione (layers:reasoning) is the law's own	proposed	agent (claude opus-5.5), by hand
 beside_roles:note	nota	nota (a mark): a remark, in prose	proposed	agent (claude opus-5.5), by hand
 beside_roles:held	custodito	custos (a guard): kept off git, in a store a host resolves — this is its pointer	proposed	agent (claude opus-5.5), by hand

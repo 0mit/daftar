@@ -190,6 +190,7 @@ qualifiers:walk	walk	wealcan (Old English: to roll, to go): how a walk goes at a
 qualifiers:weighing	weighing	wegan (to weigh): the judgments, pair by pair	proposed	agent (claude opus-5.5), by hand
 beside_roles:id	id	idem (the same): its name in its bean	proposed	agent (claude opus-5.5), by hand
 beside_roles:while	while	hwīl (Old English: a time): it holds while what it names holds	proposed	agent (claude opus-5.5), by hand
+beside_roles:during	during	durare (to last): the window a statement holds in, from when it began to hold to when it ended	proposed	agent (claude opus-5.5), by hand
 beside_roles:why	why	hwȳ (Old English: for what)	proposed	agent (claude opus-5.5), by hand
 beside_roles:note	note	nota (a mark)	proposed	agent (claude opus-5.5), by hand
 beside_roles:held	held	healdan (to keep): kept off git, in a store a host resolves	proposed	agent (claude opus-5.5), by hand

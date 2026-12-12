@@ -17,6 +17,8 @@ known as `<bean>#<id>`; and a point another statement names. Then, each write th
   by its bean   a point a `say` names as `<bean>#<id>`, beside the `say` of its id: taken out, both go
   named         a point another statement names in its `of` is refused, naming that statement; taken out with it, it goes
   no `of`       the point made with the plan is taken out and the `say` with no `of` stays: it covers what no act names
+  ended         a point ended (core 4.30): the write changes its window alone, and its `say` names that window and no more;
+                changed again, it keeps its window; taken out, each act that knew it or its end goes with it
 
 Run: python3 test/view_unsay.py   (0 = green)
 """
@@ -193,6 +195,26 @@ A plan.''', 1))
     check("the point made with the plan is taken out, and the `say` with no `of` stays",
           res.get('ok') is True and acts() == [('say', acts()[0][1])] and 'of' not in acts()[0][1]
           and 'took out' not in res['entry'], (res, acts()))
+
+    # ENDED (core 4.30): the window alone written, and known alone
+    roles = {'by': 'self', 'at': 'site', 'as': 'place'}
+    a, over = write([point('p-8')]), {'of': 'time', 'to': '2026-10-01'}
+    b = write([{'op': 'change', 'key': 'be#p-8', 'roles': roles, 'during': over}])
+    r8 = next((r for v, r in acts() if r.get('id') == 'p-8'), {})
+    check("a point is ended by a write that gives its window: the point as it was, and a `say` that names its window alone",
+          a.get('ok') is True and b.get('ok') is True and r8.get('during') == over and {k: r8.get(k) for k in roles} == roles
+          and says_of() == [None, ['p-8'], ['p-8.during']], (a, b, acts()))
+    c = write([{'op': 'change', 'key': 'be#p-8', 'roles': dict(roles, note='by the gate')}])
+    r8 = next((r for v, r in acts() if r.get('id') == 'p-8'), {})
+    check("...changed besides, it keeps its window, and the `say` names the point", c.get('ok') is True and r8.get('during') == over
+          and r8.get('note') == 'by the gate' and says_of()[-1] == ['p-8'], (c, acts()))
+    d = write([{'op': 'change', 'key': 'be#p-8', 'roles': dict(roles, note='by the gate'), 'during': {'of': 'time', 'to': '2099-01-01'}}])
+    e = write([{'op': 'change', 'key': 'be#p-8', 'roles': dict(roles, note='by the gate'), 'during': 'until spring'}])
+    check("...an end still to come and a window in words are refused, nothing kept", d.get('ok') is False and 'still to come' in str(d)
+          and e.get('ok') is False and 'is the window a statement holds in' in str(e) and clean(), (d, e))
+    res = write(out('be#p-8'))
+    check("...and taken out, each act that knew it goes, and the one that knew its end", res.get('ok') is True
+          and says_of() == [None], (res, acts()))
     rc, o = run(PY, 'bin/check.py')
     check("the garden passes its gate after every write", rc == 0 and '0 error(s)' in o, o[-1500:])
 finally:

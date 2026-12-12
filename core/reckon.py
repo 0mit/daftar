@@ -345,7 +345,9 @@ class Garden:
 # its statements speak of. A statement is known at a moment where one of the knowing acts that cover it — those whose
 # `of` names it, else those with no `of` (the rule knowing) — is at or before it; a knowing act, at its own moment. A
 # bean none of whose statements was known then was not known, and is not read; a store's row is read by the acts that
-# know it alike (bin/store.py `known_at`). A backtest read so never sees what was said after its moment.
+# know it alike (bin/store.py `known_at`). A backtest read so never sees what was said after its moment. A STATEMENT'S END
+# is known by the act that names its window, `<id>.during` (core 4.30): before that act, the statement is read as it was
+# then known, with no end; what an act that names the statement itself knows, it knew with the statement.
 def moment_ms(at):
     """UNIX milliseconds of a knowing act's `at` — its one moment, beside the garden it was known in where that is
     another — or None: `now` (not saved yet), and what is no moment."""
@@ -383,6 +385,19 @@ def _listed(x):
     return x if isinstance(x, list) else [] if x is None else [x]
 
 
+def ends_unknown(b, until, knowing):
+    """The indexes of bean b's statements whose window was not known yet at `until` (UNIX ms): each named, as a window,
+    by knowing acts (`<id>.during`), every one of them after it."""
+    from core import engine
+    told = {}
+    for _i, v, r in b.items:
+        if v in knowing:
+            m = moment_ms(r.get('at'))
+            for sid in engine.own_windows(r.get('of'), b.id):
+                told[sid] = told.get(sid, False) or (m is not None and m <= until)
+    return {i for i, _v, r in b.items if 'during' in r and told.get(r.get('id')) is False}
+
+
 def known_garden(G, until, knowing):
     """The garden G as known at `until`: each bean with only its statements known then; a bean with none, left out."""
     from core import engine
@@ -392,7 +407,11 @@ def known_garden(G, until, knowing):
             continue
         keep = known_items(b, until, set(knowing))
         if keep:
-            beans[bid] = engine.Bean(bid, b.path, dict(b.header, statements=[b.statements[i] for i in sorted(keep)]))
+            later = ends_unknown(b, until, set(knowing))
+            beans[bid] = engine.Bean(bid, b.path, dict(b.header, statements=[
+                b.statements[i] if i not in later else
+                {v: {k: x for k, x in r.items() if k != 'during'} for v, r in b.statements[i].items()}
+                for i in sorted(keep)]))
     return engine.Garden(beans, G.zone, files=G.files, root=G.root, manifest=G.manifest, gid=G.gid)
 
 
@@ -856,6 +875,9 @@ def check_selection(where, entry, law_, extra_inputs=()):
                 out.append(('error', f"{w}: `join` joins two series (`series`, `with`) or two sets (`of`, `with`, `on`)"))
             if 'where' in s:
                 out.extend(_cond_check(w, s['where'], env, comps))
+            if op == 'select' and 'during' in s and not s.get('entries'):
+                out.append(('error', f"{w}: `during: {s['during']}` asks for the statements of a verb that were held, the "
+                                     f"ended among them: name the verb, `entries`"))
             if op == 'group' and s.get('level') and not entry.get('zone'):
                 out.append(('error', f"{w}: a group by a calendar level reads a moment in a civil zone — the reading "
                                      f"states `zone`, a row of time-zones"))
@@ -1175,7 +1197,8 @@ class Reckoner:
             for m in base:
                 if m.bean in self._kept:
                     continue                       # a being of a store: its statements are read there, below
-                for x, w in _flatten(walk(self.g, m.node, s['entries'], at=m.bean)):
+                node = m.node if s.get('during') != 'ever' else self._ever(m, s)
+                for x, w in _flatten(walk(self.g, node, s['entries'], at=m.bean)):
                     hit = places.get(id(x)) if places is not None else None
                     out.append(Row(w, x, m.bean, place=hit[0], seq=hit[1], proof=(hit[0],)) if hit else
                                Member(w, x, m.bean))
@@ -1185,6 +1208,15 @@ class Reckoner:
         elif s.get('store') and s.get('entries'):
             base = base + self._stored(s, of=[m.bean for m in self.arg(s, 'of', 'set') if m.bean in self._kept])
         return [m for m in base if self.meets(m, s.get('where') or [])]
+
+    def _ever(self, m, s):
+        """The statements of the verb `entries` names that the bean of `m` holds, the ended among them (`during: ever`, core
+        4.30): what a path reads otherwise is what holds now (core/lines.py `view`)."""
+        G = getattr(getattr(self.g, 'J', None), 'G', None) or getattr(self.g, 'G', None)
+        b = G.beans.get(m.bean) if G is not None else None
+        if b is None:
+            raise Refused(f"step {s.get('id')}: `during: ever` is read in a garden of the core")
+        return {s['entries']: [r for _i, v, r in b.items if v == s['entries']]}
 
     @property
     def _kept(self):
@@ -1235,7 +1267,7 @@ class Reckoner:
             if verb not in st.verbs():
                 continue
             want = set(ids)
-            for being, sid, roles in st.statements_of(verb):
+            for being, sid, roles in st.statements_of(verb, ever=s.get('during') == 'ever'):
                 if being in want:
                     out.append(Member(f"{being}#{sid}", roles, being))
         return out
@@ -1329,7 +1361,7 @@ class Reckoner:
         fm = self.g.bean(m.bean)
         return any(self._course(m, f"{m.bean}:courses.{k}", comp, step)
                    for k, c in (fm.get('courses') or {}).items()
-                   if c.get('walk') == wid and (not only or k == only.group(1)))
+                   if c.get('walk') == wid and (not only or k == only.group(1)) and not dmparse.ended(c))
 
     def _course(self, m, where, comp, step):
         """reached / at_step on the course at `where` (`<bean>:courses.<key>`): read from the bean's moves and its walk."""
@@ -3605,7 +3637,8 @@ def law_row(L, item):
 class Judged:
     """The garden a rule's reading reads: every document the engine judges (core/engine.py `Garden`), beans and mappings
     alike, each viewed as its header and its verbs, in the order the garden is read in; and the engine's `Judge`, by
-    which a filler is read as the being it names and a being's kind is known. Read once for a Judge."""
+    which a filler is read as the being it names and a being's kind is known. Its verbs hold what holds now, as a garden's
+    own reading reads them (core/lines.py `view`); every statement has its place, the ended too. Read once for a Judge."""
 
     def __init__(self, J):
         self.J, self.root, self.pin = J, J.G.root, None
@@ -3619,7 +3652,8 @@ class Judged:
                 if isinstance(b.header, dict) and key in b.header:
                     v[key] = b.header[key]
             for i, verb, r in b.items:
-                v.setdefault(verb, []).append(r)
+                if not ('during' in r and dmparse.ended(r)):
+                    v.setdefault(verb, []).append(r)
                 self.places[id(r)] = (f"{b.id}[{i}] {verb}", n)
                 n += 1
             self.fm[b.id], self.kind[b.id], self.order[b.id] = v, 'beans', k

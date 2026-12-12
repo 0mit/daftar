@@ -145,7 +145,7 @@ def core_entries(root, bean):
     if b is None or b.unread:
         return []
     out = []
-    for _i, verb, r in b.items:
+    for _i, verb, r in b.current:
         if "held" in r:
             continue
         if verb == "classify" and isinstance(r.get("as"), str):
@@ -454,7 +454,7 @@ def classifications(root, stores=None):
         if b.unread:
             continue
         acts = [(r.get("of"), moment_ms(r.get("at"))) for _i, v, r in b.items if v in knowing]
-        for _i, verb, r in b.items:
+        for _i, verb, r in b.current:
             if "held" in r:
                 continue
             if verb == "classify" and isinstance(r.get("as"), str):
@@ -585,10 +585,10 @@ def probe(root):
             continue
         reck = {r.get("id"): r for _i, v, r in b.items if v == "reckon"}
         meets = {}
-        for _i, v, r in b.items:
+        for _i, v, r in b.current:
             if v == "meet":
                 meets.setdefault(str(r.get("of")), []).append(str(r.get("by")))
-        for _i, v, n in b.items:
+        for _i, v, n in b.current:
             if v != "need" or not isinstance(n.get("of"), dict) or n["of"].get("unit") != "{response}":
                 continue
             person, count = n.get("from"), str(n["of"].get("count", ""))

@@ -686,6 +686,13 @@ the core, a RULE-CHANGE a person ratifies, carries the moments history recorded 
 daftar #85). An act known in another garden holds that garden's bean beside its moment there, and the commit that brings
 it takes it (§16 item 14, daftar #98).
 
+WHO KNOWS AN END SAYS THE END ALONE (core 4.30). Ending a statement changes it, and a changed statement asks for an act of
+the commit that changes it. An act that named the statement would say its sayer knew the whole of it, and the bean would no
+longer tell who knew it on and who knew it off. So an act's `of` may name the one key that is learned later than the rest,
+`<id>.during`: the act that knew the statement stays as it was written, and goes on knowing what it says. Read as known at
+a moment, a statement is then without its end until the act that knew it. `during` is the one key named so,
+because any other key changed makes another statement, which its sayer says whole.
+
 (core 3.5)
 
 A RENAME IS READ AS A MERGE READS A PARENT (the next machinery's design, II.1, ratified 2026-10-24). git lists a rename as a
@@ -5343,6 +5350,41 @@ a reading — more general, more machinery, and every page that asks `may` would
 `forbidden` outside the hours — the fact said as its complement; and the window kept in a tool's own field beside the
 grant, which every reader but that tool is blind to.
 
+## core/law/core.yaml: beside_roles[during]
+
+WHAT IS OVER IS ENDED, NEVER TAKEN OUT (core 4.30; ratified by the steward on 2026-12-11, its form settled on 2026-12-12). A
+statement had no time of its own, but a placement's and a clause's. So a change replaced one: a unit given another model
+forgot the first, a service switched off had to leave its bean, its id with it out of every act that had known it, and what
+a being was, and since when, could be read only in git. A reader of the bean, cold, could not see it. Now every statement
+may carry the window it holds in, in the one form the law had for a window, an extent. A change ends a statement and writes
+the next one beside it, and both are read from the bean.
+
+TWO READINGS, AND EACH READER SAYS WHICH. «Holds now» and «held» are different questions, and a tool that did not know the
+difference took what was over as standing: a name given up stayed taken, a port closed stayed someone's, a need that was
+over went on waiting. So what holds now is what a rule, a path and a tool ask, and what was held is asked for by
+name (`select … during: ever`). Rule `life` and rule `necessity` read what was held, since how a being came is so for good,
+and a necessity through nothing was never one. Rule `harm` and what a bean concerns are read as held too: what has ended is
+still in the file, and in every clone. And a person is kept by name on the word they gave, ended or not, as they were
+before a word could end: what the garden holds of them was written on it.
+
+ENDED IS READ FROM WHAT IS WRITTEN, NOT BY THE CLOCK. A statement has ended where its window names an end, so a garden reads
+the same today and in a year, at the gate, at a hub and in a replay of the commit. That needs one thing of a writer: an
+end is written when it comes, and a commit refuses one still to come. What is known ahead — a clause that lapses, the hours
+a grant opens — is another thing, and has its own place in the law.
+
+ITS ENDS ALONE. A window by its length (`measure`, or cells of a calendar) would leave every reader to compute when it ended,
+and could disagree with an end written beside it. How long a statement held is read from its two ends.
+
+THE ID STAYS WITH WHAT WAS. An ended statement keeps its id, because the acts and the statements that named it meant it, and
+the next statement takes its own. So what is so now is asked of a verb and never by an id: a reader that found «the
+statement `model`» would go on finding the model a unit had.
+
+Neighbours weighed: a verb that ends a statement from outside (`end`, or a garden's `revoke`), which leaves the ended
+statement untouched but says in two places whether it holds, so that each reader must look for what ends it; the end's
+knower kept inside the window, a second way to say who knows a thing; the next statement taking the id, the old one
+renamed by the save, which rewrites each act that named it; and a window ahead allowed at once, whose garden the gate would
+find whole one day and broken the next with nothing written between.
+
 ## core/law/core.yaml: beside_roles[held]
 
 (std-vocab 32: `held_form`)
@@ -6063,24 +6105,25 @@ instance at once (a row for a kind of fact before any garden has used it, which 
 ## core/law/crosswalks.yaml: forms.statements
 
 WHAT IS IN FORCE, READ ONCE (2026-10-12; the operator approved moving it into the release). Two walk tools of one
-garden each read for themselves what holds now. One reads the decisions in force on its walk (their courses at the
-walk's last step) less what a decision in force revokes. The other reads each statement's `while`, a use's standing
+garden each read for themselves what holds now. One read the decisions in force on its walk (their courses at the
+walk's last step) less what a decision in force revoked. The other read each statement's `while`, a use's standing
 (permitted through an employment, not forbidden through a decision) and an employment's end (the day of its
 withdrawal). Two readings of one question can disagree, and a third tool would learn it again. core/inforce.py reads
 it once.
 - A statement holds by its `while`: a reading, read by bin/reckon.py, or another statement. A reading nobody can read
   is not known, said as such, and each caller says what that means for it.
 - A decision is in force at a step its walk marks final, never at a step of a given name.
-- What ends a statement is a statement of a verb the caller or the row names (`ended_by`). The law's own verbs end
-  nothing of themselves, and an ending verb (`revoke`, `withdraw`) is a garden's own row until the standard carries
-  one, so the release names none.
+- What ends a statement is its own window, closed (core 4.30). Until then it was a statement of a verb the caller or the row
+  named, a garden's own (a revocation, a withdrawal), since the standard carried no way to end one. No garden had
+  written one when the window came, and two ways to end a statement would have been two answers to one question. An end
+  another party decides is the statement's window closed, its act naming who decided it.
 - A standing is the core's own square: a holding `permitted` or `obligatory` of it, and no `forbidden`.
 
 The crosswalks read through it. Every path reads only statements that hold, so a sign-in name held while its course
 has not arrived is no account yet. And the `statements` form lets a row read what is said elsewhere about a bean:
 - a share's access, one record per grant in force;
 - a person's groups, the uses in force in their employment;
-- whether they are employed, an agreement not yet ended.
+- whether they are employed, an agreement that has not ended.
 A path reads beans, so no `within` or `reached` (a row selecting beans by a path) names a row whose records are
 statements: the beans a statement in force names are selected by `named_in`, the one way to say it.
 

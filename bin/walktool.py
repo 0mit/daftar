@@ -120,8 +120,8 @@ def instances(of, host=None):
     for bid, b in G.beans.items():
         if b.header.get('kind') != 'instance':
             continue
-        uses = {str(r.get('of')) for _i, v, r in b.items if v == 'use'}
-        at = {str(r.get('at')) for _i, v, r in b.items if v == 'be' and r.get('as') == 'habitat'}
+        uses = {str(r.get('of')) for _i, v, r in b.current if v == 'use'}
+        at = {str(r.get('at')) for _i, v, r in b.current if v == 'be' and r.get('as') == 'habitat'}
         if str(of) in uses and host in at:
             out.append(bid)
     return sorted(out)
@@ -259,10 +259,12 @@ def _text(path):
 
 def _taken_acts(b, remove):
     """The knowing acts of bean `b` that go with the statements `remove`: each names only statements taken out. An act
-    that names one taken out and one kept is refused: a knowing act is never rewritten, and its word is its knower's."""
+    that names one taken out and one kept is refused: a knowing act is never rewritten, and its word is its knower's. An
+    act that knew only when one ended (`<id>.during`, core 4.30) goes with it."""
+    import parse as dmparse
     out = []
     for i, v, r in b.items:
-        named = set(str(x) for x in _listed(r.get('of'))) if v in _KNOWING else set()
+        named = set(dmparse.statement_named(str(x)) for x in _listed(r.get('of'))) if v in _KNOWING else set()
         if named & remove:
             if named - remove:
                 raise Refused(f"a `{v}` by {r.get('by')} in {b.id} knows {', '.join(sorted(named & remove))}, taken "

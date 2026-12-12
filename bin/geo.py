@@ -156,7 +156,7 @@ def _beans(root):
     if runs_core(root):
         import garden as dmgarden
         G = dmgarden.core_garden(root)
-        return {bid: dmgarden.terms(b, G.beans) for bid, b in G.beans.items() if not b.unread}
+        return {bid: dmgarden.terms(b, G.beans, ever=True) for bid, b in G.beans.items() if not b.unread}   # (core 4.30)
     import importlib
     dmpass = importlib.import_module('pass')
     return dmpass.beans_here(root)

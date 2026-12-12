@@ -26,39 +26,42 @@ show.
 
 - [ ] **form** — A bean's front matter is its header — `bean`, its file's name, `kind`, a kind of the law, `title`,
       `summary`, `tags`, `details` — and its `statements`, nothing else; a statement is one verb of the verb row, with
-      roles from the seven, the qualifiers its row declares, and id, while, why, note (and held, sealed); nothing else;
-      an `id` is one word, used once in its bean, and a `while` names a condition or a statement. Text holds no control
-      character but a tab, and a line feed only in a block scalar. GARDEN.md holds the manifest's keys alone, each in
-      its form, and pins this law's version; once the garden holds a bean, it names its gardener, a person or an
-      organisation it holds a bean for. A grant is to a being or to every member of a reading, and its cover names parts
-      a bean has — a key of its header, `body`, a verb's statements, or a verb's narrowed by their `as`.
+      roles from the seven, the qualifiers its row declares, and id, while, during, why, note (and held, sealed);
+      nothing else; an `id` is one word, used once in its bean, and a `while` names a condition or a statement. Text
+      holds no control character but a tab, and a line feed only in a block scalar. GARDEN.md holds the manifest's keys
+      alone, each in its form, and pins this law's version; once the garden holds a bean, it names its gardener, a
+      person or an organisation it holds a bean for. A grant is to a being or to every member of a reading, and its
+      cover names parts a bean has — a key of its header, `body`, a verb's statements, or a verb's narrowed by their
+      `as`.
 - [ ] **valency** — Each required role is filled (`unknown` where nobody said, and in no role that is not required),
       each filler has the shape and nature its role takes — a statement of a verb the role names (`verb`), a body at a
       rung it names (`rung`) or below one (`below`) —, and no role is filled that the verb does not take; a role takes a
-      list only where its row says `many`. A body is specified (`specify`) in its own bean, once, and each feature of
-      it, `<its bean>#<feature>`, once — of the body what a body is (its compliance, which a device has none of, its
-      shape, its section, and `whole: "true"`), of a feature its kind, and a side or a profile only where its kind takes
-      one, and of either its designation. A feature that fills a role, `<body>#<feature>` or a face of it,
+      list only where its row says `many`. A body is specified (`specify`) in its own bean, once as it is now, and each
+      feature of it, `<its bean>#<feature>`, once — of the body what a body is (its compliance, which a device has none
+      of, its shape, its section, and `whole: "true"`), of a feature its kind, and a side or a profile only where its
+      kind takes one, and of either its designation. A feature that fills a role, `<body>#<feature>` or a face of it,
       `<body>#<feature>/<face>`, is one its body's bean specifies; what is said of it (`by`, `of`) is said in that bean;
       and its name is no statement's `id` there, so `<bean>#<word>` has one reading. A product refines (`refine`) one
       other at most, and no chain of them comes back to where it began.
 - [ ] **knowing** — Every statement of a bean is the `of` of a knowing act in it — by its id, or as `<bean>#<id>` —, or
-      the bean holds a knowing act with no `of`, which covers every statement no other act names; a need a person meets
-      (`meet`) is known by that person's own `say`; a knowing act's `at` is `now` until the save writes the moment, and
-      a moment typed there is refused — but where the act was known in another garden: its `at` then holds that garden's
-      bean beside the moment it was known at there, and after it each garden it came through, oldest first; the commit
-      that brings it takes it from the last of them, the garden it came through (`take`). A bean renamed — taken out and
-      added under another name by one commit, whose entry says `- renamed: [[<old>]] → [[<new>]]` — keeps the statements
-      it held, known as they were. An entry a commit adds names who wrote it in its heading: a being the garden holds,
-      by its bean (a person, or the session an agent works in); at a hub, the being whose key signed the commit, or a
-      session that comes through it (`come`), which the hub reports before it refuses. A row of a store names the act or
-      acts that know it instead, each a knowing act kept in git or a store, and the store's check judges it where the
-      store is kept.
+      the bean holds a knowing act with no `of`, which covers every statement no other act names; an act that names a
+      statement's window alone, `<id>.during`, knows when it ended and not the statement, and one is added by the commit
+      that changes a window alone, whatever act knew the statement before it; a need a person meets (`meet`) is known by
+      that person's own `say`; a knowing act's `at` is `now` until the save writes the moment, and a moment typed there
+      is refused — but where the act was known in another garden: its `at` then holds that garden's bean beside the
+      moment it was known at there, and after it each garden it came through, oldest first; the commit that brings it
+      takes it from the last of them, the garden it came through (`take`). A bean renamed — taken out and added under
+      another name by one commit, whose entry says `- renamed: [[<old>]] → [[<new>]]` — keeps the statements it held,
+      known as they were. An entry a commit adds names who wrote it in its heading: a being the garden holds, by its
+      bean (a person, or the session an agent works in); at a hub, the being whose key signed the commit, or a session
+      that comes through it (`come`), which the hub reports before it refuses. A row of a store names the act or acts
+      that know it instead, each a knowing act kept in git or a store, and the store's check judges it where the store
+      is kept.
 - [ ] **placeholder** — A statement the engine derives (a verb's default) is never written: written, it is refused (an
       `answer` `as: law` by the owner; a `bear` by the one who paid, alone).
 - [ ] **order** — Nothing stands on itself through others, and nothing owns itself, is part of itself, is at itself or
-      needs itself through others; a part never stands above what its whole is made of. Its reading:
-      `core/law/core.yaml` `rules[order].reading`.
+      needs itself through others; a part never stands above what its whole is made of — each as it holds now, what has
+      ended standing on nothing. Its reading: `core/law/core.yaml` `rules[order].reading`.
 - [ ] **life** — A living or organic being comes through the living; a made or said being comes through hands, a being
       at reason, or through tools whose own coming goes on; a happening, a `fail`, comes through happenings alone — its
       causes — and only a happening comes through one; every chain ends at the crown, and none is demanded. Its reading:
@@ -66,11 +69,11 @@ show.
 - [ ] **necessity** — A `necessary` statement names what it is necessary through — except of the crown, necessary by
       itself (thesis 12). Its reading: `core/law/core.yaml` `rules[necessity].reading`.
 - [ ] **squares** — Two positions that cannot both stand — contraries or contradictories — on one statement through one
-      source are refused; subcontraries may both stand. One observer gives one verdict on one statement (`respond` with
-      an `as`) — confirms, disputes or abstains, or of a failure finds it benign —, and a `rule` on statements is given
-      once every speaker of them has responded. A response that finds a statement benign is of a `fail`, or of a `need`
-      — then of each failure of that need, each time it stops holding, until that day —, and names the day it is looked
-      at again: an `obligatory` of it whose clause falls due.
+      source are refused while both hold; subcontraries may both stand. One observer gives one verdict on one statement
+      (`respond` with an `as`) — confirms, disputes or abstains, or of a failure finds it benign —, and a `rule` on
+      statements is given once every speaker of them has responded. A response that finds a statement benign is of a
+      `fail`, or of a `need` — then of each failure of that need, each time it stops holding, until that day —, and
+      names the day it is looked at again: an `obligatory` of it whose clause falls due.
 - [ ] **bearer** — A quantity is stated only of what its dimensions and its kind hold for (`holds_for`): a nature, or a
       position the being's kind holds or is made of — through `made-of` alone, never `possible-on` or `member-of`. A
       mass is a body's (the foundation `weight`), a temperature an ensemble's; information and money are what is carried
@@ -78,7 +81,7 @@ show.
       mass of its own, a single molecule a temperature, a machine its bytes or a body money of its own is refused. A
       code of a scheme that names the positions its codes classify (`at`) is said only of a being whose kind holds one
       of them, each on its own line, or is a kind of the nature sayable it names: a taxon of an organism, never of a
-      host; ETIM's class of a product, as it is sold. A unit that embodies a product (`embody`) is not classed by a
+      host; ETIM's class of a product, as it is sold. A unit that embodies a product now (`embody`) is not classed by a
       scheme that classes that product, or a broader one it refines (`refine`): its class is read through the product,
       and said once. A concept (a code of a scheme of the form `concept`) is said only of a being its pattern's root can
       fit by what is drawn of it: a device's concept never of one body, one body's never of a device, a body's own never
@@ -86,13 +89,14 @@ show.
       value`) classes no being: a property is given a value (`as`), a value is a `result`.
 - [ ] **frame** — A position is in a declared system, in its one form, and finds its other half by its complement; a day
       is reckoned in the garden's `zone`, and `now` is written at `at` alone.
-- [ ] **names** — A name its namespace gives once names one being, or one feature of a body: in the whole garden, or,
-      where the namespace's row says `once: at`, within one scope, the being or the feature the name is `at`. A name of
-      such a namespace says its scope, and no other name has one; and nothing is named within itself, through others, by
-      one namespace. A garden's id is twelve hexadecimal digits, and never this garden's own: a `garden` bean is another
-      garden. A name a garden gave, qualified to cross, is `<garden_id>/<kind>:<name>`, by this garden or one a `garden`
-      bean here is named by; an identifier someone else assigned is never qualified. A name a namespace gives holds no
-      bidi control character (Unicode's Bidi_Control), which would make it read as another.
+- [ ] **names** — A name its namespace gives once names one being at a time, or one feature of a body, the names that
+      have ended left out: in the whole garden, or, where the namespace's row says `once: at`, within one scope, the
+      being or the feature the name is `at`. A name of such a namespace says its scope, and no other name has one; and
+      nothing is named within itself, through others, by one namespace. A garden's id is twelve hexadecimal digits, and
+      never this garden's own: a `garden` bean is another garden. A name a garden gave, qualified to cross, is
+      `<garden_id>/<kind>:<name>`, by this garden or one a `garden` bean here is named by; an identifier someone else
+      assigned is never qualified. A name a namespace gives holds no bidi control character (Unicode's Bidi_Control),
+      which would make it read as another.
 - [ ] **layers** — A file stands in one layer; a `pass` from a layer to a layer through a method stands only where the
       flow table grants it: of the rows that hold it the nearest decide, by the keys and the tie of their use
       (core/law/lines.yaml `nearest`, `flows`) — one that names the act what it carries is known by there (`as`) is
@@ -107,12 +111,13 @@ show.
       person ratifies it. A grant to ratify is the gardener's own act: on the gardener's bean, said by the gardener.
 - [ ] **consent** — Another person is kept here by name only on their own word: a person who is not the gardener, and
       not written under an opaque id (`p-<8 hexadecimal digits>`, its title the id), agrees to an agreement this garden
-      holds, or owns a `garden` bean here, the garden they keep, met here. A commit places no such person somewhere in
-      the future, in git: a happening wholly ahead of the commit that one attends and that is at a location seals that
-      location. A `decline` is the word of the one the statement it declines names, of nobody else; one who `represent`s
-      another acts for someone else — never only itself — and in an agreement for a party of it. A person's consent may
-      forbid the gardens their facts reach: a `forbidden` of an agreement they agree to, its clause naming `gardens`,
-      refuses a `propose` to one of them of a bean that is theirs or `concern`s them.
+      holds — a word since ended among them, for what was kept on it —, or owns a `garden` bean here, the garden they
+      keep, met here. A commit places no such person somewhere in the future, in git: a happening wholly ahead of the
+      commit that one attends and that is at a location seals that location. A `decline` is the word of the one the
+      statement it declines names, of nobody else; one who `represent`s another acts for someone else — never only
+      itself — and in an agreement for a party of it. A person's consent may forbid the gardens their facts reach: a
+      `forbidden` of an agreement they agree to, its clause naming `gardens`, refuses a `propose` to one of them of a
+      bean that is theirs or `concern`s them.
 - [ ] **harm** — What harm can come of is kept out of git: a private-key block is refused in any file a commit stages; a
       code of a scheme marked special-category is written only sealed, and so is a name a namespace keeps `held` (a
       government number); a sealed statement holds a pointer and nothing of what it said, has an id, and is held `while`
@@ -120,15 +125,17 @@ show.
       to the person it is held of to read, and to nobody a grant of the whole bean alone opens it to; a commit that
       seals or unseals one says so in its entry, `- held: <bean> <id> added` or `erased`; and a sensitivity rated below
       the one its bean derives is a person's own word, said by a person.
-- [ ] **room** — Two bodies are not in one room at once: two at one position as a location, where the position names a
-      point — its system `covers` one; an area holds many — neither part of nor at the other, nor at a feature of it (a
-      sayable takes no room); two listening at one port on one address; and one being attending two happenings whose
-      times, to the moment, overlap — save an attendance that does not take its hours (`transparency: transparent`).
-      What a garden declares exclusive (VOCAB.md `exclusive`) holds one being once over any extent: a statement declined
-      holds nothing, nor an attendance that does not take its hours.
+- [ ] **room** — Two bodies are not in one room at once, and what has ended takes none: two at one position as a
+      location, where the position names a point — its system `covers` one; an area holds many — neither part of nor at
+      the other, nor at a feature of it (a sayable takes no room); two listening at one port on one address; and one
+      being attending two happenings whose times, to the moment, overlap — save an attendance that does not take its
+      hours (`transparency: transparent`). What a garden declares exclusive (VOCAB.md `exclusive`) holds one being once
+      over any extent: a statement declined holds nothing, nor one that has ended, nor an attendance that does not take
+      its hours.
 - [ ] **vacancy** — Every row a garden adds to the law — a kind, a level, a verb, a namespace, a unit, a row of a table
-      — is used by a statement or a bean, or says why it is vacant (`vacant:`). A row of a table says it as the law says
-      its own vacancies: `vacant`, one of the reasons core/law/vacancies.yaml gives, and `why`, the words beside it.
+      — is used by a statement, one that has ended too, or a bean, or says why it is vacant (`vacant:`). A row of a
+      table says it as the law says its own vacancies: `vacant`, one of the reasons core/law/vacancies.yaml gives, and
+      `why`, the words beside it.
 - [ ] **kept** — What is kept is not damaged: the journal is appended to, never rewritten, and a line a commit adds to
       it holds no character a reader takes for a line break, and no template's `(fill in`; a series' part, once written,
       stays as it is; a commit that takes a header key or a statement out of a bean names it in its entry (the key, the
@@ -166,8 +173,9 @@ show.
       occurrences lasts a length of time, in cells of a day or more of a calendar reckoned by rule whose day begins at
       midnight, each of its places written as a place of its cell, with its time of day `hh:mm` where it names one, and
       counted from its `from` where it strides, by a length of time, or counts its times; a need's `interval` is a
-      length of time, with no ends; a possible's `chance` is a ratio from 0 to 1, and its `within` an extent in its
-      form.
+      length of time, with no ends; a statement's window (`during`) is an extent of time by its ends alone, the first
+      not after the last, and a commit writes none still to come; a possible's `chance` is a ratio from 0 to 1, and its
+      `within` an extent in its form.
 - [ ] **profile** — What a profile gives is used only where the garden takes the profile (VOCAB.md `profiles`): a verb,
       a kind, a namespace and a unit whose home it is, and an attribute it adds to a form of the core; and what its
       forms hold is in its form — a page draws the drawings of its bean, each once and all of them, a drawing's values

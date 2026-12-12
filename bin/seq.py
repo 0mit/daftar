@@ -1184,7 +1184,8 @@ def read_at(root, bean, key, at):
 
 def where(root, bean, course, now=None):
     """Where one course of a bean stands: {'step', 'at', 'since' (ms, or None), 'by', 'party', 'usually', 'overdue',
-    'moves'} — read from its moves and its walk, never stored."""
+    'moves'} — read from its moves and its walk, never stored. A course named is read as it was held, its window ended or
+    not (`ended`)."""
     fm = _doc(root or ROOT, bean)
     tr = (fm.get('courses') or {}).get(course) if isinstance(fm.get('courses'), dict) else None
     if not isinstance(tr, dict) and runs_core(root or ROOT):   # a course a store keeps of a being its bean holds too
@@ -1231,7 +1232,7 @@ def where(root, bean, course, now=None):
             over = Fraction(since, 1000) > exact(u['measure']['count']) * f
     return {'step': last.get('step'), 'at': dmcal.shown(last.get('at')), 'since': since, 'by': st.get('by'), 'party': party,
             'usually': u, 'overdue': over, 'final': st.get('final') is True, 'machine': st.get('machine') is True,
-            'moves': len(mv), 'walk': wid}
+            'moves': len(mv), 'walk': wid, **({'ended': True} if dmparse.ended(tr) else {})}
 
 
 CLAUSE_STEPS = [{'id': 'ahead', 'as': 'not yet due'}, {'id': 'due', 'as': 'due, and not yet met'},
@@ -1277,9 +1278,11 @@ def courses(root, bean, now=None):
     except ValueError:
         return out
     b = core(root)[1].beans.get(bean) if runs_core(root) else None
-    items = list(b.items) if b is not None else []
+    items = list(b.current) if b is not None else []       # what holds now: a course, a clause or a need ended is none
     needs = needs_of(items)
     for cid, tr in sorted((fm.get('courses') or {}).items()) if isinstance(fm.get('courses'), dict) else []:
+        if dmparse.ended(tr):
+            continue
         try:
             w = where(root, bean, cid, now)
         except ValueError:

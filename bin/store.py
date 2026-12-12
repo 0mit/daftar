@@ -27,7 +27,7 @@ another user reads is kept with a rollback journal, its file readable by others,
 alone; any other is kept in WAL, where a long read is a snapshot and never holds up a writer.
 
 THE FORM. One relation a verb, `v_<verb>`: the being whose statement it is (`being`), its `id`, a column a role and
-a qualifier of the verb's row, `while`, `why`, `note`, and `known`. A filler is written as a bean writes it, and read
+a qualifier of the verb's row, `while`, `during`, `why`, `note`, and `known`. A filler is written as a bean writes it, and read
 back the same: a being by its id (kept as an integer into `being`, so a join over millions is an integer join), a
 statement `<being>#<id>`, a position in its system's form, text as text, and a list, a map or a quantity as JSON. A
 being is kept with its kind (a nature is judged without git), and its title, summary and `details` where it has them.
@@ -47,6 +47,12 @@ it no id.
 
 NOTHING CHANGES UNRECORDED. A store is appended to. A statement leaves it only by `gone`, which records who, when and
 why beside the rows; a row's form is never changed in place.
+
+A STATEMENT THAT HAS ENDED (core 4.30) is kept with its window, `during`, as a bean keeps it. A row known once it ended is
+put so. One kept while it held is ended as its form changes: taken out by `gone`, which keeps the form it had, and put
+again under its id with its window. A reading takes what holds now, and what was held where it asks (`select … during:
+ever`); so does a tool that reads the relations by its own SQL, through `holding`. A relation made by an earlier release
+has no column for a window, and is given one by the first row put in it that has one.
 
 THE POINTER. In git a bean names a being kept only in a store `store:<kind>:<id>`, and one of its statements
 `store:<kind>:<id>#<id>`. The gate checks the shape and the kind; whether it resolves is this tool's check, on a host
@@ -81,8 +87,8 @@ store reads each row of the verb it selects, and holds the members it selects: o
 observations takes the same time a day whatever the series held before (0.16 s for 1,440). The gate reads no store:
 its time over the garden beside such a store is the garden's alone.
 
-ROWS IN (`put`, standard input): `{"being": "<id>", "verb": "<verb>", "roles": {...}, "id": "<id>"?, "while"?, "why"?,
-"note"?}`, one a line; `{"being": "<id>", "kind": "<kind>", "title"?, "summary"?}` declares a being first. `--act`
+ROWS IN (`put`, standard input): `{"being": "<id>", "verb": "<verb>", "roles": {...}, "id": "<id>"?, "while"?,
+"during"?, "why"?, "note"?}`, one a line; `{"being": "<id>", "kind": "<kind>", "title"?, "summary"?}` declares a being first. `--act`
 names the act that knows them all; a line that is itself a knowing act is put first and needs none.
 """
 import contextlib
@@ -106,7 +112,7 @@ FORMS = ('sqlite',)                       # the occupants of a store's `form` (c
 ID = engine.ID
 POINTER = re.compile(r'^store:([a-z][a-z0-9-]*):([a-z0-9][a-z0-9_-]*)(?:#([a-z0-9][a-z0-9_-]*))?$')
 REF = re.compile(r'^([a-z0-9][a-z0-9._-]*)#([a-z0-9][a-z0-9_-]*)$')
-BESIDE = ('while', 'why', 'note')
+BESIDE = ('while', 'during', 'why', 'note')
 UNION_ROWS = 200_000                      # a union of at most this many rows is judged by the core's engine whole
 QUERIED = ('form', 'valency', 'knowing', 'frame', 'names', 'harm')   # the code rules a large union's check judges by
                                                                     # its queries or at a row's put: the size line says how
@@ -156,6 +162,24 @@ def _col(name):
 
 def _q(name):
     return '"' + name.replace('"', '""') + '"'
+
+
+ENDED = "json_extract(CAST(c_during AS TEXT), '$.to') IS NOT NULL"      # a row's window, closed (bin/parse.py `ended`)
+
+
+def holding(db):
+    """For a tool that reads a store's relations by its own SQL, over a connection it only reads: each relation that keeps a
+    statement that has ended is read from here on as what holds now — a temporary view of the relation's name, which
+    SQLite finds before the file's own —; any other is read as it is. Returns `db`."""
+    tables = [t for (t,) in db.execute("SELECT name FROM main.sqlite_master WHERE type = 'table' AND name LIKE 'v\\_%' "
+                                       "ESCAPE '\\'").fetchall()]
+    for t in tables:
+        cols = [r[1] for r in db.execute(f"PRAGMA main.table_info({_q(t)})")]
+        if 'c_during' in cols and db.execute(f"SELECT 1 FROM main.{_q(t)} WHERE c_during IS NOT NULL AND {ENDED} LIMIT "
+                                             f"1").fetchone():
+            db.execute(f"CREATE TEMP VIEW IF NOT EXISTS {_q(t)} AS SELECT {', '.join(_q(c) for c in cols)} "
+                       f"FROM main.{_q(t)} WHERE c_during IS NULL OR NOT ({ENDED})")
+    return db
 
 
 # ------------------------------------------------------------------------------------------------ where stores are
@@ -457,8 +481,9 @@ class Store:
                 if bc:
                     defs.append(f"{bc} INTEGER")
                 defs.append(tc)
-            defs += ['c_while', 'c_why', 'c_note', 'known INTEGER', 'UNIQUE (being, id)']
+            defs += ['c_while', 'c_during', 'c_why', 'c_note', 'known INTEGER', 'UNIQUE (being, id)']
             self.db.execute(f"CREATE TABLE IF NOT EXISTS {_q(table)} ({', '.join(defs)})")
+            self._window_index(table)
             shapes = {k: shapes_of(spec) for k, spec in list((row.get('roles') or {}).items()) +
                       list((row.get('qualifiers') or {}).items())}
             self.db.execute("INSERT OR REPLACE INTO meta (k, v) VALUES (?, ?)", (f'shapes:{verb}', json.dumps(shapes)))
@@ -485,6 +510,21 @@ class Store:
                 self.db.execute("INSERT OR REPLACE INTO meta (k, v) VALUES (?, ?)", (f'shapes:{verb}', json.dumps(shapes)))
         self._cols[verb] = cols
         return cols
+
+    def _window_index(self, table):
+        """An index of the rows that have a window alone: whether a relation keeps one is asked of every store read, and is
+        answered without reading its rows."""
+        self.db.execute(f"CREATE INDEX IF NOT EXISTS {_q(table + '_during')} ON {_q(table)} (n) WHERE c_during IS NOT NULL")
+
+    def _has_windows(self, verb):
+        return any(r[1] == 'c_during' for r in self.db.execute(f"PRAGMA {self._s}table_info({_q('v_' + _col(verb))})"))
+
+    def _window_column(self, verb):
+        """The column of a statement's window, given to a relation made before core 4.30 by the first row that has one."""
+        table = 'v_' + _col(verb)
+        if not self._has_windows(verb):
+            self.db.execute(f"ALTER TABLE {_q(table)} ADD COLUMN c_during")
+            self._window_index(table)
 
     # -------------------------------------------------------------------------------------------- beings
     def _t(self, name):
@@ -599,8 +639,8 @@ class Store:
             kind, bid, sid = m.groups()
             if 'being' in shapes or 'statement' in shapes:
                 return f"{bid}#{sid}" if sid else bid
-        if 'statement' in shapes and '#' not in v and ID.match(v) and not self._known_being(v):
-            return f"{being}#{v}"
+        if 'statement' in shapes and '#' not in v and ID.match(engine.dmparse.statement_named(v)) and not self._known_being(v):
+            return f"{being}#{v}"                # a statement of it, or the window of one, as an act names it (core 4.30)
         return v
 
     def _declare(self, roles):
@@ -626,9 +666,9 @@ class Store:
             return v
         if 'being' in shapes and v == being:
             return 'self'
-        m = REF.match(v)
+        m = REF.match(engine.dmparse.statement_named(v))
         if 'statement' in shapes and m:
-            b, sid = m.groups()
+            b, sid = m.group(1), v.split('#', 1)[1]       # (`<id>.during` stays the window it names)
             if b == being:                 # a statement of it by its id; a feature of it (core 4.27) whole, as it is written
                 return v if 'feature' in shapes and self.judge.statement(v, None) is None else sid
             if not self.has_bean(b) and self.has_being(b):
@@ -647,6 +687,9 @@ class Store:
             if k == 'id':
                 continue
             if k in BESIDE:
+                if k == 'during':
+                    self._window_column(verb)
+                    v = json.dumps(v, ensure_ascii=False, sort_keys=True).encode('utf-8')
                 cols.append('c_' + k)
                 vals.append(v)
                 continue
@@ -680,7 +723,7 @@ class Store:
                 roles[k] = json.loads(v) if isinstance(v, bytes) else v
         for k in BESIDE:
             if rec.get('c_' + k) is not None:
-                roles[k] = rec['c_' + k]
+                roles[k] = json.loads(rec['c_' + k]) if isinstance(rec['c_' + k], bytes) else rec['c_' + k]
         return rec['id'], roles, rec.get('known'), rec['n'], self._id_of(rec['being'])
 
     def _id_of(self, n):
@@ -770,10 +813,11 @@ class Store:
                 out.append((verb, dict(roles, id=sid), acts))
         return out
 
-    def statements_of(self, verb, acts=False):
+    def statements_of(self, verb, acts=False, ever=False):
         """(being, id, roles) of every statement of `verb` this store keeps, in the order they were put: what a reading
         selects as entries (bin/reckon.py `select … store`). A verb the store keeps none of gives none. Read as known
-        at a moment (`known_at`), only the rows known then. With `acts`, each with the refs of the acts that know it."""
+        at a moment (`known_at`), only the rows known then. With `acts`, each with the refs of the acts that know it. Those
+        that hold now; with `ever`, each that was held, the ended among them (core 4.30)."""
         if verb not in self.verbs():
             return
         cur = self.db.execute(f"SELECT * FROM {self._t('v_' + _col(verb))} ORDER BY n")
@@ -781,6 +825,10 @@ class Store:
         until = getattr(self, '_until', None)
         for row in cur.fetchall() if until is not None else cur:
             sid, roles, known, n, being = self._decode(verb, row, names)
+            if until is not None and 'during' in roles and not self._end_known(being, sid):
+                roles = {k: v for k, v in roles.items() if k != 'during'}
+            if not ever and engine.dmparse.ended(roles):
+                continue
             if until is None or self._row_known(verb, n, known, roles):
                 yield (being, sid, roles, self._row_acts(verb, n, known)) if acts else (being, sid, roles)
 
@@ -794,6 +842,22 @@ class Store:
     def known_at(self, until, moment):
         """Read from now on as known at `until` (UNIX ms); `moment` reads an act's `at` as UNIX ms, or None."""
         self._until, self._moment, self._act_on, self._beings_on = until, moment, {}, None
+
+    def _end_known(self, being, sid):
+        """Read as known at a moment, whether the window of `(being, sid)` was known then: False where acts kept here name it
+        (`<being>#<id>.during`, core 4.30) and each is after the moment (core/reckon.py `ends_unknown`, the beans alike)."""
+        if getattr(self, '_ends', None) is None or self._ends[0] != self._until:
+            told, read = {}, lambda x: json.loads(x) if isinstance(x, bytes) else x
+            for verb in (v for v in self.verbs() if v in self.law.knowing):
+                of, at = (self.columns(verb)[k][1] for k in ('of', 'at'))
+                for ofs, when in self.db.execute(f"SELECT {of}, {at} FROM {self._t('v_' + _col(verb))} WHERE {of} IS NOT "
+                                                 f"NULL").fetchall():
+                    for x in listed(read(ofs)):
+                        if isinstance(x, str) and x.endswith(engine.WINDOW):
+                            m, ref = self._moment(read(when)), engine.dmparse.statement_named(x)
+                            told[ref] = told.get(ref, False) or (m is not None and m <= self._until)
+            self._ends = (self._until, told)
+        return self._ends[1].get(f'{being}#{sid}', True)
 
     def _act_known(self, n):
         if n not in self._act_on:
@@ -817,7 +881,7 @@ class Store:
         if getattr(self, '_until', None) is None:
             return None
         if self._beings_on is None:
-            self._beings_on = {b for v in self.verbs() for b, _sid, _r in self.statements_of(v)}
+            self._beings_on = {b for v in self.verbs() for b, _sid, _r in self.statements_of(v, ever=True)}
         return self._beings_on
 
     def count(self):
@@ -878,6 +942,12 @@ class Store:
 
     def _judge_one(self, being, verb, r):
         out = self.row_findings(being, verb, r)
+        if 'during' in r:                             # a window is kept once it opened or closed (core/commit.py, 4.30)
+            from core import measures
+            ms = engine.dmcal.moment(now()).ms + 999
+            out += [('measured', f"{being}#{r.get('id')} {verb}.during", f"`{k}: {x}` is still to come: a statement's window is "
+                                                                         f"kept when it opens or ends, never before")
+                    for k, x in measures.Measures(self.law, self.garden.zone).ahead(r['during'], ms)]
         if out:
             raise StoreError('; '.join(f"{rule} {where}: {msg}" for rule, where, msg in out))
 
@@ -941,14 +1011,15 @@ class Store:
                 names.append(bc)
             names.append(tc)
             order.append(k)
-        names += ['c_while', 'c_why', 'c_note', 'known']
+        windows = self._has_windows(verb)
+        names += ['c_while', 'c_why', 'c_note', 'known'] + (['c_during'] if windows else [])
         sub = '(SELECT n FROM being WHERE id=?)'
         marks = [sub, '?']
         for k in order:
             if cols[k][0]:
                 marks.append(sub if k in beings else '?')
             marks.append('?')
-        marks += ['?', '?', '?', '?']
+        marks += ['?', '?', '?', '?'] + (['?'] if windows else [])
         sql = f"INSERT OR IGNORE INTO {_q(table)} ({', '.join(names)}) VALUES ({', '.join(marks)})"
 
         def args():
@@ -971,6 +1042,12 @@ class Store:
                     out.append(v if (v is None or isinstance(v, str)) else
                                json.dumps(v, ensure_ascii=False, sort_keys=True).encode('utf-8'))
                 out += [roles.get('while'), roles.get('why'), roles.get('note'), a]
+                d = roles.get('during')
+                if windows:
+                    out.append(None if d is None else json.dumps(d, ensure_ascii=False, sort_keys=True).encode('utf-8'))
+                elif d is not None:
+                    raise StoreError(f"{being}#{sid} has a window, and this store's relation of `{verb}` was made by a "
+                                     f"release that kept none: `put` one such row first, which gives it the column")
                 yield out
 
         also = (f"INSERT OR IGNORE INTO known_also (verb, row, act) SELECT ?, n, ? FROM {_q(table)} "
@@ -1325,7 +1402,8 @@ def _suspects(s, verb, table):
     required = set(listed(v.get('required'))) | set(listed((v.get('choice') or {}).get('one_of')))
     filled = {key: (f"({bc} IS NOT NULL OR {tc} IS NOT NULL)" if bc else f"({tc} IS NOT NULL)")
               for key, (bc, tc) in cols.items()}
-    filled.update({key: f"(c_{key} IS NOT NULL)" for key in BESIDE})
+    beside = [key for key in BESIDE if key != 'during' or s._has_windows(verb)]    # (a relation made before 4.30: none)
+    filled.update({key: f"(c_{key} IS NOT NULL)" for key in beside})
     out = set()
     # THE COLUMNS A ROW FILLS: a role its verb's row has not, a required role left out, a choice — the engine's own
     # `keys`, asked once of each set of columns the rows fill
@@ -1339,11 +1417,12 @@ def _suspects(s, verb, table):
         said, J.out = bool(J.out), []
         if said:
             out |= rows('WHERE ' + ' AND '.join(filled[x] if on else f"NOT {filled[x]}" for x, on in zip(keys, got)))
-    # PROSE BESIDE IT, AND WHAT IT IS HELD WHILE: `why` and `note` are text; a `while` is read by the engine row by row
+    # PROSE BESIDE IT, AND WHAT IT IS HELD WHILE AND DURING: `why` and `note` are text; a `while` and a window are read by
+    # the engine row by row
     out |= rows("WHERE (c_why IS NOT NULL AND typeof(c_why) != 'text') OR (c_note IS NOT NULL AND typeof(c_note) != "
-                "'text') OR c_while IS NOT NULL")
+                "'text') OR c_while IS NOT NULL" + (" OR c_during IS NOT NULL" if 'during' in beside else ''))
     # A CONTROL CHARACTER in a text it holds, its id among them
-    texts = ['id'] + [tc for _bc, tc in cols.values()] + [f"c_{x}" for x in BESIDE]
+    texts = ['id'] + [tc for _bc, tc in cols.values()] + [f"c_{x}" for x in beside]
     cond = ' OR '.join(f"(typeof({c}) = 'text' AND ({c} GLOB ? OR instr({c}, char(0)) > 0))" for c in texts)
     out |= rows('WHERE ' + cond, tuple(_glob('control') for _c in texts))
     # A CODE OF A SCHEME MARKED SPECIAL-CATEGORY, wherever it holds one
@@ -1794,6 +1873,8 @@ def _names_given(U, garden, law, base):
     names, by, nm_ = _q(st.name), _q(st.cols['by'][0]), _q(st.cols['as'][0])
     n_of, n_at = _q(st.cols['of'][1]), _q(st.cols['at'][1])
     live = f"typeof({by}) = 'text' AND {_q(st.cols['held'][0])} IS NULL"
+    now_ = U.holding(st, 'name')                       # a name that has ended is free to be given again (core 4.30)
+    live += f" AND {now_}" if now_ else ''
     said = f"{nm_} IS NOT NULL AND {nm_} != 'unknown'"
     # a scope nobody said, or nobody names, is told from no other
     scoped = f"{live} AND {by} IN ({', '.join('?' for _n in within)}) AND typeof({n_at}) = 'text' AND {n_at} != 'unknown'"
