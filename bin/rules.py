@@ -189,7 +189,10 @@ def core_rules(argv):
         own = list(L.garden_rows) + [(k, r.get(next(iter(r))), r) for k, rs in L.own.items() for r in rs if r] \
             + [('flows', f.get('flow'), f) for f in L.garden_flows]
         for k, n, r in own:
-            _say(f"  {k:10} {n}{'   vacant: ' + str(r.get('vacant')) if isinstance(r, dict) and r.get('vacant') else ''}")
+            said = str(r.get('vacant') or '') if isinstance(r, dict) else ''
+            if said and k == 'tables':                    # a table's row: its reason, then its words (core 4.29)
+                said += f": {r.get('why', '')}"
+            _say(f"  {k:10} {n}{'   vacant: ' + said if said else ''}")
         if not own:
             _say("  none: this garden adds no row to the law")
     if L.found:

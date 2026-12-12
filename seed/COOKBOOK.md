@@ -1469,12 +1469,15 @@ what a machine runs is a being, so the OS is a bean of its own, and the NAS `run
 A value that is a row of a table the verbs name — a job, a form of words, a sensitivity — is added **for this garden**
 in `VOCAB.md`, under `tables`, and proposed upstream if others will need it (`CONTRIBUTING.md`). The NAS also keeps the
 laptop's backups, a job the `jobs` table has not. Editing `VOCAB.md` changes the law, so the entry that goes with it
-says RULE-CHANGE; commit the row with the first bean that uses it, as one change.
+says RULE-CHANGE; commit the row with the first bean that uses it, as one change. A row nothing uses yet — the NAS is to
+drive the printer too, one day — says so, by a reason of `core/law/vacancies.yaml` and the words beside it:
 
 <!-- example-front-matter: VOCAB.md -->
 ```yaml
 tables:
-  jobs: [backup-target]
+  jobs:
+    - backup-target
+    - { row: print-server, vacant: prediction, why: "the printer moves beside the NAS when the desk is cleared" }
 ```
 
 <!-- example: beans/nas-os.md -->
@@ -1515,7 +1518,8 @@ The NAS.
 ```
 
 If a later release adds the same row to the law, the gate refuses the garden's copy as a second row of one name: delete
-it then.
+it then. A job the NAS stops doing for a while leaves its row in the law, said vacant in the commit that takes its `do`
+out; the row stands when the job comes back, with nothing to change in `VOCAB.md`.
 
 ## A kind of fact the core has no verb for
 

@@ -24,10 +24,13 @@ lines, levels, conditions, the crown), the face's verbs and the twenty-one rules
   schemes       a row of `knowledge_schemes`                           a scheme of codes of the garden's own (part 7)
   files         { registry, file, key, format? }                       where the rows a system or a scheme of its own
                                                                        names are kept: extracts/ (part 7)
-  tables        { <table>: [row, …] }                                  rows added to a verbs' table or a standard's
+  tables        { <table>: [row, …] }                                  rows added to a verbs' table or a standard's: each
+                                                                       its name, or `{ row, vacant, why }`
   exclusive     { verb, why? }                                         a verb whose `at` holds one being once (rule room)
 
-A garden's kind, level, namespace, verb or unit may say `vacant: <why>`: a row no bean uses yet (rule vacancy).
+A garden's kind, level, namespace, verb or unit may say `vacant: <why>`: a row no bean uses yet (rule vacancy). A row of a
+table says it as the law says its own vacancies (core 4.29): `vacant`, a reason of core/law/vacancies.yaml, and `why`,
+the words beside it.
 
 A row may not take a name the face or another row has: the law is one, and a second row of one name is two laws.
 Every value is a string (core/read.py): a flag is the string `true`."""
@@ -74,6 +77,7 @@ ROW_FIELDS = {
     'groupings': {'grouping', 'home', 'meaning', 'steps', 'line', 'inputs', 'weighs', 'vacant'},
     'risks': {'risk', 'meaning', 'resolved_by', 'vacant'},
     'exclusive': {'verb', 'why'},
+    'tables': {'row', 'vacant', 'why'},                    # a row of a table nothing uses yet (core 4.29)
 }
 LINES = 'lines.yaml'                                       # the forms of a line and a reading's grammar (v1 part 6)
 TOOLS, VACANCIES = 'tools.yaml', 'vacancies.yaml'          # the tools by their verbs; what nothing takes up yet (part 9)
@@ -603,6 +607,31 @@ class Law:
         table[name] = row
         self.origin[(id(table), name)] = where
 
+    def _table_rows(self, table, vals, where):
+        """[(name, row)] of the rows a garden adds to the table `table`: each written as its name, or, where nothing uses it
+        yet, as `{ row: <name>, vacant: <reason>, why: <words> }` (core 4.29), whose reason the rule `vacancy` judges. A
+        mapping that names no row is refused and left out; one that says no vacancy is refused, so a row with nothing to
+        say has one form, its name."""
+        out = []
+        for i, r in enumerate(listed(vals)):
+            at = f"{where} tables.{table}[{i}]"
+            if not isinstance(r, dict):
+                out.append((r, {}))
+                continue
+            extra = {str(k) for k in r} - ROW_FIELDS['tables']
+            if extra:
+                self.found.append(('law', at, f"{', '.join(sorted(extra))}: no field of a row of a table, which is its "
+                                              f"name, or `{{ row: <name>, vacant: <reason>, why: \"<words>\" }}`"))
+            name = r.get('row')
+            if not isinstance(name, str) or not name:
+                self.found.append(('law', at, "a row of a table written as a mapping names itself in `row`, one word"))
+                continue
+            if 'vacant' not in r:
+                self.found.append(('law', at, f"`{name}` is written as a mapping and not said vacant: write the name alone, or "
+                                              f"say why nothing uses it, `vacant` and `why`"))
+            out.append((name, r))
+        return out
+
     def extend(self, ext, where):
         """Add a garden's rows to this law: the keys of ROW_KEYS only, each row in its form."""
         for key, val in ext.items():
@@ -650,6 +679,7 @@ class Law:
                 continue
             if key == 'tables':
                 for t, vals in (val or {}).items() if isinstance(val, dict) else []:
+                    rows = self._table_rows(t, vals, where) if t in self.standard_tables or t in self.tables else []
                     if t == 'units':
                         self.found.append(('law', f"{where} tables.units", "a unit is a row of `units`, `{ unit, name, "
                                                                            "quantity }`: its UCUM code and its name"))
@@ -657,11 +687,11 @@ class Law:
                         self.found.append(('law', f"{where} tables.{t}", f"`{t}` is a table of the face: a row added "
                                                                          f"to it is a change to the core"))
                     elif t in self.standard_tables:
-                        self.added.setdefault(t, []).extend(listed(vals))
+                        self.added.setdefault(t, []).extend(n for n, _r in rows)
                     elif t in self.tables:
-                        self.tables[t] = self.tables[t] + listed(vals)
+                        self.tables[t] = self.tables[t] + [n for n, _r in rows]
                     if where == GARDEN and (t in self.standard_tables or t in self.tables):
-                        self.garden_rows += [('tables', f"{t}:{v}", {}) for v in listed(vals)]
+                        self.garden_rows += [('tables', f"{t}:{n}", r) for n, r in rows]
                     else:
                         self.found.append(('law', f"{where} tables.{t}", f"`{t}` is no table of the law: a garden adds "
                                                                          f"rows to a table the verbs name"))

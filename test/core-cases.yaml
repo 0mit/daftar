@@ -475,6 +475,7 @@ clauses:
     - { says: "What a garden declares exclusive", bad: [x25] }
   vacancy:
     - { says: "every row a garden adds to the law", garden: [unused-row] }
+    - { says: "A row of a table says it as the law says its own vacancies", garden: [vacant-unreasoned, vacant-unsaid], suite: [test/core.py] }
   kept:
     - { says: "what is kept is not damaged", commit: [journal-rewritten, journal-line-break] }
     - { says: "a series' part, once written", commit: [part-rewritten] }

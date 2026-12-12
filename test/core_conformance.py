@@ -265,6 +265,10 @@ try:
             ('two-layers', {'VOCAB.md': VOCAB.replace('\n---\n', '\nstanding:\n- { layer: history, holds: ["beans/sam.md"] }\n---\n', 1)},
              'layers', 'beans/sam.md'),
             ('unused-row', {'VOCAB.md': VOCAB.replace('kinds:\n', 'kinds:\n- { kind: kiln, nature: body, organisation: device }\n', 1)},
+             'vacancy', 'VOCAB.md'),
+            ('vacant-unreasoned', {'VOCAB.md': VOCAB.replace('\n---\n', '\ntables:\n  jobs: [ { row: stoker, vacant: later, why: "a case" } ]\n---\n', 1)},
+             'vacancy', 'VOCAB.md'),
+            ('vacant-unsaid', {'VOCAB.md': VOCAB.replace('\n---\n', '\ntables:\n  jobs: [ { row: stoker, vacant: prediction } ]\n---\n', 1)},
              'vacancy', 'VOCAB.md')):
         for rel, text in files.items():
             write(rel, text)

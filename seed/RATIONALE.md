@@ -979,6 +979,19 @@ statement or a bean, or says why it is vacant, because an unstated absence and a
 garden that adopts it, and a garden answers for its own (`core/law/vacancies.yaml: vacancies`); the reasons a vacancy
 may give are `core/law/vacancies.yaml: reasons`.
 
+A ROW OF A TABLE SAYS IT AS THE LAW DOES (core 4.29). A kind, a level, a namespace, a verb and a unit of a garden's could
+say why they are vacant, and a row of a table could not: it was one word in a list, with no place for a reason. So a
+protocol no service speaks for now, or a job nobody does yet, had to leave the law and come back, a change to the law each
+way, and turning a service off was refused until its row went too. Written `{ row, vacant, why }`, the row stays, and it
+stands whether or not something uses it, as the law's own vacancies do: that one is taken is evidence. Its reason is one
+of the law's, because a reason from a list can be asked — which rows are expected, which are empty on purpose — where a
+sentence can only be read; and the words are asked for beside it, because a reason alone does not say what would fill
+the row. A mapping that says no vacancy is refused: a row with nothing to say is its name alone, so it has one form.
+
+Neighbours weighed: words alone, as a garden's other rows say it, which leave nothing to ask; and the list for every row a
+garden may say vacant, at once, which would refuse the words gardens have written there, and no tool can choose a reason
+for them.
+
 ## core/law/core.yaml: rules[kept]
 
 WHAT IS KEPT IS NOT DAMAGED (taken over from today's gate in v1 part 2, §16 item 8, 2026-10-01: "do the pending items

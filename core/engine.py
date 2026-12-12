@@ -1694,7 +1694,9 @@ class Judge:
                         self.err('room', w2, says(w, w1, w2))
 
     def vacancy(self):
-        """Each row a garden adds is used, or says why it is vacant."""
+        """Each row a garden adds is used, or says why it is vacant: a row of a table by a reason of the law's own vacancies
+        (core/law/vacancies.yaml) and the words beside it (core 4.29), a row of any other key in words. A row said vacant
+        that something uses stands: that a vacancy is taken is evidence, never a refusal."""
         leaves, units, kinds, verbs, spaces = set(), set(), set(), set(), set()
 
         def walk(x):
@@ -1723,7 +1725,17 @@ class Judge:
                                                                          if isinstance(s, dict)} | leaves
         used = {'kinds': kinds, 'levels': levels, 'verbs': verbs | {x.get('verb') for x in self.L.exclusive},
                 'namespaces': spaces, 'units': units}
+        reasons = self.L.vacancy_reasons
         for key, name, row in self.L.garden_rows:
+            if key == 'tables' and 'vacant' in row:
+                if row['vacant'] not in reasons:
+                    self.err('vacancy', f"VOCAB.md {key}", f"`{name}` is said vacant for {row['vacant']!r}, which is no reason "
+                                                           f"of a vacancy: `vacant` is one of {', '.join(reasons)} "
+                                                           f"(core/law/vacancies.yaml), and the words go in `why`")
+                elif not isinstance(row.get('why'), str) or not row['why'].strip():
+                    self.err('vacancy', f"VOCAB.md {key}", f"`{name}` is said vacant ({row['vacant']}), and no words say "
+                                                           f"why: `why: \"<words>\"` beside it")
+                continue
             if row.get('vacant'):
                 continue
             if key == 'crosswalks':                   # a crosswalk is used where a bean of its kind is (a record to read),
@@ -1740,9 +1752,11 @@ class Judge:
             hit = name.split(':', 1)[1] in leaves if key == 'tables' else name in used[key] or \
                 (key == 'units' and (row.get('name') in leaves or name in leaves))     # a unit, by its code or its name
             if not hit:
+                said = '`vacant: <why>`' if key != 'tables' else \
+                    f"`{{ row: {name.split(':', 1)[1]}, vacant: <reason>, why: \"<words>\" }}`, the reason one of " \
+                    f"{', '.join(reasons)}"
                 self.err('vacancy', f"VOCAB.md {key}", f"`{name}` is a row this garden added, and nothing uses it: use "
-                                                       f"it in the commit that adds it, or say why it is vacant "
-                                                       f"(`vacant: <why>`)")
+                                                       f"it in the commit that adds it, or say why it is vacant ({said})")
 
     def run(self):
         if self.G.zone is not None and self.G.zone not in self.L.std.zones:

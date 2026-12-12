@@ -257,6 +257,53 @@ unused = Law.load(('VOCAB.md', dict(CASES['vocab'], kinds=CASES['vocab']['kinds'
 found = judge(G0, unused)
 check("rule vacancy: a row a garden adds that nothing uses is refused, and one that says why it is vacant passes",
       [(r, m.split('`')[1]) for r, _w, m in found] == [('vacancy', 'kiln')], found)
+
+
+# A ROW OF A TABLE SAID VACANT (core 4.29): a reason of the law's own vacancies, and the words beside it
+def rows(*table, extra=(), to='jobs'):
+    """The law with the rows `table` added to the table `to`, and what the loading and the gate say of a garden of it."""
+    law = Law.load(('VOCAB.md', dict(CASES['vocab'], tables={to: list(table)})))
+    return law, list(law.found) + judge(garden(extra), law)
+
+
+WORDS = 'the kiln is not built yet'
+STOKER = [bean('stoker', 'host', [{'say': {'by': 'sam', 'at': '2026-10-01 10:00+03:30'}}, {'do': {'by': 'self', 'as': 'stoker'}}])]
+for reason in LAW.vacancy_reasons:
+    _law, found = rows({'row': 'stoker', 'vacant': reason, 'why': WORDS})
+    check(f"rule vacancy: a row of a table said vacant, `{reason}`, with words beside it passes", not found, found)
+law, found = rows({'row': 'stoker', 'vacant': 'prediction', 'why': WORDS}, extra=STOKER)
+check("...the reasons are the law's own vacancies', the row is one of its table, and it stands when a statement uses it: "
+      "a vacancy taken is evidence, never a refusal",
+      LAW.vacancy_reasons == ['prediction', 'impossible', 'out-of-context', 'universal'] and not found
+      and not law.has('jobs', 'stoker') and bool(LAW.has('jobs', 'stoker')), (LAW.vacancy_reasons, found))
+law, found = rows({'row': 'x-net', 'vacant': 'prediction', 'why': WORDS}, to='protocols')
+_law, beside = rows('stoker', {'row': 'raker', 'vacant': 'universal', 'why': WORDS})
+check("...in a table a standard fills as in a verbs' table; beside a plain name, each answers for itself",
+      not found and not law.has('protocols', 'x-net') and [m.split('`')[1] for _r, _w, m in beside] == ['jobs:stoker'],
+      (found, beside))
+for what, row, rule, says in (
+        ("words at `vacant`, as a garden's other rows say it", {'row': 'stoker', 'vacant': WORDS}, 'vacancy',
+         'is no reason of a vacancy'),
+        ('a reason the law does not give', {'row': 'stoker', 'vacant': 'later', 'why': WORDS}, 'vacancy',
+         'prediction, impossible, out-of-context, universal'),
+        ('an empty reason', {'row': 'stoker', 'vacant': '', 'why': WORDS}, 'vacancy', 'is no reason of a vacancy'),
+        ('a list of reasons', {'row': 'stoker', 'vacant': ['prediction'], 'why': WORDS}, 'vacancy', 'is no reason of a vacancy'),
+        ('a reason with no words', {'row': 'stoker', 'vacant': 'prediction'}, 'vacancy', 'no words say why'),
+        ('a reason with empty words', {'row': 'stoker', 'vacant': 'prediction', 'why': ' '}, 'vacancy', 'no words say why'),
+        ('a reason whose words are no text', {'row': 'stoker', 'vacant': 'prediction', 'why': [WORDS]}, 'vacancy',
+         'no words say why'),
+        ('a mapping that names no row', {'vacant': 'prediction', 'why': WORDS}, 'law', 'names itself in `row`'),
+        ('a mapping with another field', {'row': 'stoker', 'vacant': 'prediction', 'why': WORDS, 'until': 'spring'}, 'law',
+         'until: no field')):
+    _law, found = rows(row)
+    check(f"...{what} is refused, once, by the rule {rule}",
+          [r for r, _w, _m in found] == [rule] and says in found[0][2] and found[0][1].startswith('VOCAB.md tables'), found)
+_law, found = rows({'row': 'stoker'}, extra=STOKER)
+check("...a mapping that says no vacancy is refused: a row with nothing to say is its name alone",
+      [(r, 'not said vacant' in m) for r, _w, m in found] == [('law', True)], found)
+_law, found = rows('stoker')
+check("...and a plain name nothing uses is refused as before, the form to write in the refusal",
+      [r for r, _w, _m in found] == ['vacancy'] and '`{ row: stoker, vacant: <reason>, why: "<words>" }`' in found[0][2], found)
 found = judge(engine.Garden(dict(G0.beans), ZONE, manifest={'gardener': 'nobody'}))
 check("rule form: GARDEN.md names a gardener the garden holds a bean for", any(r == 'form' and w == 'GARDEN.md'
                                                                               for r, w, _m in found), found)

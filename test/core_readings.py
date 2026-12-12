@@ -219,6 +219,12 @@ check("describe: a member for each being of a list, with its kind and its positi
 check("an input said by the law: its table's rows, each with its proof; one no rule reads is refused by name",
       [m.id for m in reckon.law_table(LAW, 'crown')] == ['law:crown[theone]']
       and isinstance(reckon.law_table(LAW, 'stands')[0].proof[0], str), [m.id for m in reckon.law_table(LAW, 'crown')])
+own = Law.load(('VOCAB.md', dict(CASES['vocab'], tables={'jobs': ['raker', {'row': 'stoker', 'vacant': 'prediction',
+                                                                          'why': 'no kiln yet'}]})))
+got = {m.node['row']: m.node for m in reckon.law_table(own, 'rows') if m.node['table'] == 'tables'}
+check("...and of the garden's own rows, one of a table said vacant holds its reason and its words, each a column (core 4.29)",
+      got == {'jobs:raker': {'table': 'tables', 'row': 'jobs:raker'},
+              'jobs:stoker': {'table': 'tables', 'row': 'jobs:stoker', 'vacant': 'prediction', 'why': 'no kiln yet'}}, got)
 try:
     reckon.law_table(LAW, 'no-such-table')
     check("...", False, 'no refusal')

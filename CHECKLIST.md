@@ -127,7 +127,8 @@ show.
       What a garden declares exclusive (VOCAB.md `exclusive`) holds one being once over any extent: a statement declined
       holds nothing, nor an attendance that does not take its hours.
 - [ ] **vacancy** — Every row a garden adds to the law — a kind, a level, a verb, a namespace, a unit, a row of a table
-      — is used by a statement or a bean, or says why it is vacant (`vacant:`).
+      — is used by a statement or a bean, or says why it is vacant (`vacant:`). A row of a table says it as the law says
+      its own vacancies: `vacant`, one of the reasons core/law/vacancies.yaml gives, and `why`, the words beside it.
 - [ ] **kept** — What is kept is not damaged: the journal is appended to, never rewritten, and a line a commit adds to
       it holds no character a reader takes for a line break, and no template's `(fill in`; a series' part, once written,
       stays as it is; a commit that takes a header key or a statement out of a bean names it in its entry (the key, the

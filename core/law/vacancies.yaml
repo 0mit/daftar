@@ -4,7 +4,8 @@
 # `form:<f>.<attribute>` (a value of a form's attribute; `form:<f>`, one of its `one_of`) or
 # `details:<term>.<attribute>` (what `details` keeps under today's term). The law holds each at a place it has; that one
 # is taken is evidence (`python3 bin/review.py --law`), never a refusal. A garden says a row of its own is vacant on the
-# row (`vacant`), as rule vacancy reads it.
+# row, as rule vacancy reads it: a row it adds to a table by one of these reasons and the words beside it,
+# `{ row: <name>, vacant: <reason>, why: "<words>" }`; a row of any other key of its VOCAB.md in words, `vacant: <why>`.
 # These rows are the law itself: a change to them is a RULE-CHANGE, made here.
 reasons: [prediction, impossible, out-of-context, universal]
 vacancies:
