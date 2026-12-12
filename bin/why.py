@@ -321,8 +321,9 @@ def core_items(root=ROOT):
             for k, v in val.items():
                 out.append((where, f"{key}.{k}", v))
                 for r in v if isinstance(v, list) and key == 'tables' else ():
-                    if isinstance(r, str):
-                        out.append((where, f"{key}.{k}[{r}]", r))
+                    name = r.get('row') if isinstance(r, dict) else r          # a garden's row said vacant (core 4.29)
+                    if isinstance(name, str):
+                        out.append((where, f"{key}.{k}[{name}]", r))
                 attrs = (v.get('attrs') or {}) if key == 'forms' and isinstance(v, dict) else {}
                 for a, rec in attrs.items() if isinstance(attrs, dict) else ():
                     out.append((where, f"{key}.{k}.attrs.{a}", rec))
@@ -385,8 +386,8 @@ def core_show(want):
                     if isinstance(v, str) or (isinstance(v, list) and all(isinstance(x, str) for x in v)):
                         print(f"   LAW {k}: {v}")
         elif isinstance(node, list):
-            print(f"   LAW: {', '.join(str(x) if not isinstance(x, dict) else str(x.get(next(iter(x)))) for x in node[:30])}"
-                  + (' …' if len(node) > 30 else ''))
+            names = [x.get('row', x.get(next(iter(x), None))) if isinstance(x, dict) else x for x in node[:30]]
+            print(f"   LAW: {', '.join(map(str, names))}" + (' …' if len(node) > 30 else ''))
         else:
             print(f"   LAW: {node}")
         for v in vacant_at(path, node, every):

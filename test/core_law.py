@@ -70,6 +70,9 @@ REL, G = os.path.join(T, 'release'), os.path.join(T, 'garden')
 VOCAB = """---
 kinds:
   - { kind: allotment, nature: body, meaning: "a plot of ground let to a gardener", vacant: "prediction: expected with the first plot" }
+tables:
+  jobs:
+    - { row: weather-station, vacant: prediction, why: "the mast is not up yet" }
 ---
 # garden — the garden's own rows
 """
@@ -268,6 +271,8 @@ try:
           and '      placement: point|bounds|preceding|following' in r.out, r.out[-2000:])
     check("rules: the garden's own rows, a vacant one with why", re.search(r'kinds\s+allotment\s+vacant: prediction', r.out),
           r.out[-600:])
+    check("rules: a row of a table said vacant, its reason and its words", re.search(
+        r'tables\s+jobs:weather-station\s+vacant: prediction: the mast is not up yet', r.out), r.out[-600:])
     a, b = run(PY, 'bin/rules.py', '--core'), run(PY, 'bin/rules.py', '--core')
     check("rules: `--core` is the rules and the face alone, and the alias prints the same",
           a.returncode == 0 and a.out == b.out and 'THE VERBS' not in a.out and 'THE RULES' in a.out, b.out[:300])
@@ -286,6 +291,12 @@ try:
     r = run(PY, 'bin/why.py', 'allotment')
     check("why: a row of the garden's own, from its VOCAB.md", r.returncode == 0 and 'VOCAB.md: kinds[allotment]' in r.out
           and 'vacant' in r.out, r.out[:400])
+    r = run(PY, 'bin/why.py', 'weather-station')
+    check("why: a row of a table said vacant, its reason and its words", r.returncode == 0
+          and 'VOCAB.md: tables.jobs[weather-station]' in r.out and 'LAW vacant: prediction' in r.out
+          and 'LAW why: the mast is not up yet' in r.out, r.out[:400])
+    r = run(PY, 'bin/why.py', 'tables.jobs')
+    check("why: ...and its table lists it by its name", 'LAW: weather-station' in r.out, r.out[-400:])
     r = run(PY, 'bin/why.py', 'no-such-item')
     check("why: a name nothing in the law has is said so, exit 1", r.returncode == 1 and 'no item' in r.out, r.out)
 

@@ -251,6 +251,23 @@ run oldest first and those from 17.0 newest first, as they were written; a new v
   repetitions with no change to the gate. `each` requires `in:`, because a level belongs to its system. An extent may
   name a system too, and then carries a measure where the system is metered and its aspect is not.
 
+- **daftar v4.29.0** (2026-12-12, core 4.29, RULE-CHANGE) — **a row a garden adds to a table can say why it is vacant.** The
+  design ratified by the steward on 2026-12-11, its form on 2026-12-12; the release by the steward's merge. Until now a
+  garden's kinds, levels, namespaces, verbs and units could say `vacant`, and a row of a table (`tables: { protocols:
+  [x] }`) was one word with no place to say it, so the gate refused the commit that took out its last use.
+  - **The row** (VOCAB.md `tables`): `{ row: <name>, vacant: <reason>, why: "<words>" }` beside a plain name. The reason is
+    one of the law's own (core/law/vacancies.yaml `reasons`: prediction, impossible, out-of-context, universal). A
+    statement may use the row as any other, and a row said vacant stands when one does.
+  - **The rule `vacancy`** takes such a row as said vacant. It refuses any other word at `vacant` there, and a reason with
+    no words beside it. The law refuses a mapping that names no row, holds another field, or says no vacancy: a row with
+    nothing to say is written as its name.
+  - **The readers**: `python3 bin/rules.py` lists the row with its reason and its words, `python3 bin/why.py <row>` finds
+    it, and a reading of the garden's own `rows` holds both as columns. The refusal of a table's row nothing uses says the
+    form to write.
+  **Nothing is refused that passed before:** a mapping under a table was refused by the rule `vacancy` as a row nothing
+  uses. A garden's kinds, levels, namespaces, verbs, units and other rows say `vacant` in words, as they did. A garden
+  needs to change nothing.
+
 - **daftar v4.28.0** (2026-12-12, core 4.28, RULE-CHANGE) — **a namespace says within what it gives a name once: in the
   whole garden, or within a scope.** The design ratified by the steward on 2026-12-11; the release by the steward's merge.
   Until now a name was given once in the garden or not at all, so a label that is unique in its rack, on its floor or on

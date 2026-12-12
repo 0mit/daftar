@@ -342,7 +342,10 @@ A name is a statement: the namespace gives it.
   a row of the standard crosses in its system and series; used where a bean of its kind is) — and the
   profiles it takes, by their names (`profiles`). A row
   never takes a name the law has: one name, one row. **Every row the garden adds is used** by a statement or a bean, or
-  says why it is vacant (`vacant: <why>`), the manifesto's `whole`: a row is added with the first bean that uses it.
+  says why it is vacant (`vacant: <why>`), the manifesto's `whole`: a row is added with the first bean that uses it. A
+  row of a table is its name (`jobs: [backup-target]`), and one nothing uses says so as the law says its own vacancies,
+  `{ row: <name>, vacant: <reason>, why: "<words>" }`, the reason one of `core/law/vacancies.yaml`'s. A row said vacant
+  stands when something uses it, so what is switched off and on after that changes no law.
 - **Profiles** — network, domain, accounting, storage, view, knowledge, code, markets — stand on the core
   (`core/law/profiles.yaml`): their verbs, kinds and namespaces are rows of `core/law/verbs.yaml`, `kinds.yaml` and
   `namespaces.yaml` marked with their `home`, their tables, forms and words their own, and
