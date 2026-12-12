@@ -361,8 +361,8 @@ disk:
 # EACH RULE'S CLAUSES (test/core_conformance.py): its `says`, cut at its sentences and semicolons, each clause named by
 # the words it begins with, and what breaks it — `bad` cases above (by bean, under the rule), `disk` faults, `good`
 # cases for a clause that permits, `garden` and `commit` faults of the suite (GARDEN.md or VOCAB.md; a commit's own
-# rules), or `suite`: a fault that needs a profile's books or sheets, a session's pass log or a store's rows, refused
-# in that suite.
+# rules), or `suite`: a fault refused in that suite, one that needs a profile's books or sheets, a session's pass log,
+# a store's rows or a scheme's fetched copy, or one no case here breaks.
 clauses:
   form:
     - { says: "a bean's front matter is its header", bad: [x1f, x1g] }
@@ -377,6 +377,7 @@ clauses:
     - { says: "each required role is filled", bad: [x2, x3s, x3u, x3v, x3w, x3x, x3y, x3, x3c, x3d, x3e, x3f, x3f2, x3f3, x3g, x3h, x3t, x3n, x3o, x3p, x3m, x77, x79, x53, x54, x55, x107, x108, x109], good: [y60] }
     - { says: "a role takes a list only where its row says `many`", bad: [x3b] }
     - { says: "A body is specified (`specify`) in its own bean", bad: [x111, x112, x113, x114], good: [y62] }
+    - { says: "A product refines (`refine`) one other at most", suite: [test/core_beings.py] }
   knowing:
     - { says: "every statement of a bean is the `of` of a knowing act", bad: [x4, x5b] }
     - { says: "a need a person meets (`meet`) is known by that person's own `say`", bad: [x5c] }
@@ -409,7 +410,10 @@ clauses:
     - { says: "A mass is a body's", bad: [x12, x12b] }
     - { says: "information and money are what is carried", bad: [x12d, x12g] }
     - { says: "A code of a scheme that names the positions its codes classify", suite: [test/cases.py, test/core_beings.py] }
+    - { says: "ETIM's class of a product, as it is sold", suite: [test/core_beings.py] }
+    - { says: "A unit that embodies a product (`embody`) is not classed by a scheme that classes that product", suite: [test/core_beings.py] }
     - { says: "A concept (a code of a scheme of the form `concept`) is said only of a being its pattern's root can fit", bad: [x12i], suite: [test/core_mechanics.py] }
+    - { says: "A code of a scheme whose form says its codes are properties or values", suite: [test/core_beings.py] }
   frame:
     - { says: "a position is in a declared system", bad: [x13, x13b, x13c, x13d, x13e] }
     - { says: "a day is reckoned in the garden's `zone`, and `now` is written at `at` alone", bad: [x13f] }
