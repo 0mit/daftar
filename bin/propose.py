@@ -516,12 +516,12 @@ def _strings(x):
 
 
 def _naming(law, verb, role):
-    """Whether a role can name a being or a statement — a being, a statement (`<bean>#<id>`), or a position of a being
-    (`<bean>#<part>`) — and `while`, which names a statement."""
+    """Whether a role can name a being or a statement — a being, a statement (`<bean>#<id>`), or a position or a feature
+    of a being (`<bean>#<part>`) — and `while`, which names a statement."""
     if role == 'while':
         return True
     sp = _specs(law, verb).get(role)
-    return isinstance(sp, dict) and bool({'being', 'statement', 'position'} & set(listed(sp.get('shape'))))
+    return isinstance(sp, dict) and bool({'being', 'statement', 'position', 'feature'} & set(listed(sp.get('shape'))))
 
 
 def core_refs(fm, law, beans):

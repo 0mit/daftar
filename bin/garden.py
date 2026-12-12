@@ -197,7 +197,7 @@ def terms(b, beans=()):
                     if 'note' in r:
                         e['note'] = r['note']
                     located.append(e)
-        if verb == 'name' and r.get('by') in HOSTNAME and isinstance(r.get('as'), str):
+        if verb == 'name' and r.get('by') in HOSTNAME and isinstance(r.get('as'), str) and '#' not in str(r.get('of')):
             anchors.append({'key': HOSTNAME[r['by']], 'value': r['as']})
     if located:
         v['located_at'] = located

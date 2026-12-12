@@ -225,8 +225,9 @@ def core_main(target):
     print(BOLD(f"cursor -> {bean}") + f"   {b.kind} · {(law.kinds.get(b.kind) or {}).get('nature', '?')}"
           + (f" · living in {', '.join(map(str, habitat))}" if habitat else ''))
     print(f"  {b.header.get('title', '')}")
+    judge = engine.Judge(law, G)
     try:
-        level = engine.Judge(law, G).derived(bean)
+        level = judge.derived(bean)
     except Exception:
         level = None
     if level and level != 'none':
@@ -287,7 +288,8 @@ def core_main(target):
                             (r.get(k) == 'self' or x in _beans(r.get(k), G)) for k in low):
                         continue
                     for k in high:
-                        for t in _beans(r.get(k), G):
+                        for t in _beans(r.get(k), G) + [y for y in (judge.body_of(a, G.beans[x]) for a in (
+                                r.get(k) if isinstance(r.get(k), list) else [r.get(k)])) if y]:   # at a feature: its body
                             if t not in seen:
                                 seen.add(t); walked.append(t); nxt.append(t)
             frontier = nxt

@@ -37,9 +37,11 @@ show.
       rung it names (`rung`) or below one (`below`) —, and no role is filled that the verb does not take; a role takes a
       list only where its row says `many`. A body is specified (`specify`) in its own bean, once, and each feature of
       it, `<its bean>#<feature>`, once — of the body what a body is (its compliance, which a device has none of, its
-      shape, its section, its designation, and `whole: "true"`), of a feature its kind, and a side or a profile only
-      where its kind takes one. A product refines (`refine`) one other at most, and no chain of them comes back to where
-      it began.
+      shape, its section, and `whole: "true"`), of a feature its kind, and a side or a profile only where its kind takes
+      one, and of either its designation. A feature that fills a role, `<body>#<feature>` or a face of it,
+      `<body>#<feature>/<face>`, is one its body's bean specifies; what is said of it (`by`, `of`) is said in that bean;
+      and its name is no statement's `id` there, so `<bean>#<word>` has one reading. A product refines (`refine`) one
+      other at most, and no chain of them comes back to where it began.
 - [ ] **knowing** — Every statement of a bean is the `of` of a knowing act in it — by its id, or as `<bean>#<id>` —, or
       the bean holds a knowing act with no `of`, which covers every statement no other act names; a need a person meets
       (`meet`) is known by that person's own `say`; a knowing act's `at` is `now` until the save writes the moment, and
@@ -84,11 +86,11 @@ show.
       value`) classes no being: a property is given a value (`as`), a value is a `result`.
 - [ ] **frame** — A position is in a declared system, in its one form, and finds its other half by its complement; a day
       is reckoned in the garden's `zone`, and `now` is written at `at` alone.
-- [ ] **names** — A name its namespace gives once names one being. A garden's id is twelve hexadecimal digits, and never
-      this garden's own: a `garden` bean is another garden. A name a garden gave, qualified to cross, is
-      `<garden_id>/<kind>:<name>`, by this garden or one a `garden` bean here is named by; an identifier someone else
-      assigned is never qualified. A name a namespace gives holds no bidi control character (Unicode's Bidi_Control),
-      which would make it read as another.
+- [ ] **names** — A name its namespace gives once names one being, or one feature of a body. A garden's id is twelve
+      hexadecimal digits, and never this garden's own: a `garden` bean is another garden. A name a garden gave,
+      qualified to cross, is `<garden_id>/<kind>:<name>`, by this garden or one a `garden` bean here is named by; an
+      identifier someone else assigned is never qualified. A name a namespace gives holds no bidi control character
+      (Unicode's Bidi_Control), which would make it read as another.
 - [ ] **layers** — A file stands in one layer; a `pass` from a layer to a layer through a method stands only where the
       flow table grants it: of the rows that hold it the nearest decide, by the keys and the tie of their use
       (core/law/lines.yaml `nearest`, `flows`) — one that names the act what it carries is known by there (`as`) is
@@ -117,11 +119,11 @@ show.
       seals or unseals one says so in its entry, `- held: <bean> <id> added` or `erased`; and a sensitivity rated below
       the one its bean derives is a person's own word, said by a person.
 - [ ] **room** — Two bodies are not in one room at once: two at one position as a location, where the position names a
-      point — its system `covers` one; an area holds many — neither part of nor at the other (a sayable takes no room);
-      two listening at one port on one address; and one being attending two happenings whose times, to the moment,
-      overlap — save an attendance that does not take its hours (`transparency: transparent`). What a garden declares
-      exclusive (VOCAB.md `exclusive`) holds one being once over any extent: a statement declined holds nothing, nor an
-      attendance that does not take its hours.
+      point — its system `covers` one; an area holds many — neither part of nor at the other, nor at a feature of it (a
+      sayable takes no room); two listening at one port on one address; and one being attending two happenings whose
+      times, to the moment, overlap — save an attendance that does not take its hours (`transparency: transparent`).
+      What a garden declares exclusive (VOCAB.md `exclusive`) holds one being once over any extent: a statement declined
+      holds nothing, nor an attendance that does not take its hours.
 - [ ] **vacancy** — Every row a garden adds to the law — a kind, a level, a verb, a namespace, a unit, a row of a table
       — is used by a statement or a bean, or says why it is vacant (`vacant:`).
 - [ ] **kept** — What is kept is not damaged: the journal is appended to, never rewritten, and a line a commit adds to

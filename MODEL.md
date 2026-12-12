@@ -60,7 +60,14 @@ Every fact is one statement: a **verb** and its **roles**.
 
 - A filler is a **being** (a bean; `self`, the being this bean records; the crown; or `{ someone: <kind>, at: <a being
   or a place> }`, one nobody names), a **statement** (its `id`, or `<bean>#<id>` in another bean), a **position**, a
-  **quantity** (`{ count, unit }`), a **row** of a table the law keeps, or **text**.
+  **feature** of a body (below), a **quantity** (`{ count, unit }`), a **row** of a table the law keeps, or **text**.
+- **A feature is a part of one body that cannot be taken from it** — a port, a terminal, a slot, a bore — and a role
+  whose row admits one takes it as a subject: `<body>#<feature>`, a position of the body's own frame, or a face of it,
+  `<body>#<feature>/<face>`. Four rules hold for it, wherever it stands. Its body's bean specifies it (`specify`) and
+  holds everything said of it. Its body's owner, answerer and coming hold for it, and it has none of its own. It is where
+  its body is, and takes no room of its own: what is placed at it is in its body's room. Its name is no statement's `id`
+  in that bean, so `<bean>#<word>` has one reading. A feature is named (`name`), says its kind and its designation (`specify`),
+  and ends a link (`carry`).
 - A role takes one filler, a list where its verb's row says `many`, or a map where it says `keyed`.
 - Beside its roles a statement carries the qualifiers its verb's row declares (`share` on `bear`), and four keys:
   `id` (its name in the bean, one word), `while` (it holds while a condition or another statement matches), `why` and
@@ -228,8 +235,8 @@ Four things are asked of every being, each its own statement, never one:
 - **What a being can hold** is `hold`: `hold: { by: nas, of: { count: "2", unit: TBy } }`, read beside what is placed
   in it.
 - **Two bodies are not in one room at once.** Two `be … as: location` at one position that names a point — a rack's
-  slot, a coordinate, one network address — are refused unless one is part of, or at, the other (a sayable takes no
-  room); an area — a country, a postal code, a network — holds many, and each system says which its positions name
+  slot, a coordinate, one network address — are refused unless one is part of, or at, the other or a feature of it (a
+  sayable takes no room); an area — a country, a postal code, a network — holds many, and each system says which its positions name
   (`covers`); so are two listeners at one port on one address; and a being attending two happenings whose times, to
   the moment, overlap. A garden may declare a verb **exclusive** in its `VOCAB.md`
   (`exclusive: [ { verb: attend, why: … } ]`): then one being holds it once over any extent of its `at`, across every

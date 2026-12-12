@@ -112,7 +112,9 @@ def follow(bean, path, garden=None, unseal=None, held=False, every=False, holds=
 
 def read_step(bean, step, named=None, unseal=None, held=False, every=False, holds=None):
     """What one step of a path reads from the bean (`follow`): where the step before named a statement of the bean
-    (`named`, its id) of this step's verb, that statement alone; a statement `holds` says no of, never."""
+    (`named`, its id) of this step's verb, that statement alone; a statement `holds` says no of, never; and one said of
+    a feature of the bean (`<bean>#<feature>`, core 4.27), a port's name or its link, is that feature's and not the
+    bean's, read only where a filter names the role that holds it."""
     p = parse_path(step)
     if p is None:
         v = None if held else (bean.id if step == 'bean' else bean.header.get(step))
@@ -125,6 +127,8 @@ def read_step(bean, step, named=None, unseal=None, held=False, every=False, hold
             continue
         if holds is not None and not holds(bean.id, r):
             continue
+        if any(k not in filters and _of_feature(bean, r.get(k)) for k in ('by', 'of')):
+            continue
         if held:
             r = unseal(bean.id, v, r) if unseal else None
             if not isinstance(r, dict):
@@ -135,6 +139,11 @@ def read_step(bean, step, named=None, unseal=None, held=False, every=False, hold
                 return v
             out.append(v)
     return out if every else None
+
+
+def _of_feature(bean, x):
+    """Whether `x` is written `<this bean>#<word>` and the word is no statement's id there: a feature of it."""
+    return isinstance(x, str) and x.startswith(f"{bean.id}#") and x[len(bean.id) + 1:] not in (getattr(bean, 'ids', None) or {})
 
 
 def zone_of(root):

@@ -251,6 +251,31 @@ run oldest first and those from 17.0 newest first, as they were written; a new v
   repetitions with no change to the gate. `each` requires `in:`, because a level belongs to its system. An extent may
   name a system too, and then carries a measure where the system is metered and its aspect is not.
 
+- **daftar v4.27.0** (2026-12-12, core 4.27, RULE-CHANGE) — **a feature of a body stands as a subject: a port named,
+  wired and linked, with no bean of its own.** The design ratified by the steward on 2026-12-11; the release by the
+  steward's merge. Until now a port, a terminal or a slot was a position, and a statement's subject a being: `specify`
+  said its kind, and nothing could name it, say its designation or end a link at it, so a link named a port by the
+  statement that specified it.
+  - **The shape `feature`** (core/law/core.yaml `shapes`): `<body>#<feature>`, a position of a body's own frame that the
+    body's bean specifies, or a face of one, `<body>#<feature>/<face>`. Four rules, said once there and held by the rules
+    `valency` and `room`. What is said of it is said in its body's bean. It has no owner, answerer, acquisition or coming
+    of its own. It is where its body is and takes no room of its own, so a body placed at it is in its body's room. Its
+    name is no statement's `id` in that bean.
+  - **The roles that take one**, in this step: `name`'s `of`, `specify`'s `of`, and `carry`'s `by` and `to` (a link from
+    port to port). `carry`'s `to` still takes a statement. `be` and `join` take a feature's position at `at`, as before.
+  - **`specify` of a feature takes a `designation`**, as of the body: a port's wiring, a thread's size.
+  - **Four rows of `features`**: `connector`, `jack`, `terminal` and `slot`, each citing the codes of ETIM 10.0 that
+    count or name it, in a new column `etim` (core/law/verbs.yaml; seed/knowledge/SOURCES.md says where they were read).
+  - **The readers** (core/engine.py, core/union.py, bin/store.py): a store's put and check judge a row that names a
+    feature as the gate does, and a name given to a feature is never read as its body's — by an export's field, a path
+    of a crosswalk, a machine's host name, or what a hub compares as an identity (bin/export.py, core/crosswalk.py,
+    bin/garden.py, bin/hub.py). The cursor
+    shows what a body at a feature inherits from that feature's body (bin/cursor.py), a proposal carries a feature with
+    its body's bean (bin/propose.py), a session's pass log asks no pass for a feature named, as for a being or a
+    statement (bin/pass.py), and a sheet keeps one as it is written (assets/view/lib).
+  **One thing is refused that passed before:** a `specify` of a feature whose name is the id of a statement in the same
+  bean, or whose body is a sayable. test/core_features.py holds all of it. A garden with neither needs to change nothing.
+
 - **daftar v4.26.0** (2026-12-12, core 4.26, RULE-CHANGE) — **three words made public in the files that already say
   them, and every clause of the law's rules names what breaks it again.**
   - seed/PUBLIC-ALLOW, three lines, each for two files and no other: the number of IFC's release IFC4X3_ADD2, which

@@ -306,6 +306,23 @@ def own_ids(of, bid):
     return {x.split('#', 1)[1] if x.startswith(f"{bid}#") else x for x in listed(of) if isinstance(x, str)}
 
 
+def _specified(items, bid):
+    """The names of the features a bean's statements specify: `specify` of `<bid>#<feature>` (core 4.27)."""
+    return {r['of'][len(bid) + 1:] for _i, v, r in items
+            if v == 'specify' and isinstance(r.get('of'), str) and r['of'].startswith(bid + '#')}
+
+
+def _names_feature(name, specified):
+    """Whether `name` names one of the features `specified`, or a face of one, `<feature>/<face>`, at any depth."""
+    while name:
+        if name in specified:
+            return True
+        name, _slash, face = name.rpartition('/')
+        if not face:
+            return False
+    return False
+
+
 class Finding(tuple):
     """One refusal, `(rule, where, message)`, and beside it `proof`: the statements and the law's rows it rests on, as a
     rule's reading gives them (`daftar why <rule> <where>` prints them) — none yet for a rule still stated in code."""
@@ -334,6 +351,7 @@ class Judge:
         self.pointer = re.compile(pat) if pat else None   # a being kept only in a store (core/law/layers.yaml)
         self.systems = law.systems               # the standards', and the garden's own (part 7)
         self._up = None                          # the part/at graph, read once (`_part_at`)
+        self._features = {}                      # {bean: the features it specifies}, each read once (`features`)
 
     def err(self, rule, where, msg, proof=()):
         self.out.append(Finding(rule, where, msg, proof))
@@ -426,6 +444,8 @@ class Judge:
                 return self._stored_kind(m)
             return f"{x!r} is no statement of this bean (another bean's is written `<bean>#<id>`)" \
                 if isinstance(x, str) else "a statement is named by its id"
+        if shape == 'feature':
+            return self._feature(x, b)
         if shape == 'position':
             try:
                 frame.read(x, self.systems, self.G.zone)
@@ -464,6 +484,9 @@ class Judge:
                 if why:
                     return why
                 kind = m[0]
+            elif self.body_of(x, b):
+                return f"this role takes a being, and `{x}` is a feature of {self.body_of(x, b)}: what is said of " \
+                       f"{self.body_of(x, b)} here holds for it"
             else:
                 return f"{x!r} is no bean of this garden, nor `self`, nor the crown, nor a being kept in a store " \
                        f"(`store:<kind>:<id>`)" if not m else f"{x!r} names a statement, not a being"
@@ -480,6 +503,55 @@ class Judge:
             return f"a body fills this role only below {spec['below']}; {x if isinstance(x, str) else kind} is a " \
                    f"{kind}, at {spec['below']}"
         return ''
+
+    # ------------------------------------------------------------------------------------------------ a body's features
+    def features(self, bid, b):
+        """The names of the features the body `bid` specifies in its own bean (`specify` of `<bid>#<feature>`), read from
+        `b` where the bean judged is that body's: what a filler of the shape `feature` may name (core 4.27)."""
+        own = b if b is not None and b.id == bid else self.G.beans.get(bid)
+        if own is None:
+            return set()
+        if own is not self.G.beans.get(bid):           # a bean judged before it is the garden's: read as it stands
+            return _specified(own.items, bid)
+        if bid not in self._features:
+            self._features[bid] = _specified(own.items, bid)
+        return self._features[bid]
+
+    def _feature(self, x, b):
+        """'' when `x` is a feature of a body: `<body>#<feature>`, a position of the body's own frame that its bean
+        specifies, or a face of one, `<body>#<feature>/<face>` (core 4.27); else why not."""
+        if not isinstance(x, str) or '#' not in x:
+            return "a feature of a body is written `<body>#<feature>`"
+        m = self.stored(x)
+        if m:                                  # a feature of a body kept in a store: its shape here, the rest there
+            return self._stored_kind(m) or ('' if self.nature(m[0]) == 'body' else
+                                            f"a feature is a part of a body, and {m[1]} is a {m[0]}, a sayable")
+        bid, _, name = x.partition('#')
+        if bid == 'self':
+            return f"a feature is written by its bean, `{b.id}#<feature>`, never `self#{name}`"
+        why = self._being(bid, {}, b)
+        if why:
+            return why
+        kind = self.kind_of(bid, b)
+        if kind is not None and self.nature(kind) != 'body':
+            return f"a feature is a part of a body, and {bid} is a {kind}, a sayable"
+        why = self.why_not('position', x, {}, b)
+        if why:
+            return why
+        if not _names_feature(name, self.features(bid, b)):
+            return f"{bid} specifies no feature `{name}`: say what it is in its bean first, `specify: {{ of: " \
+                   f"\"{bid}#{name}\", feature: <its kind> }}`"
+        return ''
+
+    def body_of(self, x, b):
+        """The body whose feature `x` is, or None."""
+        if not isinstance(x, str) or '#' not in x:
+            return None
+        m = self.stored(x)
+        if m:
+            return None                        # a statement or a feature of a being kept in a store: read there
+        bid, _, name = x.partition('#')
+        return bid if bid != 'self' and _names_feature(name, self.features(bid, b)) else None
 
     def _stored_kind(self, m):
         """'' when a pointer's kind is a kind of the law, and the bean of its id, where it has one, is of that kind."""
@@ -569,6 +641,13 @@ class Judge:
         for k, spec in list(roles.items()) + list(quals.items()):
             if k in r:
                 self.fill(where, k, spec, r[k], k in required or k in listed(ch), b)     # a choice is required too
+                if k in ('by', 'of') and 'feature' in shapes_of(spec):     # whom or what it says: in its body's bean
+                    for x in listed(r[k]):
+                        m = self.stored(x)                     # a body kept only in a store: said in its rows
+                        body = m[1] if m and m[2] else self.body_of(x, b)
+                        if body is not None and body != b.id:
+                            self.err('valency', where, f"`{k}: {x}` — what is said of a feature is said in its body's "
+                                                       f"bean, {body}")
 
     def keys(self, where, verb, v, r, counted=False):
         """What a statement's keys alone decide, whatever fills them: a key its verb's row `v` does not take; with
@@ -588,14 +667,15 @@ class Judge:
         if ch and sum(1 for k in listed(ch) if k in r) != 1:
             self.err('valency', where, f"one of {', '.join(listed(ch))}, and only one")
 
-    BODY_SAYS = ('compliance', 'shape', 'section', 'designation', 'whole')     # what `specify` says of a body (4.12)
-    FEATURE_SAYS = ('feature', 'side', 'profile', 'count')                   # and of a feature of it
+    BODY_SAYS = ('compliance', 'shape', 'section', 'whole')                  # what `specify` says of a body (4.12),
+    FEATURE_SAYS = ('feature', 'side', 'profile', 'count')                   # and of a feature of it; a designation, of both
 
     def specified(self, b):
         """Rule valency, of `specify` (core 4.12): a body is specified in its own bean — `of` is `self`, or a feature of
         it, `<its bean>#<feature>` —, once each; of the body, what a body is (its compliance — a device has none —,
-        shape, section, designation, `whole: "true"`), of a feature, its kind, and its side and profile only where its
-        kind takes them, and its count."""
+        shape, section, `whole: "true"`), of a feature, its kind, and its side and profile only where its kind takes
+        them, and its count; of either, its designation. A feature's name is no statement's id in the bean (core 4.27).
+        What is said of another body's feature, or of `self#<feature>`, is refused where the role is filled."""
         seen = {}
         kinds = self.L.mech_rows.get('features') or {}
         for i, verb, r in b.items:
@@ -605,7 +685,9 @@ class Judge:
             if not isinstance(of, str):
                 continue
             frame, _, feat = of.partition('#')
-            if frame not in ('self', b.id) or (feat and frame != b.id):
+            if feat and frame != b.id:
+                continue
+            if frame not in ('self', b.id):
                 self.err('valency', where, f"`of: {of}` — a body is specified in its own bean: `of` is `self`, or a "
                                            f"feature of it written by its bean, `{b.id}#<feature>`")
                 continue
@@ -614,6 +696,10 @@ class Judge:
                 self.err('valency', where, f"`of: {of}` is specified at [{seen[key]}] already: what a body or a feature "
                                            f"is is said once")
             seen.setdefault(key, i)
+            if feat in b.ids:
+                self.err('valency', where, f"`of: {of}` — `{feat}` is the id of statement [{b.ids[feat][0]}]: a bean's "
+                                           f"statement ids and its features' names are one set of words, so `{of}` has "
+                                           f"one reading: give one of the two another name")
             wrong = [k for k in (self.FEATURE_SAYS if not feat else self.BODY_SAYS) if k in r]
             if wrong:
                 self.err('valency', where, f"{', '.join(f'`{k}`' for k in wrong)}: "
@@ -1163,14 +1249,18 @@ class Judge:
     def _part_at(self):
         """{being: the beings it is part of, or at}: one step of each `part` and `be … at`, read once per judge — the
         garden does not change while it is judged, and the room rule asks it of every pair it compares (it was built
-        again for each pair, the whole garden walked each time)."""
+        again for each pair, the whole garden walked each time). What is at a feature of a body (`panel#3`) is in that
+        body's room, and read here as at it: a feature takes no room of its own (core 4.27)."""
         if self._up is None:
             up = {}
             for b in self.G.beans.values():
                 for _i, verb, r in b.items:
                     if (verb == 'part' and 'of' in r) or (verb == 'be' and 'at' in r):
+                        on = self._beans_in(r.get('of') if verb == 'part' else r.get('at'), b)
+                        if verb == 'be':
+                            on += [y for y in (self.body_of(v, b) for v in listed(r.get('at'))) if y is not None]
                         for x in self._beans_in(r.get('by'), b):
-                            up.setdefault(x, set()).update(self._beans_in(r.get('of') if verb == 'part' else r.get('at'), b))
+                            up.setdefault(x, set()).update(on)
             self._up = up
         return self._up
 

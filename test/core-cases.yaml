@@ -60,6 +60,7 @@ garden:
     statements:
       - say:  { by: sam, at: now }
       - come: { by: self, through: [ { someone: person, at: shop } ] }
+      - specify: { of: "home-rack#bay", feature: slot }
   nas:
     kind: host
     statements:
@@ -193,6 +194,9 @@ good:
   - { name: "a market by its MIC", bean: y59, kind: org, statements: [ { say: { by: sam, at: now } }, { name: { by: mic, of: self, as: "ABCD" } } ] }
   - { name: "a count of what an annotation names, and prices over a count, a mass and an energy, none a row", bean: y60, kind: document, statements: [ { say: { by: sam, at: now } }, { measure: { id: crates, of: self, as: number, value: { count: "300", unit: "{crate}" }, at: "2026-10-01" } }, { measure: { id: per-crate, of: self, as: money, value: { count: "1200", unit: "USD/{crate}" }, at: "2026-10-01" } }, { measure: { id: per-kg, of: self, as: money, value: { count: "3.20", unit: "EUR/kg" }, at: "2026-10-01" } }, { measure: { id: per-kwh, of: self, as: money, value: { count: "0.25", unit: "EUR/kW.h" }, at: "2026-10-01" } } ] }
   - { name: "a body specified in its own bean: its compliance, shape and designation, and a feature's kind, side, profile and count (core 4.12)", bean: y62, kind: component, statements: [ { say: { by: sam, at: now } }, { specify: { of: self, compliance: rigid, shape: bar, designation: "C45" } }, { specify: { of: "y62#g", feature: groove, side: ext, profile: rect, count: "2" } } ] }
+  # a feature as a subject (core 4.27): said in its body's bean, named, wired, linked
+  - { name: "a jack of a rack's: its kind and its wiring, its name, its address, and a link from a face of it to another feature of the rack", bean: y63, kind: rack, statements: [ { say: { by: sam, at: now } }, { specify: { of: "y63#1", feature: jack, designation: "T568B" } }, { specify: { id: second, of: "y63#2", feature: port } }, { name: { by: sam, of: "y63#1", as: "A-01" } }, { name: { by: ieee-eui48, of: "y63#2", as: "aa:bb:cc:dd:ee:02" } }, { carry: { by: "y63#1/back", through: ethernet, to: "y63#2" } }, { carry: { by: self, through: ethernet, to: "home-rack#bay/front" } } ] }
+  - { name: "a body at a slot of another is at that other: the two at one place", bean: y64, kind: part, statements: [ { say: { by: sam, at: now } }, { be: { by: self, at: "home-rack#bay", as: location } }, { be: { by: self, at: "rack-row#7", as: location } }, { be: { by: home-rack, at: "rack-row#7", as: location } } ] }
 bad:
   # rule bearer (2026-10-10): what a quantity holds for, reached through `made-of` alone
   - { rule: bearer, name: "one body is no hydraulic cylinder: a device's concept is said of a device", says: "is a device, bodies joined, and this is one body", bean: x12i, kind: component, statements: [ { say: { by: sam, at: now } }, { classify: { of: self, as: "made:hydraulic-cylinder" } } ] }
@@ -210,6 +214,11 @@ bad:
   - { rule: valency, name: "a side of a feature whose kind takes none", says: "a feature of kind face takes none", bean: x112, kind: component, statements: [ { say: { by: sam, at: now } }, { specify: { of: "x112#f", feature: face, side: ext } } ] }
   - { rule: valency, name: "a device's compliance", says: "with no compliance of its own", bean: x113, kind: host, statements: [ { say: { by: sam, at: now } }, { specify: { of: self, compliance: rigid } } ] }
   - { rule: valency, name: "a body specified twice", says: "what a body or a feature is is said once", bean: x114, kind: component, statements: [ { say: { by: sam, at: now } }, { specify: { of: self, compliance: rigid } }, { specify: { of: self, shape: bar } } ] }
+  - { rule: valency, name: "a name of a feature its body does not specify", says: "x115 specifies no feature `5`", bean: x115, kind: rack, statements: [ { say: { by: sam, at: now } }, { name: { by: sam, of: "x115#5", as: "A-05" } } ] }
+  - { rule: valency, name: "what is said of a feature said in another bean than its body's", says: "what is said of a feature is said in its body's bean, home-rack", bean: x116, kind: rack, statements: [ { say: { by: sam, at: now } }, { name: { by: sam, of: "home-rack#bay", as: "A-05" } } ] }
+  - { rule: valency, name: "a feature named by the word a statement's id has", says: "are one set of words, so `x117#bay` has one reading", bean: x117, kind: rack, statements: [ { say: { by: sam, at: now } }, { specify: { id: bay, of: "x117#bay", feature: slot } } ] }
+  - { rule: valency, name: "a feature has no owner of its own: its body's holds for it", says: "this role takes a being, and `x118#1` is a feature of x118", bean: x118, kind: rack, statements: [ { say: { by: sam, at: now } }, { specify: { of: "x118#1", feature: slot } }, { own: { by: sam, of: "x118#1" } } ] }
+  - { rule: valency, name: "a feature of a sayable", says: "a feature is a part of a body, and pot is a contract, a sayable", bean: x119, kind: rack, statements: [ { say: { by: sam, at: now } }, { carry: { by: self, through: ethernet, to: "pot#port" } } ] }
   - { rule: consent,     bean: x62, kind: contract, statements: [ { say: { by: sam, at: now } }, { agree: { by: [ada], of: self } }, { represent: { by: ada, of: ben } } ] }
   - { rule: squares,     bean: x63, kind: host, statements: [ { say: { by: sam, at: now } }, { measure: { id: m1, by: ada, of: self, as: mass, value: { count: "4", unit: kg } } }, { respond: { by: ben, of: [m1], as: confirms } }, { respond: { by: ben, of: [m1], as: disputes } } ] }
   - { rule: squares,     bean: x64, kind: host, statements: [ { say: { by: sam, at: now } }, { measure: { id: m1, by: ada, of: self, as: mass, value: { count: "4", unit: kg } } }, { measure: { id: m2, by: ben, of: self, as: mass, value: { count: "5", unit: kg } } }, { respond: { by: ada, of: [m1, m2], through: "I weighed it twice" } }, { rule: { by: sam, of: [m1, m2] } } ] }
@@ -377,6 +386,9 @@ clauses:
     - { says: "each required role is filled", bad: [x2, x3s, x3u, x3v, x3w, x3x, x3y, x3, x3c, x3d, x3e, x3f, x3f2, x3f3, x3g, x3h, x3t, x3n, x3o, x3p, x3m, x77, x79, x53, x54, x55, x107, x108, x109], good: [y60] }
     - { says: "a role takes a list only where its row says `many`", bad: [x3b] }
     - { says: "A body is specified (`specify`) in its own bean", bad: [x111, x112, x113, x114], good: [y62] }
+    - { says: "A feature that fills a role", bad: [x115, x118, x119], good: [y63] }
+    - { says: "what is said of it (`by`, `of`) is said in that bean", bad: [x116] }
+    - { says: "and its name is no statement's `id` there", bad: [x117] }
     - { says: "A product refines (`refine`) one other at most", suite: [test/core_beings.py] }
   knowing:
     - { says: "every statement of a bean is the `of` of a knowing act", bad: [x4, x5b] }
@@ -445,7 +457,7 @@ clauses:
     - { says: "and a sensitivity rated below", bad: [x22] }
   room:
     - { says: "two bodies are not in one room at once", bad: [x24] }
-    - { says: "an area holds many", good: [y12] }
+    - { says: "an area holds many", good: [y12, y64] }
     - { says: "two listening at one port", bad: [x26] }
     - { says: "and one being attending two happenings", bad: [x78] }
     - { says: "What a garden declares exclusive", bad: [x25] }

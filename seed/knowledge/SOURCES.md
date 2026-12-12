@@ -394,6 +394,9 @@ them (rule bearer).
   the law reads them as properties (`form: property`, level `property`), since the core's own `feature` is a part of a
   body, and the second as values (`form: value`). Which classes a feature describes, its type and unit, and which
   features take which values are ETIM's class-feature map, not read.
+- **Cited by the core's connecting features** (`connector`, `jack`, `terminal`, `slot`: core/law/verbs.yaml `features`,
+  the column `etim`): the properties EF001576, EF003077, EF003447, EF003597 and EF009446, and the values EV002723 and
+  EV020300, each read in the copy named above.
 - **Its licence:** ETIM's, as above: the Open Data Commons Attribution Licence, with one copy kept by its owner. So each
   machine reads ETIM's own copy, and daftar cites its codes, never its texts.
 

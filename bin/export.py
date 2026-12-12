@@ -100,14 +100,16 @@ class Export:
                 if v == 'depict' and str(r.get('of', '')).split('/', 1)[0] == being]
 
     def named_as(self, being, namespace):
-        """The name `namespace` gives the being, in its bean or a store: what a field read through `named` writes."""
+        """The name `namespace` gives the being, in its bean or a store: what a field read through `named` writes. A name
+        its bean gives a feature of it (`<being>#<feature>`, core 4.27) is that feature's."""
+        own = lambda of: not str(of).startswith(being + '#')  # noqa: E731
         b = self.garden.beans.get(being)
         for _i, v, r in (b.items if b is not None else []):
-            if v == 'name' and r.get('by') == namespace and 'held' not in r:
+            if v == 'name' and r.get('by') == namespace and 'held' not in r and own(r.get('of')):
                 return r.get('as')
         for S in self.stores:
             for v, r, _a in S.get(being):
-                if v == 'name' and r.get('by') == namespace:
+                if v == 'name' and r.get('by') == namespace and own(r.get('of')):
                     return r.get('as')
         return None
 
