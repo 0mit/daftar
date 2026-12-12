@@ -854,6 +854,14 @@ namespaces are the core's, and a mailbox and a telephone line, which may be shar
 gave crosses qualified by it (§16 item 8, daftar #92); why a name carries its birthplace is under
 `core/law/namespaces.yaml: namespaces`. A name is in the one form its namespace gives (§16 item 18, daftar #102).
 
+ONCE, WITHIN WHAT (core 4.28; why a row says so: `core/law/namespaces.yaml: namespace_shape`). One rule holds a name
+given once in the garden and one given once within a scope: the second is compared with the names of its own scope alone.
+A name that should say its scope and does not is refused, since nothing could be compared with it; `unknown` says nobody
+said, as for any role that is asked for, and such a name is compared with none. A scope on any other name is refused too:
+a reader would take the name for unique there, and no rule would hold it. And nothing is named within itself by one
+namespace, since a name read whole by following its scopes would have no end. Two namespaces may name two beings each
+within the other, since no name is read across both.
+
 ## core/law/core.yaml: rules[layers]
 
 EVERY PASS HAS A ROW, OR IT IS REFUSED (the core spec §10; ratified with the core's engine, daftar #81–#84, 2026-10-01).
@@ -5659,6 +5667,11 @@ of Trojan Source (CVE-2021-42574): a code could be made to read as another. Not 
 needs ZWNJ — only Unicode's own property, Bidi_Control (PropList.txt), so the list is the standard's and not a hand's.
 Free text keeps such characters as written, isolated where it is shown, since a writer may mean them.
 
+**Its scope is its `at`** (core 4.28). `at` is the ground a thing stands on or is kept at, and the taxis' positions are
+the sayable's own ground — «a name in its namespace» —, so a name given within a rack is at that rack. No other role
+fits: `by` is who gives the name, and a rack gives none; `of` is what is named; `from` and `to` are where an act departs
+and for whom it is. A moment is no scope, and is refused there: when a name was given is its knowing act's to say.
+
 ## core/law/namespaces.yaml: namespaces[blake3]
 
 (ratified by the operator, 2026-10-18: "all ratified", of a `blake3` namespace beside `sha-256`)
@@ -5685,6 +5698,20 @@ person's (MODEL.md, ground rule 7), and a gate can know one by its namespace, so
 
 (3.2) The checks a namespace may name are the rows of core/law/checks.yaml that read a name; the list that named them
 here is gone, stated once in the table.
+
+A NAME IS UNIQUE SOMEWHERE (core 4.28). Until now a namespace gave a name once in the whole garden or not at all, and most
+names people write on things are neither: a panel's label is unique in its rack, a room's number on its floor, an
+extension in its exchange. With no place to say so, the uniqueness was kept in the code of the page that drew the rack,
+written once for each writer, and a label written by another was not held. So the row's `once` says within what: `"true"`
+the garden, `at` the being or the feature the name is `at`, `"false"` nothing. It is one column with three values and not
+a second column beside `once`, so a reader that asks whether a name establishes an identity (`once: "true"`) is answered
+no for a scoped name, as it should be, without learning of scopes.
+
+Neighbours weighed: a flag on the being that names (a floor gives its names once), which puts it in the wrong place,
+since one giver gives names of both sorts, a label and a tag, and the uniqueness is the kind of name's; and the
+scope joined to the name in one text (`R7-P2`), which stores what can be read, and is false the day the rack is given
+another label. No namespace of the core takes `at` yet: the standards that name things within things (a building's labels,
+a plant's reference designations) are read before a row cites one, and a garden's own row needs none of them.
 
 ## core/law/namespaces.yaml: namespaces[ror]
 

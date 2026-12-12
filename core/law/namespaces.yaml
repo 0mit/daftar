@@ -1,10 +1,11 @@
 # The namespaces the standards give names in, ratified 2026-10-01 beside core.yaml (the spec's §8 and §13): who gives a
-# name, and whether it gives it once. A name given once names one being, and that is what establishes an identity (the
-# rule `names`). A maker's serials, an employer's numbers, a registry's own ids are a garden's rows, in its VOCAB.md
-# under `namespaces`, named for whoever gives them; a garden declares none of these again. A namespace's `pattern` is the
-# one form a name it gives is written in (today's anchors' `value_pattern`, carried in v1 part 12): the rule `names`
-# refuses a name out of it, and a garden's own row may give one. A name a namespace gives is an identifier, whatever its
-# pattern admits: it holds no character of Unicode's Bidi_Control (PropList.txt), which would make it read as another.
+# name, and whether it gives it once, and within what (`once`, below). A name given once in the whole garden names one
+# being, and that is what establishes an identity (the rule `names`). A maker's serials, an employer's numbers, a
+# registry's own ids are a garden's rows, in its VOCAB.md under `namespaces`, named for whoever gives them; a garden
+# declares none of these again. A namespace's `pattern` is the one form a name it gives is written in (today's anchors'
+# `value_pattern`, carried in v1 part 12): the rule `names` refuses a name out of it, and a garden's own row may give
+# one. A name a namespace gives is an identifier, whatever its pattern admits: it holds no character of Unicode's
+# Bidi_Control (PropList.txt), which would make it read as another.
 namespaces:
   - { namespace: dns,        once: "true", pattern: '^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$', meaning: "the Domain Name System (RFC 1034, RFC 1123): a fully qualified domain name, written without its final dot" }
   - { namespace: mail,       once: "false", pattern: '^[^@\s]+@[^@\s]+$', meaning: "the mail system: an address as RFC 5322 writes it (its addr-spec). A mailbox may be shared, so it names and does not establish" }
@@ -37,13 +38,18 @@ namespaces:
   - { namespace: figi,       once: "true", home: markets, pattern: '^[B-DF-HJ-NP-TV-Z]{2}G[0-9B-DF-HJ-NP-TV-Z]{8}[0-9]$', checked_by: figi-checksum, meaning: "a financial instrument's global identifier (the FIGI, a standard of the Object Management Group): two consonants, `G`, eight consonants or digits, and a check digit; given once, and never given again" }
   - { namespace: ticker,     once: "false", home: markets, pattern: '^[0-9A-Z]{4}:[0-9A-Z][0-9A-Z./-]{0,31}$', meaning: "an instrument's symbol at a market, qualified by the market's MIC: `<mic>:<symbol>`. A symbol changes with its instrument's name, and is given again once its instrument leaves the market, so it names and does not establish" }
 
-# What a row of `namespaces` may name beside its pattern: `checked_by`, a check of core/law/checks.yaml that reads a
-# name, made completely by a well-used validator (python-stdnum's ISO/IEC 7064 checks, its GS1 element strings, its
+# What a row of `namespaces` says of its names' uniqueness (`once`): `"true"`, a name names one being in the whole garden;
+# `at`, one being within a scope — the being or the feature the name's statement is `at` (core/law/core.yaml `name`), as a
+# rack's labels of its panels or a panel's of its ports: a name there says its scope, is given again in another, and
+# establishes nothing beyond it, and a name within names (`R7 · P2`) is read by following the scopes, never stored —;
+# `"false"`, a name may name many. What it may name beside its pattern: `checked_by`, a check of core/law/checks.yaml
+# that reads a name, made completely by a well-used validator (python-stdnum's ISO/IEC 7064 checks, its GS1 element strings, its
 # T.C. Kimlik No, its LEI, ISIN and FIGI, and the standard library's uuid) and run after the pattern; `kept`, where the
 # names it gives are kept when it is not git: `held`, the held store alone (bin/held.py), so that a name of it written
 # in a bean is refused (the rule `harm`); and `home`, the profile it is the namespace of (core/law/profiles.yaml): a name
 # it gives is written only where the garden takes the profile (the rule `profile`).
 namespace_shape:
+  once: ["true", at, "false"]
   kept: [held]
 
 # The columns of each table of rows above: which every row holds (`required`) and which it may (`optional`); a row holds

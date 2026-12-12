@@ -2,7 +2,8 @@
 """core_features — a feature of a body as a subject (core 4.27): `<body>#<feature>`, the shape `feature`, taken by the
 roles whose row admits it, under the four rules the face writes once.
 
-- the law: the shape; the roles that take it (`name`'s `of`, `specify`'s, `carry`'s `by` and `to`) and no other; the four
+- the law: the shape; the roles that take it (`name`'s `of` and `at`, `specify`'s `of`, `carry`'s `by` and `to`) and no
+  other; the four
   connecting rows of `features`, each citing codes of ETIM's schemes in those schemes' own forms, and rows of the fetched
   copy where this machine has one;
 - the gate (rules valency and room): a feature named, wired and linked port to port, across two beans; a face of one, at
@@ -80,9 +81,9 @@ try:
     takes = sorted((v, k) for v, row in LAW.verbs.items() for k, s in dict(row.get('roles') or {},
                                                                          **(row.get('qualifiers') or {})).items()
                    if 'feature' in shapes_of(s))
-    check("the law: `feature` is a shape of the face, and four roles take one — a name's `of`, a `specify`'s, and both ends "
-          "of a `carry`", 'feature' in {s['shape'] for s in face['shapes']}
-          and takes == [('carry', 'by'), ('carry', 'to'), ('name', 'of'), ('specify', 'of')], takes)
+    check("the law: `feature` is a shape of the face, and five roles take one — a name's `of` and its scope `at`, a "
+          "`specify`'s `of`, and both ends of a `carry`", 'feature' in {s['shape'] for s in face['shapes']}
+          and takes == [('carry', 'by'), ('carry', 'to'), ('name', 'at'), ('name', 'of'), ('specify', 'of')], takes)
     rows = LAW.mech_rows['features']
     schemes = {s['scheme']: s for s in read.data(os.path.join(ROOT, 'core', 'law', 'registries.yaml'))['knowledge_schemes']}
     cited = {f: engine.listed(r.get('etim')) for f, r in rows.items() if r.get('etim')}

@@ -321,7 +321,8 @@ def seal_core(bean, verb, sid, roles, fm, *, root=ROOT, host=None, store=None, b
     if verb == 'name' and isinstance(roles.get('by'), str):    # the store judges a name as the gate would: once sealed,
         sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))   # no gate sees it again
         from core.check import garden_law
-        why = garden_law(root).name_why(roles['by'], roles.get('as'))
+        law = garden_law(root)
+        why = law.name_why(roles['by'], roles.get('as')) or law.scope_why(roles['by'], roles.get('at'))
         if why:
             raise ValueError(f"{bean}#{sid}: {why}. Nothing was sealed")
     level = dmpass.sensitivity(fm, None, dmpass.gardener_of(root))[0]

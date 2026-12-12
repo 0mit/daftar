@@ -29,7 +29,7 @@ sys.path.insert(0, ROOT)
 sys.path.insert(0, os.path.join(ROOT, 'bin'))
 from core import frame, reach, read  # noqa: E402
 import cal as dmcal  # noqa: E402 — the calendars, which core/inforce.py and core/crosswalk.py read through the engine
-from core.law import listed, shapes_of, TRUE  # noqa: E402
+from core.law import listed, shapes_of, SCOPED, TRUE  # noqa: E402
 import importlib
 dmpass = importlib.import_module('pass')  # noqa: E402 — the one matcher of a path against a layer's pattern
 import parse as dmparse  # noqa: E402 — the one splitter of a front matter, the one reader of a garden's id, the control characters
@@ -638,6 +638,8 @@ class Judge:
         self.keys(where, verb, v, r, counted=True)
         required = listed(v.get('required'))
         ch = (v.get('choice') or {}).get('one_of')
+        if verb == 'name' and self.L.scoped(r.get('by')):          # its namespace asks its scope (rule names): `unknown`
+            required = required + [SCOPED]                         # where nobody said
         for k, spec in list(roles.items()) + list(quals.items()):
             if k in r:
                 self.fill(where, k, spec, r[k], k in required or k in listed(ch), b)     # a choice is required too
@@ -1157,30 +1159,80 @@ class Judge:
                         self.err('bearer', f"{b.id}[{i}] {verb}", f"{what} is stated of {self.norm(r['of'], b)}: {why}")
 
     def names(self, also=()):
-        """Rule `names`: a name's form, and a name its namespace gives once naming one being — over git, and with
-        `also`, the names a store gives beside it (bin/store.py), each (namespace, name, the being it names, its place,
-        where the union reads it)."""
-        given, order = {}, {bid: n for n, bid in enumerate(self.G.beans)}
+        """Rule `names`: a name's form and its scope, a name its namespace gives once naming one being — in the garden,
+        or within the scope it is `at` (`once: at`, core 4.28) —, and nothing named within itself by one namespace: over
+        git, and with `also`, the names a store gives beside it (bin/store.py), each (namespace, name — None where it is
+        given for its scope alone —, the scope or None, the being it names, its place, where the union reads it)."""
+        given, within, order = {}, {}, {bid: n for n, bid in enumerate(self.G.beans)}
+
+        def give(ns, nm, scope, being, where, at):
+            if nm is not None:
+                given.setdefault((ns, nm, scope), []).append((being, where, at))
+            if scope is not None and isinstance(being, str) and being != 'unknown':     # what it names is within its scope
+                within.setdefault(ns, {}).setdefault(being, {}).setdefault(scope, (at, where))
         for b in self.G.beans.values():
             for i, verb, r in b.items:
                 if verb != 'name':
                     continue
                 why, bidi = self.name_form(r)
-                if why:
-                    self.err('names', f"{b.id}[{i}] name", why)
-                if bidi:
+                scope_why = self.name_scope(r)
+                for x in (why, scope_why):
+                    if x:
+                        self.err('names', f"{b.id}[{i}] name", x)
+                if bidi or not isinstance(r.get('by'), str) or 'held' in r:
                     continue
-                if isinstance(r.get('by'), str) and r.get('as') != 'unknown' \
-                        and (self.L.namespaces.get(r['by']) or {}).get('once') == TRUE:     # a name nobody said names nobody
-                    given.setdefault((r['by'], r.get('as')), []).append((self.norm(r.get('of'), b), f"{b.id}[{i}] name",
-                                                                         (0, order[b.id], i)))
-        for ns, nm, being, where, at in also:
-            given.setdefault((ns, nm), []).append((being, where, at))
-        for (ns, nm), hits in given.items():
+                said = r['as'] if isinstance(r.get('as'), str) and r['as'] != 'unknown' else None   # else it names nobody
+                place = (self.norm(r.get('of'), b), f"{b.id}[{i}] name", (0, order[b.id], i))
+                if self.L.scoped(r['by']):
+                    scope = self.norm(r.get('at'), b)        # one nobody said, or nobody names, is told from no other
+                    if isinstance(scope, str) and scope != 'unknown':
+                        give(r['by'], said, scope, *place)
+                elif (self.L.namespaces.get(r['by']) or {}).get('once') == TRUE and said is not None:
+                    give(r['by'], said, None, *place)
+        for hit in also:
+            give(*hit)
+        for (ns, nm, scope), hits in given.items():
             beings = sorted({str(h[0]) for h in hits})
             if len(beings) > 1:               # TOLD AT THE LAST PLACE IT IS GIVEN, in the garden's order (Garden.read)
-                self.err('names', max(hits, key=lambda h: h[2])[1], f"{ns} gives {nm!r} once, and it names "
-                                                                    f"{', '.join(beings)}")
+                self.err('names', max(hits, key=lambda h: h[2])[1], f"{ns} gives {nm!r}{f' at {scope}' if scope else ''} "
+                                                                    f"once, and it names {', '.join(beings)}")
+        for ns, up in within.items():
+            told = set()
+            for x in up:
+                loop = [] if x in told else reach.way(x, x, lambda n: up.get(n, ()))
+                if loop:                              # told from its first name, where the last of its names is given
+                    told.update(loop)
+                    k = loop.index(min(loop))
+                    loop = loop[k:] + loop[:k + 1]
+                    last = max(up[lo][hi] for lo, hi in zip(loop, loop[1:]))
+                    self.err('names', last[1], f"{' → '.join(loop)}: {ns} names {loop[0]} within itself"
+                                               f"{', through others' if len(loop) > 2 else ''}: a name's scope is never "
+                                               f"within what it names")
+
+    def name_scope(self, r):
+        """Why the scope of one `name` statement is not what its namespace asks, or '' (core/law.py `scope_why`)."""
+        return '' if 'held' in r else self.L.scope_why(r.get('by'), r.get('at'))
+
+    def composed(self, being, namespace):
+        """The names `namespace`, which gives them within a scope, gives `being` (a bean, or a feature of one), each read
+        whole by following the scopes: a list of [(name, what it names, its scope)], the widest scope's first — a panel
+        `P2` in the rack `R7` is [('R7', rack, floor), ('P2', panel, rack)] —, one for each way up. A scope the
+        namespace gives no name ends the way. Read each time it is asked over the garden's beans, and never stored."""
+        if getattr(self, '_named_in', None) is None:
+            self._named_in = {}
+            for b in self.G.beans.values():
+                for _i, verb, r in b.items:
+                    if verb == 'name' and 'held' not in r and self.L.scoped(r.get('by')) and isinstance(r.get('as'), str) \
+                            and 'unknown' not in (r['as'], r.get('of')):
+                        self._named_in.setdefault((r['by'], self.norm(r.get('of'), b)), []).append(
+                            (r['as'], self.norm(r.get('at'), b)))
+
+        def ways(x, seen):
+            out = []
+            for nm, at in self._named_in.get((namespace, x), ()) if x not in seen else ():
+                out += [up + [(nm, x, at)] for up in (ways(at, seen | {x}) or [[]])]
+            return out
+        return ways(being, frozenset())
 
     def name_form(self, r):
         """(why, bidi) of one `name` statement: why the name it gives is not in its namespace's form ('' where it is) — a

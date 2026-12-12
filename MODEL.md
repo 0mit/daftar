@@ -248,13 +248,20 @@ A name is a statement: the namespace gives it.
 ```yaml
 - name: { by: lenovo, of: self, as: "PF-12345" }        # a maker's serial
 - name: { by: dns, of: self, as: "example.org" }        # a domain name
+- name: { by: label, of: self, as: "P2", at: rack-a }  # a label, once within its rack
 ```
 
 - A namespace is a row: the standards' are the core's (`core/law/namespaces.yaml`: `dns`, `mail`, `e164`,
   `ieee-eui48`, `uuid`, `sha-256`, `blake3`, `openpgp`, `ssh`, `wireguard`, `garden-id`, `garden`), and a garden adds its own
   in VOCAB.md — a maker's serials, an employer's numbers — named for whoever gives them.
-- A namespace's row says whether it gives a name **once**. A name given once names one being, and that is what
-  establishes an identity: the gate refuses one name given once to two beings.
+- A namespace's row says whether it gives a name **once**, and within what. `once: "true"`: a name names one being in the
+  whole garden, and that is what establishes an identity: the gate refuses one name given once to two beings. `once: at`:
+  a name names one being **within a scope**, the being or the feature the name is `at` — a panel in its rack, a port on
+  its panel, an extension in its exchange. The gate refuses it given twice there, and takes it again in another scope; it
+  establishes nothing beyond its scope. `once: "false"`: a name may name many, as a shared mailbox.
+- A name within names (`R7 · P2`) is **read** by following the scopes, and never stored: the panel says `P2` at its
+  rack, the rack `R7` at its floor, and `python3 bin/cursor.py <bean>` prints the whole. So a rack given another label
+  changes one statement.
 - In its own garden a being's name is its bean. A name that is to cross to another garden is qualified by the garden
   that gave it, `name: { by: garden, of: self, as: "<garden_id>/person:sam" }`, and a garden that takes it in keeps it
   byte for byte: its id is this garden's, or one a `garden` bean here is named by. An identifier someone else assigned

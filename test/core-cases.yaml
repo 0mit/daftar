@@ -20,6 +20,8 @@ vocab:                             # the garden's own rows, as its VOCAB.md woul
     - { namespace: garden-a, once: true }
     # dns is the core's own (core/law/namespaces.yaml): a standard, not a bean, and declared once
     - { namespace: nickname, vacant: "a case beside the garden uses it" }
+    - { namespace: label, once: at, pattern: '^[A-Z0-9][A-Z0-9-]*$' }            # once within what holds it (core 4.28)
+    - { namespace: tag, once: "false", vacant: "a case beside the garden uses it" }
   flows:
     - { flow: no-world-journal, from: world, to: journal, through: capture, grant: refused }
     - { flow: sent-out,  from: request, to: remote, through: send, grant: granted, party: shop, basis: pot }
@@ -61,6 +63,7 @@ garden:
       - say:  { by: sam, at: now }
       - come: { by: self, through: [ { someone: person, at: shop } ] }
       - specify: { of: "home-rack#bay", feature: slot }
+      - name: { by: label, of: self, as: R1, at: shop }
   nas:
     kind: host
     statements:
@@ -197,6 +200,8 @@ good:
   # a feature as a subject (core 4.27): said in its body's bean, named, wired, linked
   - { name: "a jack of a rack's: its kind and its wiring, its name, its address, and a link from a face of it to another feature of the rack", bean: y63, kind: rack, statements: [ { say: { by: sam, at: now } }, { specify: { of: "y63#1", feature: jack, designation: "T568B" } }, { specify: { id: second, of: "y63#2", feature: port } }, { name: { by: sam, of: "y63#1", as: "A-01" } }, { name: { by: ieee-eui48, of: "y63#2", as: "aa:bb:cc:dd:ee:02" } }, { carry: { by: "y63#1/back", through: ethernet, to: "y63#2" } }, { carry: { by: self, through: ethernet, to: "home-rack#bay/front" } } ] }
   - { name: "a body at a slot of another is at that other: the two at one place", bean: y64, kind: part, statements: [ { say: { by: sam, at: now } }, { be: { by: self, at: "home-rack#bay", as: location } }, { be: { by: self, at: "rack-row#7", as: location } }, { be: { by: home-rack, at: "rack-row#7", as: location } } ] }
+  # a name given once within a scope (core 4.28)
+  - { name: "one label in two scopes, a rack and a slot of it; another on a feature; the scope nobody said; and a label equal to a tag", bean: y65, kind: rack, statements: [ { say: { by: sam, at: now } }, { specify: { of: "y65#1", feature: slot } }, { specify: { of: "y65#2", feature: slot } }, { name: { by: label, of: self, as: P2, at: home-rack } }, { name: { by: label, of: nas, as: P2, at: "home-rack#bay" } }, { name: { by: label, of: "y65#1", as: P2, at: self } }, { name: { by: label, of: "y65#2", as: "02", at: self } }, { name: { by: label, of: nas, as: "02", at: unknown } }, { name: { by: tag, of: nas, as: "02" } }, { name: { by: tag, of: self, as: "02" } } ] }
 bad:
   # rule bearer (2026-10-10): what a quantity holds for, reached through `made-of` alone
   - { rule: bearer, name: "one body is no hydraulic cylinder: a device's concept is said of a device", says: "is a device, bodies joined, and this is one body", bean: x12i, kind: component, statements: [ { say: { by: sam, at: now } }, { classify: { of: self, as: "made:hydraulic-cylinder" } } ] }
@@ -354,6 +359,11 @@ bad:
   - { rule: measured, name: "a clause naming no guard of the law", says: "is no guard of the law", bean: x91, kind: contract, statements: [ { say: { by: sam, at: now } }, { can: { id: quoted, by: { someone: session }, of: "quote" } }, { forbidden: { of: quoted, through: self, clause: { guard: one-text-two-parsers } } } ] }
   - { rule: measured, name: "a guard said by a stance that neither holds nor lifts it", says: "is neither", bean: x92, kind: contract, statements: [ { say: { by: sam, at: now } }, { can: { id: shell, by: { someone: session }, of: "run in bash" } }, { permitted: { of: shell, through: self, clause: { guard: shell-is, operand: { shell: bash } } } } ] }
   - { rule: measured, name: "a guard's operand out of what it takes", says: "no code of `technology`", bean: x93, kind: contract, statements: [ { say: { by: sam, at: now } }, { can: { id: shell, by: { someone: session }, of: "run in tcsh" } }, { obligatory: { of: shell, through: self, clause: { guard: shell-is, operand: { shell: tcsh } } } } ] }
+  - { rule: names, name: "one label given twice within one scope, to a being and to a feature of another", says: "label gives 'P2' at home-rack once, and it names nas, x120#1", bean: x120, kind: rack, statements: [ { say: { by: sam, at: now } }, { specify: { of: "x120#1", feature: slot } }, { name: { by: label, of: nas, as: P2, at: home-rack } }, { name: { by: label, of: "x120#1", as: P2, at: home-rack } } ] }
+  - { rule: names, name: "a label that does not say its scope", says: "label gives a name once within a scope (`once: at`): say which", bean: x121, kind: rack, statements: [ { say: { by: sam, at: now } }, { name: { by: label, of: self, as: P2 } } ] }
+  - { rule: names, name: "a scope on a name its namespace gives once in the whole garden", says: "and dns is no such namespace: leave it out", bean: x122, kind: host, statements: [ { say: { by: sam, at: now } }, { name: { by: dns, of: self, as: "box.example.org", at: home-rack } } ] }
+  - { rule: names, name: "a scope on a name a being gives", says: "and sam is no such namespace: leave it out", bean: x123, kind: host, statements: [ { say: { by: sam, at: now } }, { name: { by: sam, of: self, as: "the old box", at: home-rack } } ] }
+  - { rule: names, name: "a body named within itself, through what it holds", says: "nas → x124 → nas: label names nas within itself, through others", bean: x124, kind: rack, statements: [ { say: { by: sam, at: now } }, { name: { by: label, of: self, as: A, at: nas } }, { name: { by: label, of: nas, as: B, at: self } } ] }
   - { rule: names, name: "an LEI whose check digits do not hold", says: "not a name lei gives", bean: x102, kind: org, statements: [ { say: { by: sam, at: now } }, { name: { by: lei, of: self, as: "506700GE1G29325QX364" } } ] }
   - { rule: names, name: "a MIC in lowercase", says: "not a name mic gives", bean: x103, kind: org, statements: [ { say: { by: sam, at: now } }, { name: { by: mic, of: self, as: "abcd" } } ] }
   - { rule: names, name: "a Central Index Key without its zeros before", says: "not a name sec-cik gives", bean: x104, kind: org, statements: [ { say: { by: sam, at: now } }, { name: { by: sec-cik, of: self, as: "42" } } ] }
@@ -430,7 +440,9 @@ clauses:
     - { says: "a position is in a declared system", bad: [x13, x13b, x13c, x13d, x13e] }
     - { says: "a day is reckoned in the garden's `zone`, and `now` is written at `at` alone", bad: [x13f] }
   names:
-    - { says: "a name its namespace gives once names one being", bad: [x14, x50, x51, x51b, x52, x102, x103, x104], good: [y58, y59] }
+    - { says: "a name its namespace gives once names one being", bad: [x14, x50, x51, x51b, x52, x102, x103, x104, x120], good: [y58, y59, y65] }
+    - { says: "A name of such a namespace says its scope, and no other name has one", bad: [x121, x122, x123] }
+    - { says: "and nothing is named within itself", bad: [x124] }
     - { says: "A garden's id is twelve hexadecimal digits", bad: [x28] }
     - { says: "A name a garden gave, qualified to cross", bad: [x29] }
     - { says: "an identifier someone else assigned is never qualified", bad: [x87] }

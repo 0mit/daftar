@@ -1824,6 +1824,31 @@ The machine at the other end says its own port, and the link from it:
   - carry:   { by: "nas#lan1", through: ethernet, to: "panel-a#3/front" }
 ```
 
+## A label: a name given once within a scope
+
+A label is unique where it is read, and nowhere else: every rack may have a panel `P2`, and every panel a port `03`. So
+the garden adds a namespace whose names are given **once within a scope** (`once: at`), and each label says its scope,
+`at`: the being or the feature it is given within.
+
+<!-- example-front-matter: VOCAB.md -->
+```yaml
+namespaces:
+  - { namespace: label, once: at, pattern: '^[A-Z0-9][A-Z0-9-]*$', meaning: "the labels written on things, each given once within what holds them: a panel's in its rack, a port's on its panel" }
+```
+
+<!-- example-statements: beans/panel-a.md -->
+```yaml
+  - say:  { by: sam, of: [own-label, port-3-label], at: now }
+  - name: { id: own-label, by: label, of: self, as: P2, at: rack-a }
+  - name: { id: port-3-label, by: label, of: "panel-a#3", as: "03", at: panel-a }
+```
+
+The gate refuses a second `P2` at `rack-a`, whether it is written new or a label is changed to it, and takes one at
+another rack. Nobody writes the whole name: `python3 bin/cursor.py "panel-a#3"` reads it by following the scopes, `P2 ·
+03`. A label nobody promised to give once — a tag a person sticks on for themselves — is a namespace of its own with
+`once: "false"`, which takes no `at`. Where a label's scope was not said, it is `at: unknown`, and is compared with no
+other.
+
 ## A store: what git cannot carry
 
 A tool that reads thousands of things off the world — a disk's files, a machine's processes — keeps them in a store,
