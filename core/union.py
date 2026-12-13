@@ -139,6 +139,7 @@ class Union:
                             ('dm_position', 2, self._position_col),    # a position's columns (core 3.3)
                             ('dm_code', 2, self._code_col),        # a code's columns (core 4.10)
                             ('dm_ended', 1, self._ended),          # a statement's window, closed (core 4.30)
+                            ('dm_body', 1, self._body),            # the body a feature is of (core 4.31)
                             ('dm_span', -1, self._span)):          # an overlap's span (core 3.3)
             db.create_function(name, k, self._guarded(fn), deterministic=True)
         self._refused = None
@@ -531,6 +532,22 @@ class Union:
             self._stmts[key] = got
         got = self._stmts[key]
         return got[STATEMENT_COLUMNS.index(col)] if got else None
+
+    def _feature_names(self):
+        """{body: the names of the features it specifies}, in git and in what the keepings hold of it: read once."""
+        if getattr(self, '_features', None) is None:
+            self._features = {}
+            st = self.statements('specify')
+            of = q(st.cols['of'][1])
+            for bean, v in self.db.execute(f"SELECT _bean, {of} FROM {q(st.name)} WHERE typeof({of}) = 'text'").fetchall():
+                if v.startswith(bean + '#'):
+                    self._features.setdefault(bean, set()).add(v[len(bean) + 1:])
+        return self._features
+
+    def _body(self, v):
+        """`dm_body`: the body whose feature, or a face of one, a name is, by the engine's one reader of it, or NULL."""
+        from core import engine
+        return engine.body_named(v, lambda bid: self._features.get(bid, ()))
 
     def _named_in(self, v, bean):
         """`dm_named`: a value, written in `bean`, as the being it names in the union (core/engine.py `norm`): `self`
@@ -932,6 +949,12 @@ class Union:
         if within is not None and within.kind != 'bean':
             raise NoSQL(f"step {sid}: `within` names a set of beings, the beans")
 
+        if within is not None:
+            self._feature_names()
+
+        def end(x):                 # A FEATURE OF A BODY IS READ AS ITS BODY (core 4.31), by the engine's one reader of it
+            return x if within is None else f"(CASE WHEN instr({x}, '#') > 0 THEN dm_body({x}) ELSE {x} END)"
+
         def inside(x, kept=None):
             if within is None:
                 return '1'
@@ -958,9 +981,9 @@ class Union:
                 for fa, wa, ka, va, xa in items(f, 'ja'):
                     for fc, wc, kc, vc, xc in items(t, 'jc'):
                         order = [] if bare else [f"{fi} AS _ef", f"{ka} AS _ea", f"{ti} AS _et", f"{kc} AS _ec"]
-                        parts.append(f"SELECT {', '.join(keys + order + [f'{va} AS a', f'{vc} AS c'])} "
-                                     f"FROM {q(st.name)} m{fa}{fc} WHERE {wa} AND {wc} AND {inside(va, xa)} AND "
-                                     f"{inside(vc, xc)}")
+                        parts.append(f"SELECT {', '.join(keys + order + [f'{end(va)} AS a', f'{end(vc)} AS c'])} "
+                                     f"FROM {q(st.name)} m{fa}{fc} WHERE {wa} AND {wc} AND {inside(end(va), xa)} AND "
+                                     f"{inside(end(vc), xc)}")
         if not parts:
             none = [] if bare else [f"NULL AS {q(c)}" for c in st.keys] + ['NULL AS _ef', 'NULL AS _ea', 'NULL AS _et',
                                                                             'NULL AS _ec']

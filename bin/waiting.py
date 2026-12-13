@@ -4,6 +4,7 @@ each time it is asked and never stored (MODEL.md: readings; manifesto: once); lo
 and the move of a queue's open entries to needs on the beans they concern.
 
     python3 bin/waiting.py [--for <person>] [--json]               # what waits
+    python3 bin/waiting.py --expected [<expectation>] [--for <person>] [--json]   # what is not as expected, each of it
     python3 bin/waiting.py --write                                  # log/pending.md's view, written from the needs
     python3 bin/waiting.py migrate [--map <file>] [--json]          # the queue's open entries placed: a count, nothing written
     python3 bin/waiting.py migrate --by <being> --write [--map <file>]   # ...and moved to the beans
@@ -26,6 +27,13 @@ WHOSE IT IS: its `from`, where that is a person; a being that is not a person (a
 keeps it (`answer … as: keeping`), else its owner; and where it names none, whoever keeps the being that needs it, else
 its owner, else the gardener. Beside them, whoever a `grant … as: ratify, class: <its class>` of the gardener's opens its
 class to. Its CLASS is the first `class <letter>` its `note` says (A to K, the Contract of Parts).
+
+WHAT IS EXPECTED AND NOT SO (core 4.31). Beside the needs, each member of an expectation, the law's or the garden's own
+(VOCAB.md `expectations`), that is not as it expects and that no person has answered (core/expect.py): told, never refused,
+and waiting on whoever keeps the being it is said of, else its owner — of an organisation, whoever keeps that —, else the
+gardener. Its name, `<bean>#<id>.<expectation>`
+or `<bean>.<expectation>`, is what a person's own `meet`, `repair` or `contingent` answers. They are read, and written into
+no view. The first of each expectation are printed; `--expected` prints every one.
 
 THE VIEW. log/pending.md, once it holds the mark `--write` writes, is a view: an entry `## <bean>#<need> · …` for each
 need that waits, written from the needs, never by hand, at the top; and below them, each entry whose heading holds no
@@ -93,18 +101,10 @@ def _ref(x, bid):
     return x if isinstance(x, str) and '#' in x else (f"{bid}#{x}" if isinstance(x, str) else None)
 
 
-def read(root=ROOT):
-    """Every need of the garden at root that waits: [{about, need, ref, what, whose, for, class, strength, blocked_by,
-    title}], in the beans' order and each bean's statements'; and beside them how many needs are dependencies. It asks
-    what holds now: a need that has ended waits on nobody and blocks nothing, and one whose `meet` has ended waits again
-    (core 4.30)."""
+def keepers_of(root=ROOT):
+    """(who keeps a bean: whoever `answer`s for it in keeping it, else its owner, as it holds now; the gardener)."""
     import seq as dmseq
     L, G = dmseq.core(root)
-    gardener = dmpass.gardener_of(root)
-
-    def person(x):
-        b = G.beans.get(x) if isinstance(x, str) else None
-        return bool(b) and L.at_rung(b.kind, 'reason')
 
     def keepers(bid):
         b = G.beans.get(bid)
@@ -114,6 +114,45 @@ def read(root=ROOT):
         owned = [str(x) for _i, v, a in items if v == 'own' and a.get('of') in (None, 'self', bid)
                  for x in listed(a.get('by')) if isinstance(x, str) and x not in L.crown]
         return kept or owned
+    return keepers, dmpass.gardener_of(root)
+
+
+def expected(root=ROOT, only=None):
+    """([{expectation, ref, about, place, what, for, answered}], {expectation: why it is not read here}): each member of an
+    expectation that is not as expected and that no person has answered (core/expect.py), for whoever keeps its being."""
+    from core import expect, reckon
+    found, unread = expect.told(reckon.Garden(root), only)
+    if not found:
+        return [], unread
+    import seq as dmseq
+    L, G = dmseq.core(root)
+    keepers, gardener = keepers_of(root)
+
+    def people(bid, seen=()):
+        """Whoever keeps the being, else its owner: a person, or of an organisation whoever keeps that."""
+        out = []
+        for k in keepers(bid):
+            b = G.beans.get(k)
+            if b is not None and k not in seen and k != bid:
+                out += [k] if L.at_rung(b.kind, 'reason') else people(k, (*seen, bid))
+        return out
+    return [{'expectation': t.expectation, 'ref': t.ref, 'about': t.bean, 'place': t.place, 'what': t.words,
+             'for': sorted(set(people(t.bean) if t.bean else [])) or ([gardener] if gardener else []),
+             'answered': [f"{v} at {p}" for v, p in t.answered]} for t in found], unread
+
+
+def read(root=ROOT):
+    """Every need of the garden at root that waits: [{about, need, ref, what, whose, for, class, strength, blocked_by,
+    title}], in the beans' order and each bean's statements'; and beside them how many needs are dependencies. It asks
+    what holds now: a need that has ended waits on nobody and blocks nothing, and one whose `meet` has ended waits again
+    (core 4.30)."""
+    import seq as dmseq
+    L, G = dmseq.core(root)
+    keepers, gardener = keepers_of(root)
+
+    def person(x):
+        b = G.beans.get(x) if isinstance(x, str) else None
+        return bool(b) and L.at_rung(b.kind, 'reason')
 
     met, strength, needs, ratifiers = set(), {}, [], {}
     for bid, b in G.beans.items():
@@ -183,6 +222,32 @@ def _strength(x):
         return f"blocked by {', '.join(x['blocked_by'])}"
     return {'blocks': 'it blocks', 'contingent': 'parked: it does not block',
             'impossible': 'it cannot be met'}[x['strength']]
+
+
+FEW = 12            # how many members of an expectation a reading of everything prints; `--expected` prints each
+
+
+def text_expected(told, unread, who=None, few=None):
+    """What is not as expected, as a person or a model reads it: by expectation, each member by the name an answer is of."""
+    say, out = dmparse.said, []
+    mine = [x for x in told if not who or who in x['for']]
+    for name in sorted({x['expectation'] for x in mine}):
+        these = [x for x in mine if x['expectation'] == name]
+        out.append(f"expected, and not so: {name}, {len(these)}")
+        for x in these[:few]:
+            out.append(say(f"    {x['ref'] or x['place']} · {x['what']}"
+                           + (f" — for {', '.join(x['for'])}" if x['for'] and not who else '')
+                           + (f" — answered by {', '.join(x['answered'])}, which no person's own `say` knows"
+                              if x['answered'] else '')
+                           + ('' if x['ref'] else " — it has no name to answer it by: give the statement an `id`")))
+        if few is not None and len(these) > few:
+            out.append(f"    … and {len(these) - few} more: `python3 bin/waiting.py --expected {name}` prints each")
+    if mine:
+        out.append("    each is told and never refused; a person's own `meet`, `repair` or `contingent` (it stays as it is) of "
+                   "its name, known by their `say`, answers it")
+    for name, why in sorted(unread.items()):
+        out.append(say(f"expected, and not read here: {name} — {why}"))
+    return out
 
 
 def text(items, dependencies, who=None, left=0):
@@ -613,12 +678,29 @@ def main(argv):
               "waiting: log/pending.md unchanged" + ('' if MARK in _read(os.path.join(ROOT, PENDING)) else
                                                      " — it holds no mark of the view (`migrate` writes it)"))
         return 0
-    items, dependencies = read(ROOT)
     who = opt('--for')
+    if '--expected' in argv:
+        name = opt('--expected')
+        name = None if name is None or name.startswith('--') else name
+        import seq as dmseq
+        names = list(dmseq.core(ROOT)[0].expectations)
+        if name is not None and name not in names:
+            raise SystemExit(f"waiting: `{name}` is no expectation of the law or of this garden's: {', '.join(names)}")
+        told, unread = expected(ROOT, {name} if name else None)
+        if '--json' in argv:
+            print(json.dumps([x for x in told if not who or who in x['for']], ensure_ascii=False, indent=1))
+        else:
+            lines = text_expected(told, unread, who)
+            print('\n'.join(lines) if lines else f"expected, and so: {name or ', '.join(names)}")
+        return 0
+    items, dependencies = read(ROOT)
     if '--json' in argv:
         print(json.dumps([x for x in items if not who or who in x['for']], ensure_ascii=False, indent=1))
     else:
         print(text(items, dependencies, who, open_left(ROOT)))
+        more = text_expected(*expected(ROOT), who, FEW)
+        if more:
+            print('\n' + '\n'.join(more))
     return 0
 
 

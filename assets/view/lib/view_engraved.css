@@ -11,6 +11,7 @@
 .eg-lead{padding:6px 10px;border-inline-start:3px solid var(--line,#cfd8e2);margin-block-end:6px}
 .eg-lead.eg-late{border-inline-start-color:#f85149}
 .eg-lead-why{color:var(--muted,#5a6a7b);font-size:.9em}
+.eg-member{padding-block:8px;border-block-start:1px solid var(--line,#cfd8e2)}.eg-ref{font-size:.85em;overflow-wrap:anywhere;user-select:all}
 .eg-late-word{color:#f85149}
 .eg-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-block:6px}
 .eg-layouts,.eg-nav{display:inline-flex;gap:4px}

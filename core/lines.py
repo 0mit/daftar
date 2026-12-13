@@ -36,24 +36,13 @@ sys.path.insert(0, os.path.join(ROOT, 'bin'))
 import parse as dmparse  # noqa: E402 — the one reader of a coding
 
 KEBAB = re.compile(r'^[a-z0-9]+(-[a-z0-9]+)*$')
-FLAGS = ('exit', 'resumes', 'final', 'machine', 'digits', 'back', 'convention')   # what a form writes `true`, a tool reads True
+FLAGS = ('exit', 'resumes', 'final', 'machine', 'digits', 'back', 'convention', 'last', 'first')   # what a form writes
+#                                                                                      `true`, a tool reads True
 HEADER_PATHS = ('kind', 'bean', 'title', 'summary', 'tags', 'details')   # a reading's path starts here, or at a verb
 DERIVED_KEYS = ('book',)          # what the view reads beside a statement, never written: a payment's bookings (part 12b)
 SIGNS = {'=': 'is', '∈': 'in', '≥': 'at_least', '≤': 'at_most', '∃': 'exists', '∄': 'absent'}    # the core's sign
 NEW_SIGNS = ('≠', '<', '>')                                            # signs the core reads that today's words lack
 GRAPH = re.compile(r'^([a-z0-9][a-z0-9._-]*)@([0-9a-f]{7,40})$')     # a position of git-object-graph: <repo>@<commit>
-
-
-def typed(x):
-    """A form's value as a tool reads it: every `true` of a flag a boolean, a whole `count` a number (a recurrence
-    strides by one), the rest as written."""
-    if isinstance(x, dict):
-        return {k: (True if k in FLAGS and v == 'true' else False if k in FLAGS and v == 'false'
-                    else int(v) if k == 'count' and isinstance(v, str) and v.isdigit() and v.isascii() else typed(v))
-                for k, v in x.items()}
-    if isinstance(x, list):
-        return [typed(v) for v in x]
-    return x
 
 
 def _listed(x):
@@ -143,8 +132,15 @@ def readings_of(b):
     out = {}
     for _i, r in _live(b, 'reckon'):
         if isinstance(r.get('id'), str) and isinstance(r.get('reading'), dict):
-            out[r['id']] = dict(worded(typed(r['reading'])), **({'note': r['note']} if 'note' in r else {}))
+            out[r['id']] = dict(as_read(r['reading']), **({'note': r['note']} if 'note' in r else {}))
     return out
+
+
+def as_read(reading):
+    """A reading as the reckoner takes it, whoever wrote it — a bean's `reckon`, a rule or an expectation, the law's or a
+    garden's: its counts numbers and its flags truths, its conditions in the reader's words. One form, so one reading
+    answers one way wherever it is read (core 4.31)."""
+    return worded(typed(reading))
 
 
 def worded(entry):
@@ -186,15 +182,19 @@ def weighings_of(b):
     return out
 
 
-def view(b, G):
-    """A bean as the read tools read it: its header, each verb's statements (their roles, as `<verb>: [...]`), and its
-    lines in the shape today's terms held them — `series`, `steps`, `courses`, `moves`, `selections` — with its clauses
-    (`clauses`, core/measures.py, part 7). Its verbs hold what holds now: a path reads no statement that has ended, and a
-    reading asks for what was held by `select … during: ever` (core/reckon.py, core 4.30)."""
-    v = {k: b.header[k] for k in ('kind', 'title', 'summary', 'tags', 'details') if k in b.header}
-    v['bean'] = b.id
+def said(b, booked=False):
+    """A bean as every path of a reading reads it: its header and, by verb, the statements that hold now (their roles, as
+    `<verb>: [...]`) — what has ended a reading asks for by `select … during: ever` (core 4.30). The gate's rules and a
+    bean's own readings are read over this one view (core 4.31); beside it, `booked`, a bean's own reading finds a
+    payment's bookings under the payment (`book`), where a rule reads the `book` statements."""
+    v = {'bean': b.id}
+    for k in ('kind', 'title', 'summary', 'tags', 'details'):
+        if k in b.header:
+            v[k] = b.header[k]
     for _i, verb, r in b.current:
         v.setdefault(verb, []).append(r)
+    if not booked or 'book' not in v or 'pay' not in v:
+        return v
     # A PAYMENT'S BOOKINGS, read beside it (v1 part 12b): each `book` of a `pay` that says where it goes, as an account
     # and its share or amount, so a reading apportions what was paid over the accounts it was booked to — derived here,
     # never written. A booking that names only where it comes from, or books a move in the reverse sense, places no
@@ -203,15 +203,22 @@ def view(b, G):
     for _i, r in _holding(b, 'book'):
         if isinstance(r.get('of'), str) and r.get('to') is not None:
             books.setdefault(r['of'].split('#')[-1], []).append(r)
-    if books and v.get('pay'):
-        def booked(x, unit):
-            s = x.get('share')
-            if isinstance(s, dict) and str(s.get('unit')) == unit and unit != '1':
-                return {'code': x.get('to'), 'amount': s}
-            return {'code': x.get('to'), 'share': str(s.get('count') if isinstance(s, dict) else (s if s is not None else '1'))}
-        v['pay'] = [dict(r, book=[booked(x, str((r.get('of') or {}).get('unit'))) for x in books[r['id']]])
-                    if isinstance(r.get('id'), str) and r['id'] in books and isinstance(r.get('of'), dict) else r
-                    for r in v['pay']]
+
+    def placed(x, unit):
+        s = x.get('share')
+        if isinstance(s, dict) and str(s.get('unit')) == unit and unit != '1':
+            return {'code': x.get('to'), 'amount': s}
+        return {'code': x.get('to'), 'share': str(s.get('count') if isinstance(s, dict) else (s if s is not None else '1'))}
+    v['pay'] = [dict(r, book=[placed(x, str((r.get('of') or {}).get('unit'))) for x in books[r['id']]])
+                if isinstance(r.get('id'), str) and r['id'] in books and isinstance(r.get('of'), dict) else r
+                for r in v['pay']]
+    return v
+
+
+def view(b, G):
+    """A bean as the read tools read it: its header and its verbs (`said`), and its lines in the shape today's terms held
+    them — `series`, `steps`, `courses`, `moves`, `selections` — with its clauses (`clauses`, core/measures.py, part 7)."""
+    v = said(b, booked=True)
     from core import measures
     for key, got in (('series', series_of(b)), ('steps', steps_of(b)), ('courses', courses_of(b, G)),
                      ('moves', [m for _i, m in moves_of(b)]), ('selections', readings_of(b)),
@@ -466,7 +473,7 @@ def problems(J, b):
             got = attrs_problems(f"{where}.reading", r.get('reading'), forms.get('reading') or {})
             out += got
             if not got:
-                out += reading_problems(where, r['reading'], lw(), L.verbs)
+                out += reading_problems(where, r['reading'], lw(), L.verbs, L)
         elif verb == 'move':
             out += _move_problems(where, r, b, G)
         elif verb == 'pin':
@@ -485,50 +492,177 @@ def problems(J, b):
     return out
 
 
-def reading_problems(where, reading, law, verbs=None):
-    """A reading's steps against the closed list (reckon's check), its conditions in the core's signs, and its paths
-    read over statements: from a bean's header or a verb, or — where the step reads statements (`entries`) — from a
-    statement's roles and keys."""
+# WHAT A STEP'S MEMBERS HOLD, read from the steps before it (core 4.31): the one grammar's check of a path, for the law's
+# rules and expectations, a garden's own and a bean's readings alike. A shape is ANY, whatever a path reads there; or a
+# mapping of names, each with its shape, `''` the rest of it: a bean's (its header, its verbs) or a statement's (its
+# roles and keys). What `describe`, `gather`, `either`, `join`, `overlap`, `cycle` and `reach` give is read under its name.
+ANY = None
+BEAN, STATEMENT = {'': 'bean'}, {'': 'statement'}
+KEYS = ('id', 'while', 'during', 'why', 'note', 'held', 'by', 'of', 'through', 'to', 'from', 'at', 'as')
+SAME = ('intersect', 'minus', 'first', 'last', 'order', 'group', 'within')     # what gives the members of its `of`
+OWN_PATHS = {'describe': ('at',), 'gather': ('by',), 'first': ('by',), 'last': ('by',), 'either': ('paths',),
+             'overlap': ('by', 'from', 'to'), 'cycle': ('from', 'to'), 'reach': ('at',)}    # beside `path`, `amount`, `over`
+SERIES = re.compile(r'^[a-z0-9][a-z0-9_-]*#[a-z0-9][a-z0-9_-]*$')              # a statement named: `<bean>#<id>`
+
+
+def _texts(x):
+    return [x] if isinstance(x, str) else [p for p in x if isinstance(p, str)] if isinstance(x, list) else []
+
+
+def _named(shape, **names):
+    """The members of `shape` with the names a step reads beside what they hold."""
+    return ANY if shape is ANY else dict(shape, **names)
+
+
+def _statement_keys(verbs):
+    return set(KEYS) | {q for v in verbs.values() if isinstance(v, dict) for q in (v.get('qualifiers') or {})}
+
+
+class Shapes:
+    """The steps of a reading, each with what its members hold (`env`) and whether a member has a place a refusal is told
+    at (`placed`: a statement, a bean, a row of the garden's), and what is wrong with the paths they read (`out`)."""
+
+    def __init__(self, where, reading, verbs, L=None, earlier=None, derived=DERIVED_KEYS):
+        self.where, self.verbs, self.keys = where, verbs or {}, _statement_keys(verbs or {}) | set(derived)
+        self.env, self.placed, self.out = {}, {}, []
+        from core import reckon as dmreckon
+        self.cols = dict.fromkeys(dmreckon.described(L), ANY) if L is not None else ANY      # a description's columns
+        for d in reading.get('inputs') or [] if isinstance(reading.get('inputs'), list) else []:
+            if not isinstance(d, dict) or not isinstance(d.get('name'), str):
+                continue
+            n, f = d['name'], d.get('from')
+            o = d.get('origin') if isinstance(d.get('origin'), dict) else {}
+            if isinstance(f, dict):                       # a step of a rule before it, as that rule's steps give it
+                was = (earlier or {}).get(f.get('rule'))
+                got = Shapes('', was, verbs, L, earlier, derived) if isinstance(was, dict) else None
+                self.env[n] = got.env.get(f.get('step')) if got else ANY
+                self.placed[n] = bool(got and got.placed.get(f.get('step')))
+            elif o.get('act') == 'say' and o.get('by') == 'law':
+                cols = L.table_columns(n) if L is not None else None
+                self.env[n] = ANY if cols is None else dict.fromkeys(cols, ANY)
+                self.placed[n] = n == 'rows'
+        for s in reading.get('steps') or [] if isinstance(reading.get('steps'), list) else []:
+            if isinstance(s, dict):
+                got = self.step(s)
+                if isinstance(s.get('id'), str):
+                    self.env[s['id']], self.placed[s['id']] = got
+
+    def _of(self, s, key):
+        """(the shape of the members `key` names, whether each has a place)."""
+        n = s.get(key)
+        return (self.env.get(n, ANY), self.placed.get(n, False)) if isinstance(n, str) else (ANY, False)
+
+    def step(self, s):
+        """(shape, placed) of what the step `s` gives, the paths it reads judged on the way."""
+        op, at = s.get('op'), f"{self.where}.reading.steps[{s.get('id')}]"
+        of, placed = self._of(s, 'of') if 'of' in s else (BEAN, op == 'select')
+        shape = of
+        if op == 'select' and isinstance(s.get('entries'), str):
+            self.out += path_problems(f"{at}.entries", s['entries'], self.verbs)
+            if 'during' in s and s['entries'] not in self.verbs:                                       # (core 4.30)
+                self.out.append((f"{at}.during", f"asks for the statements of a verb that were held, the ended among them, "
+                                                 f"and `entries: {s['entries']}` is no verb"))
+            shape, placed = STATEMENT, s['entries'] in self.verbs
+        for c in s.get('where') or [] if isinstance(s.get('where'), list) else []:
+            if isinstance(c, dict) and isinstance(c.get('path'), str) and c['path'] != 'move':
+                self.path(at, c['path'], shape)
+        for k in ('path', 'amount', 'over') + OWN_PATHS.get(op, ()):
+            for p in _texts(s.get(k)):
+                self.path(f"{at}.{k}", p, shape)
+        if op == 'reach' or (op == 'cycle' and s.get('with')):
+            edges, _p = self._of(s, 'through' if op == 'reach' else 'with')
+            for k in ('from', 'to'):
+                for p in _texts(s.get(k)):
+                    self.path(f"{at}.{k}", p, edges)
+        name = s.get('as')
+        if op == 'join' and 'of' in s:
+            other, _p = self._of(s, 'with')
+            for p, q in (s['on'].items() if isinstance(s.get('on'), dict) else ()):
+                self.path(f"{at}.on", p, of)
+                if isinstance(q, str):
+                    self.path(f"{at}.on", q, other)
+            if s.get('keep') in ('matched', 'unmatched'):
+                return of, placed
+            return ({name[0]: of, name[1]: other} if isinstance(name, list) and len(name) == 2
+                    and all(isinstance(x, str) for x in name) else ANY), placed
+        if op == 'overlap':
+            return ({name[0]: of, name[1]: of} if isinstance(name, list) and len(name) == 2
+                    and all(isinstance(x, str) for x in name) else ANY), placed
+        if op == 'describe' and isinstance(name, str):
+            return _named(of, **{name: self.cols}), placed
+        if op == 'gather' and isinstance(name, str):
+            return _named(of, **{name: {'values': ANY, 'count': ANY}}), placed
+        if op == 'either' and isinstance(name, str):
+            return _named(of, **{name: ANY}), placed
+        if op == 'cycle':
+            return _named(of, start=ANY, next=ANY, way=ANY, loop=ANY), placed
+        if op == 'reach':
+            return {'start': ANY, 'reached': ANY, 'way': ANY}, False
+        if op == 'union':
+            other, p2 = self._of(s, 'with')
+            both = ANY if of is ANY or other is ANY or of.get('') != other.get('') else dict(other, **of)
+            return both, placed and p2
+        if op == 'select' or op in SAME:
+            return shape, placed
+        return ANY, False
+
+    def path(self, where, text, shape):
+        """Judge the path `text` read from a member of `shape`: each name in it one the member holds, as far as the steps
+        before it say what that is."""
+        try:
+            segs = dmparse.path_read(text)
+        except ValueError:
+            return                                        # what is no path is `check_selection`'s to refuse
+        cur, under = shape, ''
+        for s in segs:
+            if s.bean or s.follow:
+                cur, under = BEAN, ''
+            if cur is ANY:
+                continue
+            if s.star:
+                cur = ANY
+                continue
+            if s.key and s.key in cur:
+                cur, under = cur[s.key], f"{under}{s.key}."
+                continue
+            rest, names = cur.get(''), sorted(k for k in cur if k)
+            if rest == 'bean':
+                got = path_problems(where, s.key, self.verbs)
+            elif rest == 'statement':
+                got = [] if s.key in self.keys else [(where, f"`{text}` is no role or key of the statements this step "
+                                                             f"reads: {', '.join(sorted(self.keys))}"
+                                                             + (f"; nor a name a step gave them: {', '.join(names)}" if names else ''))]
+            else:
+                got = [(where, f"`{text}`: `{s.key}` is no column of `{under[:-1]}`, which holds {', '.join(names)}" if under
+                        else f"`{text}`: what this step reads holds {', '.join(names)}, and no `{s.key}`")]
+            if got:
+                self.out += [(w, m.replace(f"`{s.key}` reads today's", f"`{text}` reads today's")) for w, m in got]
+                return
+            cur = ANY
+
+
+def reading_problems(where, reading, law, verbs=None, L=None, earlier=None):
+    """What is wrong with a reading, whoever states it: its steps against the closed list (reckon's check), its conditions
+    in the core's signs, and every path it reads against what the steps before it give (`Shapes`)."""
     from core import reckon as dmreckon
     out = []
-    verbs = verbs or {}
-    keys = {'id', 'while', 'during', 'why', 'note', 'held', 'by', 'of', 'through', 'to', 'from', 'at', 'as'} | {
-        q for v in verbs.values() if isinstance(v, dict) for q in (v.get('qualifiers') or {})} | set(DERIVED_KEYS)
-    reads = {}                                         # step id -> 'statement' where its members are statements
     for s in reading.get('steps') or [] if isinstance(reading.get('steps'), list) else []:
         if not isinstance(s, dict):
             continue
-        of = s.get('of') if isinstance(s.get('of'), str) else None      # an input names no earlier step
-        member = 'statement' if s.get('entries') or reads.get(of) == 'statement' else 'bean'
-        if isinstance(s.get('id'), str):
-            reads[s['id']] = 'statement' if s.get('entries') else reads.get(of, 'bean')
-        top = keys if member == 'statement' else None
+        at = f"{where}.reading.steps[{s.get('id')}]"
         for c in s.get('where') or [] if isinstance(s.get('where'), list) else []:
             if not isinstance(c, dict):
                 continue
             for k in c:
-                if k in dmreckon_words():
-                    out.append((f"{where}.reading.steps[{s.get('id')}]",
-                                f"`{k}` is written by its sign in the core: `{WORD_SIGN[k]}`"))
+                if k in WORD_SIGN:
+                    out.append((at, f"`{k}` is written by its sign in the core: `{WORD_SIGN[k]}`"))
             for k in ('reached', 'at_step'):
-                if k in c and not (isinstance(c[k], str) and re.match(r'^[a-z0-9][a-z0-9_-]*#[a-z0-9][a-z0-9_-]*$', c[k])):
-                    out.append((f"{where}.reading.steps[{s.get('id')}]",
-                                f"`{k}` names the step as a statement of its walk, `<walk>#<step>` — not {c[k]!r}"))
-            if isinstance(c.get('path'), str) and c['path'] != 'move':
-                out += path_problems(f"{where}.reading.steps[{s.get('id')}]", c['path'], top or verbs)
-        for k in ('path', 'amount', 'over'):
-            if isinstance(s.get(k), str):
-                out += path_problems(f"{where}.reading.steps[{s.get('id')}].{k}", s[k], top or verbs)
-        if isinstance(s.get('entries'), str):
-            out += path_problems(f"{where}.reading.steps[{s.get('id')}].entries", s['entries'], verbs)
-        if 'during' in s and isinstance(s.get('entries'), str) and s['entries'] not in verbs:     # (core 4.30)
-            out.append((f"{where}.reading.steps[{s.get('id')}].during",
-                        f"asks for the statements of a verb that were held, the ended among them, and `entries: "
-                        f"{s['entries']}` is no verb"))
-        if isinstance(s.get('series'), str) and not re.match(r'^[a-z0-9][a-z0-9_-]*#[a-z0-9][a-z0-9_-]*$', s['series']):
-            out.append((f"{where}.reading.steps[{s.get('id')}].series",
-                        f"a series is named as a statement, `<bean>#<id>` — not {s['series']!r}"))
-    for level, text in dmreckon.check_selection(where + '.reading', worded(typed(reading)), law):
+                if k in c and not (isinstance(c[k], str) and SERIES.match(c[k])):
+                    out.append((at, f"`{k}` names the step as a statement of its walk, `<walk>#<step>` — not {c[k]!r}"))
+        if isinstance(s.get('series'), str) and not SERIES.match(s['series']):
+            out.append((f"{at}.series", f"a series is named as a statement, `<bean>#<id>` — not {s['series']!r}"))
+    out += Shapes(where, reading, verbs, L, earlier).out
+    for level, text in dmreckon.check_selection(where + '.reading', as_read(reading), law):
         if level == 'error':
             out.append((where, text))
     return out
@@ -537,21 +671,12 @@ def reading_problems(where, reading, law, verbs=None):
 WORD_SIGN = {w: s for s, w in SIGNS.items()}
 
 
-def dmreckon_words():
-    return WORD_SIGN
-
-
-def path_problems(where, path, starts=()):
-    """A reading's path over statements: over a bean it starts at a key of the header or at a verb's statements
-    (`pay.of`), on this bean or on another (`<bean>:<path>`); over a statement, at one of its roles or keys (`starts`
-    a set). Anything else is today's words, refused by name."""
+def path_problems(where, path, verbs=()):
+    """A path read from a bean: it starts at a key of the header or at a verb's statements (`pay.of`), on this bean or on
+    another (`<bean>:<path>`). Anything else is today's words, refused by name."""
     rest = path.split(':', 1)[1] if ':' in path.split('.', 1)[0] else path
-    first = re.split(r'[.\[]', rest, 1)[0]
-    if isinstance(starts, set):
-        if first in starts:
-            return []
-        return [(where, f"`{path}` is no role or key of the statements this step reads: {', '.join(sorted(starts))}")]
-    if first in HEADER_PATHS or first in starts:
+    first = re.split(r'[.\[]', rest, maxsplit=1)[0]
+    if first in HEADER_PATHS or first in verbs:
         return []
     return [(where, f"`{path}` reads today's words: in the core a path starts at {', '.join(HEADER_PATHS)}, or at a "
                     f"verb's statements (`pay.of`, `move.at`, `agree.by`)")]

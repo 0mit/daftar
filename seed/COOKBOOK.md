@@ -930,6 +930,42 @@ exclusive:
   - { verb: attend, why: "one tiler is never on two jobs over the same days" }
 ```
 
+`exclusive` is one rule a garden may add; any other is a **reading** of the garden's own (MODEL.md, *A garden's own checks*).
+A **rule** refuses, and an **expectation** only tells. Say the workshop wants no nickname given to two beings, and expects a
+person to have said where each machine stands:
+
+```yaml
+namespaces:
+  - { namespace: nickname, once: "false", meaning: "what the workshop calls its machines" }
+rules:
+  - rule: one-nickname
+    says: "a nickname is given to one being alone, so a job sheet names one machine"
+    reading:
+      steps:
+        - { id: names, op: select, entries: name, where: [ { path: by, "=": nickname } ] }
+        - { id: given, op: gather, of: names, by: as, path: of, as: held, last: "true" }
+        - { id: twice, op: select, of: given, where: [ { path: held.count, "≥": { count: "2", unit: item } } ] }
+      refuse:
+        - { of: twice, at: as, message: "{as} names {held.values:set}" }
+expectations:
+  - expectation: place-said
+    says: "where a machine stands, a person has said"
+    reading:
+      steps:
+        - { id: places, op: select, entries: be, where: [ { path: as, "=": place } ] }
+        - { id: st, op: describe, of: places, as: st }
+        - { id: says, op: select, entries: say }
+        - { id: what, op: describe, of: says, at: of, as: what }
+        - { id: unsaid, op: join, of: st, with: what, "on": { st.place: what.place }, keep: unmatched }
+      tell:
+        - { of: unsaid, message: "{by} is at {at}, and no person has said so" }
+```
+
+The gate refuses a second machine of one nickname as it refuses what the law refuses. The expectation refuses nothing:
+`python3 bin/waiting.py --expected` tells each place no person has said, `saw#stands.place-said`, and Sam answers one by
+saying it (`say: { by: sam, of: [stands], at: now }`), or that it stays as it is: `contingent: { id: fine, of:
+stands.place-said }`, known by Sam's own `say`. What a tool's own code checks belongs here, once, where every writer meets it.
+
 The workshop is an organisation; its phone is written as the world dials it, `+` and the country code first (E.164).
 
 <!-- example: beans/tile-workshop.md -->

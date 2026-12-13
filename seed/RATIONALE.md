@@ -7495,3 +7495,46 @@ Neighbours weighed: two verbs opened for a port alone, which leaves the next ver
 for every port, which gives a dependent part an owner and a place, and for a dozen panels made hundreds of beans and a
 gate several times slower; and leaving a port's wiring and name as a page's own codes, which no reader of the garden
 sees. Other models name such parts the same way: a subject nested in the thing it is a part of.
+
+## core/law/core.yaml: expectations
+
+2026-12-13, core 4.31. Why a garden's checks are of two kinds and the gate still has no warnings. A check that refuses and
+one that only reports were both kept in tools' own code: one rule stood in three places and they did not agree, and a
+writer who used another door was held by none of them. A warning tier in the gate was weighed and set aside, for the
+reasons already written here: a warning every writer meets for doing right, or one that outlives its fix, teaches a reader
+to read past warnings. So what refuses is a rule, in the gate. What does not refuse is no finding at all but a need, which
+the law could already keep, tell and have answered by the person whose it is: an expectation is a need of every member of a
+reading. A person's answer ends the telling, and a person's alone, since an agent that could silence what it was told
+would be judging its own work. `contingent` is the answer for what is seen and kept: the square already said of a need that
+it does not block.
+
+**The name.** An answer must name one expectation of one member: naming the member alone would silence every expectation of
+it, and would say of the statement itself that it may fail to be. `<statement>.<expectation>` follows `<statement>.during`,
+the name of a statement's window: after the dot stands what is said of the statement, never another statement. So an
+expectation takes no name a statement's key has.
+
+**What an answer covers.** It stands until it ends, for the statement it names. A change ends a statement and states the next
+under an id of its own, so what is new is told anew; a statement corrected in its place keeps the answer it had.
+
+**`consent-holds`.** A word that keeps a person's name here may end for reasons that say nothing of the name: a job done, a
+sale made. Refusing then would stop a garden's saves at each. Keeping the name in silence would let a withdrawn consent pass
+unseen. So it is told, until the person is written under an opaque id, gives a word again, or somebody answers that it stays.
+
+## core/law/lines.yaml: selection_form.tell
+
+2026-12-13, core 4.31. Why `tell` is beside `refuse` and not a flag on it. The two lead to different doors: a step named by
+`refuse` stops a commit. A flag on one key would make the difference between stopping and telling one word deep in a row,
+where a reader misses it. An expectation may read the clock, since it stops nothing; a rule may not, or a garden would pass
+one day and fail the next with nothing written between. Neither reads a store: what one host keeps another does not, and
+both must read the same wherever they are read.
+
+**What a bean's own reading begins at stays as it was**: the documents of `beans/` itself, and not those of `mappings/` or of a
+folder in `beans/`, which a rule reads. Reading them alike was built and measured: gardens grant writing, or a page,
+over "every bean" by such a reading, and each grant would have come to cover documents its gardener had not seen it cover.
+What a release reads more of, a grant gives more of; that is the gardener's to say.
+
+## core/law/lines.yaml: operations[cycle]
+
+2026-12-13, core 4.31. Why an end that is a feature is read as its body. A feature is where its body is (core 4.27), so a
+body placed at a feature of its own is placed at itself; read as a name of its own, `panel#5` was no bean, and the edge was
+left out. It is read by the engine's one reader of a feature's name, which the reckoner and the store's SQL both call.

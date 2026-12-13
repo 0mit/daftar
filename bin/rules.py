@@ -118,6 +118,12 @@ def core_rules(argv):
         _title(f"THE RULES — {len(L.rules)}, each strict: a breach is an error, and there are no warnings")
         for r in L.face.get('rules') or []:
             _say(f"  {str(r.get('rule')):12} {r.get('says')}")
+        for n, r in L.garden_rules.items():
+            _say(f"  {n:12} {r.get('says')} (this garden's own, VOCAB.md `rules`)")
+        _title(f"THE EXPECTATIONS — {len(L.expectations)}, each told and never refused: `python3 bin/waiting.py --expected`")
+        for n, r in L.expectations.items():
+            _say(f"  {n:12} {r.get('says')}" + (" (this garden's own, VOCAB.md `expectations`)"
+                                                if n in L.garden_expectations else ''))
         _title("THE STATEMENT — one verb, its roles from the seven, each filler of a shape")
         for r in L.face.get('roles') or []:
             _say(f"  {str(r.get('role')):8} {r.get('meaning')}")

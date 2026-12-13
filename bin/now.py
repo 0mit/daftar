@@ -12,6 +12,8 @@ handover, read from the garden each time it is asked and never stored (MODEL.md:
   waiting    what waits on the gardener: each need not met on the bean it concerns that is the gardener's, as
              bin/waiting.py reads it, by its bean and id, its class, what it asks and how badly; and how many entries
              of log/pending.md are still open and not moved to needs
+  expected   what is expected and not so, for the gardener: how many members of each expectation no person has answered
+             (core/expect.py), the first of them named; `python3 bin/waiting.py --expected` reads every one
   courses    each course on a walk at a step that is not final, and whose part it waits for
   handover   the latest session closed in this copy: its bean's title and body, which is its handover — a session's
              handover is its bean's body, never a loose file
@@ -94,7 +96,7 @@ def handover(root):
 
 
 def read(root=ROOT):
-    """Where the work stands in the garden at root: {gardener, sessions, waiting, courses, handover}."""
+    """Where the work stands in the garden at root: {gardener, sessions, waiting, expected, courses, handover}."""
     gardener = dmpass.gardener_of(root)
     leads = dmleads.read(root)
     named = {(x['about'], x['need']): x for x in dmwaiting.read(root)[0]}
@@ -104,8 +106,13 @@ def read(root=ROOT):
                for x in leads if x['kind'] == 'decision' and x['for'] == gardener]
     courses = [{k: x.get(k) for k in ('about', 'course', 'step', 'walk', 'since', 'overdue', 'for')}
                for x in leads if x['kind'] == 'case']
+    told, unread = dmwaiting.expected(root)
+    mine = [x for x in told if gardener in x['for']]
+    expected = [{'expectation': n, 'count': sum(1 for x in mine if x['expectation'] == n),
+                 'first': [x['ref'] or x['place'] for x in mine if x['expectation'] == n][:3]}
+                for n in dict.fromkeys(x['expectation'] for x in mine)]
     return {'gardener': gardener, 'sessions': sessions(root), 'waiting': waiting, 'queue_left': dmwaiting.open_left(root),
-            'courses': courses, 'handover': handover(root)}
+            'expected': expected, 'expected_unread': unread, 'courses': courses, 'handover': handover(root)}
 
 
 def text(now):
@@ -129,6 +136,15 @@ def text(now):
     if now['queue_left']:
         out.append(f"  log/pending.md still holds {now['queue_left']} open entr{'y' if now['queue_left'] == 1 else 'ies'} "
                    f"not moved to needs: `python3 bin/waiting.py migrate` counts them")
+    if now['expected'] or now['expected_unread']:
+        out.append("")
+        out.append("expected, and not so (told, never refused; `python3 bin/waiting.py --expected` reads each, and how it is "
+                   "answered)")
+        for x in now['expected']:
+            out.append(say(f"  {x['expectation']}: {x['count']} — {', '.join(x['first'])}"
+                           + (' …' if x['count'] > len(x['first']) else '')))
+        for n, why in sorted(now['expected_unread'].items()):
+            out.append(say(f"  {n}: not read here — {why}"))
     out.append("")
     out.append(f"open courses: {len(now['courses'])}")
     for c in now['courses']:

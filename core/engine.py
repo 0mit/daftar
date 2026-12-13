@@ -39,7 +39,6 @@ DOCUMENTS = ('beans', 'mappings')          # where a garden keeps its beans (pas
 ID = re.compile(r'^[a-z0-9][a-z0-9_-]*$', re.ASCII)
 HELD = re.compile(r'^root:[a-z0-9][a-z0-9-]*/[0-9a-f]{32}$')        # a sealed statement's pointer (held mints it)
 SEALED = {'held', 'id', 'while', 'during', 'why', 'note'}          # all a sealed statement carries
-OPAQUE = re.compile(r'^p-[0-9a-f]{8}$')                             # a person written by an opaque id (held person)
 GARDEN_ID = re.compile(r'^[0-9a-f]{12}$')
 QUALIFIED = re.compile(r'^([0-9a-f]{12})/([a-z][a-z0-9-]*):([a-z0-9][a-z0-9._-]*)$')
 LEVELS = ('none', 'personal', 'special-category')                  # sensitivity, lowest first (pass.LEVELS)
@@ -157,6 +156,13 @@ def _documents(root):
             for n in sorted(names):
                 if n.endswith('.md'):
                     yield os.path.join(dirpath, n), n[:-3]
+
+
+def reading_order(path):
+    """Where a document at `path` (`beans/…`) comes in the order `_documents` gives them: a folder's own documents by name,
+    then its folders by name."""
+    top, *dirs, name = path.split('/')
+    return (DOCUMENTS.index(top), [(1, d) for d in dirs] + [(0, name)])
 
 
 def _bean(p, bid):
@@ -329,6 +335,15 @@ def own_windows(of, bid):
     return {x[:-len(WINDOW)] for x in own_ids(of, bid) if x.endswith(WINDOW)}
 
 
+def body_named(x, features):
+    """The body whose feature, or a face of one, the name `x` (`<body>#<feature>`) is, or None: `features(<body>)` the names
+    of those its bean specifies — the one reader of it, for the engine, the reckoner and the store's SQL."""
+    if not isinstance(x, str) or '#' not in x:
+        return None
+    bid, _, name = x.partition('#')
+    return bid if bid != 'self' and _names_feature(name, features(bid)) else None
+
+
 def _specified(items, bid):
     """The names of the features a bean's statements specify: `specify` of `<bid>#<feature>` (core 4.27)."""
     return {r['of'][len(bid) + 1:] for _i, v, r in items
@@ -397,7 +412,8 @@ class Judge:
             try:
                 found = reckon.refusals(self, reading, rule)
             except reckon.Refused as e:
-                self.err(rule, 'core.yaml', f"its reading cannot be read here: {e}")
+                self.err(rule, 'VOCAB.md' if rule in self.L.garden_rules else 'core.yaml',
+                         f"its reading cannot be read here: {e}")
                 continue
             for where, msg, proof in found:
                 self.err(rule, where, msg, proof)
@@ -451,6 +467,19 @@ class Judge:
         hit = b.ids.get(ref)
         return (b,) + hit if hit else None
 
+    def expected(self, x, b):
+        """(the bean, its statement's id or None, the expectation) the name `x` written in bean `b` is of: what an
+        expectation expects of a statement, `<id>.<expectation>` or `<bean>#<id>.<expectation>`, or of a bean whole,
+        `<bean>.<expectation>` (core 4.31) — or None, where it names no such thing."""
+        of, _, name = x.rpartition('.') if isinstance(x, str) else ('', '', '')
+        if not of or name not in self.L.expectations:
+            return None
+        hit = self.statement(of, b)
+        if hit is not None:
+            return hit[0].id, hit[3]['id'], name
+        bid = b.id if of == 'self' else of
+        return (bid, None, name) if bid in self.G.beans else None
+
     # ------------------------------------------------------------------------------------------------ shapes
     def why_not(self, shape, x, spec, b):
         """'' when `x` has the shape `shape` and the narrowing of `spec`, else why not."""
@@ -460,6 +489,12 @@ class Judge:
             if spec.get('key') and isinstance(x, str) and x.rpartition('.')[2] in listed(spec['key']):
                 x = x.rpartition('.')[0] or x                  # its window alone, `<id>.during` (core 4.30)
             hit = self.statement(x, b)
+            if hit is None and spec.get('expectation') == TRUE and isinstance(x, str) and '.' in x:
+                if self.expected(x, b) is not None:            # what is expected of one, `<id>.<expectation>` (4.31)
+                    return ''
+                of, _, name = x.rpartition('.')
+                if name not in self.L.beside and (self.statement(of, b) is not None or of == 'self' or of in self.G.beans):
+                    return f"`{name}` is no expectation of the law or of this garden's: {', '.join(self.L.expectations)}"
             if hit is not None:
                 verbs = listed(spec.get('verb'))       # a statement role narrowed by its verb (core 4.10)
                 return '' if not verbs or hit[2] in verbs else \
@@ -572,11 +607,9 @@ class Judge:
         """The body whose feature `x` is, or None."""
         if not isinstance(x, str) or '#' not in x:
             return None
-        m = self.stored(x)
-        if m:
+        if self.stored(x):
             return None                        # a statement or a feature of a being kept in a store: read there
-        bid, _, name = x.partition('#')
-        return bid if bid != 'self' and _names_feature(name, self.features(bid, b)) else None
+        return body_named(x, lambda bid: self.features(bid, b))
 
     def _stored_kind(self, m):
         """'' when a pointer's kind is a kind of the law, and the bean of its id, where it has one, is of that kind."""
@@ -1531,8 +1564,9 @@ class Judge:
                                                              "the gardener")
 
     def consent(self):
-        """Another person is kept by name only on their own word: one they gave, an `agree` since ended among them — what is
-        kept of them was kept on it (core 4.30) —, but an offer that holds now is judged by what they forbid now."""
+        """Another person is kept by name only on their own word: one they gave, and one that has ended still keeps their name
+        here, until they are written under an opaque id — that every word of theirs has ended is told, and never refused
+        (the expectation `consent-holds`, core 4.31) —, but an offer that holds now is judged by what they forbid now."""
         g, declined, agreed, kept = self.G.gardener, self._declined(), set(), set()
         for b in self.G.beans.values():
             for i, verb, r in b.items:
@@ -1545,7 +1579,7 @@ class Judge:
         for bid, bean in sorted(self.G.beans.items()):
             if not self._is_person(bid) or bid == g or bid in agreed or bid in kept:
                 continue
-            if OPAQUE.match(bid) and bean.header.get('title') == bid:
+            if bean.header.get('title') == bid and self.L.fits({'type': 'opaque_id'}, bid):
                 continue
             self.err('consent', bid, "names a person who is not the gardener, and no word of theirs is recorded: an "
                                      "`agree` of theirs to an agreement this garden holds, or the garden they keep, met "

@@ -1,6 +1,6 @@
 /* view_queue.js — the `queue` archetype: what waits for the reader, as bin/leads.py reads it (the server's reading,
    `view_engraved.py` `queue`), grouped by what each waits on — a decision, a case at a step, an obligation falling due, a
-   failure, an open session — the most urgent first; each opens the sheet of the being it is about. Its order runs down
+   failure, what is expected and not so, an open session — the most urgent first; each opens the sheet of the being it is about. Its order runs down
    the page (`axes: { block: ordinal }`). A classic script beside view_engraved.js, built only through safe.js. */
 (function (root) {
   'use strict';
@@ -24,7 +24,24 @@
       if (x.kind === 'session') return t.say('lead-session', {ahead: w.locale.inDigits(String(x.ahead || ''), w.locale.digitsOf({}))});
       return x.why;
     }
+    // WHAT IS EXPECTED AND NOT SO (core 4.31): the expectation's own words, how many members it tells, and each of them —
+    // the being it is said of, what is told, and the name a person's answer is of; past the first few, folded
+    function member(m) {
+      return h`<li class="eg-member" data-ref="${m.ref || ''}"><div class="eg-lead-about">${
+        m.opens ? w.being.show(m.opens, m.title || m.opens, {action: 'open'}) : w.name.show(m.place || m.about || '')}</div>
+        <div class="eg-lead-why">${w.text.show(m.what || '')}</div>${m.ref ? h`<code class="eg-ref" dir="ltr">${m.ref}</code>` : ''}</li>`;
+    }
+    function expected(x) {
+      var ms = x.members || [], few = ms.slice(0, 5), rest = ms.slice(5);
+      return h`<li class="eg-lead eg-expectation" data-kind="expectation" data-about="${x.about}">
+        <div class="eg-lead-about">${w.name.show(x.about)} · ${t.say('lead-expectation', {n: w.number.count(x.count)})}</div>
+        ${x.says ? h`<div class="eg-lead-why">${w.text.show(x.says)}</div>` : ''}
+        <ol class="eg-leads eg-members">${few.map(member)}</ol>${rest.length ? h`<details class="eg-more eg-ended"><summary>${
+          t.say('lead-expectation-more', {n: w.number.count(x.count - few.length)})}</summary><ol class="eg-leads eg-members">${rest.map(member)}</ol></details>` : ''}
+        <div class="eg-lead-why">${t.say('lead-expectation-answer')}</div></li>`;
+    }
     function one(x) {
+      if (x.kind === 'expectation') return expected(x);
       var about = x.opens ? w.being.show(x.opens, x.title || x.opens, {action: 'open'}) : w.name.show(x.about);
       var day = x.day || x.due, when = day && w.moment.parse(String(day)) ? h` · ${w.moment.show(String(day), {style: 'long', relative: true})}`
         : x.since ? h` · ${w.moment.show(String(x.since), {style: 'long'})}` : '';
