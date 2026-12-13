@@ -434,14 +434,14 @@ def go_build(src, out):
 def fetched_source(src, tag, garden, into):
     """The release's source at `tag`, fetched from `src` into `into`, its tag's signature verified by a key the garden's
     seed/RELEASE-SIGNERS names before any of it is built — bin/dmupgrade.py's own check: (path, how) or (None, why)."""
-    r = git('clone', '--quiet', '--depth', '1', '--branch', tag, src, into)
-    if r.returncode != 0:
-        return None, f"{tag} was not fetched from {src}: {(r.stdout + r.stderr).strip()[:300]}"
     try:
         sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
         import dmupgrade
     except ImportError as e:
         return None, f"this Python cannot check the release's signature ({e}): run the install with the Python chosen above"
+    r = git('clone', '--quiet', '--depth', '1', '--branch', tag, dmupgrade.clone_source(src), into)
+    if r.returncode != 0:
+        return None, f"{tag} was not fetched from {src}: {(r.stdout + r.stderr).strip()[:300]}"
     signed = dmupgrade.tag_signature(into, tag)
     signers = os.path.join(garden, 'seed', 'RELEASE-SIGNERS')
     if signed is None or signed[2] != 'ssh':

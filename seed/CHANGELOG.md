@@ -251,6 +251,22 @@ run oldest first and those from 17.0 newest first, as they were written; a new v
   repetitions with no change to the gate. `each` requires `in:`, because a level belongs to its system. An extent may
   name a system too, and then carries a measure where the system is metered and its aspect is not.
 
+- **daftar v4.32.1** (2026-12-13, code, core 4.32) — **one commit cloned from a path, and a moment never written in the second
+  before it.** Two mends and a test.
+  (1) bin/dmupgrade.py and bin/install.py ask for a release by `git clone --depth 1`. Given a path on this machine, git
+  makes a local clone: it warns that `--depth` is ignored, and copies every commit. `clone_source` in bin/dmupgrade.py now
+  gives git the file:// URL of a repository named by its path — a folder, or one git finds by adding `.git` — and both
+  tools fetch the tag's one commit. A path written from where the command runs (`--from ../daftar`) is read from there;
+  it was read from a temporary folder, and not found. The install now asks whether this Python can check a signature
+  before it fetches anything. test/core_write.py and test/install.py hold it.
+  (2) bin/run.py cut a moment down to its second and rounded its milliseconds apart, so a time in a second's last
+  half-millisecond was written up to a second early, and a run's moves could read out of their order: 94 of 200,000 random
+  times. It is now rounded to the millisecond first, and its second read from that. A moment a store of runs already
+  keeps stays as it is. test/run.py holds it.
+  (3) v4.32.0 mended how a garden's rule that reads of a code its scheme alone (`<as>.scheme`) is answered over a large
+  store, and no test held it. test/store_union.py now does: the rule tells there what the engine tells.
+  No file of the law changed.
+
 - **daftar v4.32.0** (2026-12-13, core 4.32, RULE-CHANGE) — **a type says its features once.** The design ratified by the steward
   on 2026-12-11 (the second step of 4.27's); the words of `select` on 2026-12-13; the release by the steward's merge. A panel's
   model could say it has twenty-four ports and name none, so each unit wrote every port before one could be labelled.

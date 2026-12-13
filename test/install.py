@@ -254,7 +254,7 @@ try:
     with open(os.path.join(G, 'seed', 'RELEASE-SIGNERS'), 'w', encoding='utf-8', newline='\n') as fh:
         fh.write(f'daftar-release namespaces="git" {pub}\n')
 
-    for a in (('init', '-q'), ('add', '-A'), ('commit', '-qm', 'daftard')):
+    for a in (('init', '-q'), ('commit', '-qm', 'before', '--allow-empty'), ('add', '-A'), ('commit', '-qm', 'daftard')):
         subprocess.run(['git', '-C', src, *a], check=True, capture_output=True, env=ENV)
     head = subprocess.run(['git', '-C', src, 'rev-parse', 'HEAD'], capture_output=True, text=True,
                           encoding='utf-8').stdout.strip()
@@ -276,6 +276,16 @@ try:
     rc, ver = run(built, 'version') if ok else (1, berr)
     check("...signed by the key it names: fetched at its tag, verified, built — the binary that commit",
           got is not None and 'signed by a key' in why and ok and head in ver, f"{why} {berr} {ver}")
+    bare = os.path.join(T, 'daftar à côté')                        # a repository git finds by adding `.git` to its path
+    subprocess.run(['git', 'clone', '-q', '--bare', src, bare + '.git'], check=True, capture_output=True, env=ENV)
+    for what, at in (("a folder", src), ("a bare repository, a space and letters in its name", bare)):
+        with tempfile.TemporaryDirectory(dir=T) as t:
+            got, why = dminstall.fetched_source(at, tag, G, os.path.join(t, 'd'))
+            has = [subprocess.run(['git', '-C', got, *a], capture_output=True, text=True, encoding='utf-8').stdout.strip()
+                   for a in (('rev-list', '--all', '--count'), ('rev-parse', '--is-shallow-repository'))] if got else []
+        check(f"...and from {what} on this machine, named by its path: the one commit of the tag fetched, not the "
+              "repository's two, and verified", got is not None and 'signed by a key' in why and has == ['1', 'true'],
+              f"{why} {has}")
 
     # ---- stopped
     rc, out = run(PY, 'bin/daftar.py', 'serve', 'stop')

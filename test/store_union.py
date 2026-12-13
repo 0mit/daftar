@@ -18,9 +18,10 @@ And the store's check itself (bin/store.py `_check`) of each way of the garden a
 of `names`, as a large union and whole: the same refusals of each reading, and of a name a namespace gives once — the
 engine's own code, given the names the stores give.
 
-Beside them: a cycle that runs through git and two stores; a row the store keeps twice over (a statement its bean
-holds), which the union holds once; a reading with no SQL form here, named; and bin/store.py's check of a large union,
-which names every core rule it does not judge at that size. Invented beings; nothing here is a fact.
+Beside them: a garden's own rule that reads of a code its scheme alone; a cycle that runs through git and two stores; a
+row the store keeps twice over (a statement its bean holds), which the union holds once; a reading with no SQL form here,
+named; and bin/store.py's check of a large union, which names every core rule it does not judge at that size. Invented
+beings; nothing here is a fact.
 
 Run: python3 test/store_union.py   (0 = green)
 """
@@ -64,13 +65,14 @@ def garden(beans):
                          manifest={'gardener': 'sam'})
 
 
-def kept(path, git, rows, beings):
-    """(a store at `path`: `beings` [(id, kind)] declared, then each of `rows` [(being, j, verb, roles)] put unjudged,
-    known by one act; the (being, j) of each row the store refuses to keep — a kind that is none, a key no role)."""
+def kept(path, git, rows, beings, law=LAW):
+    """(a store at `path`, under `law`: `beings` [(id, kind)] declared, then each of `rows` [(being, j, verb, roles)] put
+    unjudged, known by one act; the (being, j) of each row the store refuses to keep — a kind that is none, a key no
+    role)."""
     for x in (path, path + '-wal', path + '-shm'):
         if os.path.exists(x):
             os.remove(x)
-    s = store.Store(path, law=LAW, garden=git)
+    s = store.Store(path, law=law, garden=git)
     s.put('scan-0', 'say', {'id': 's0', 'by': 'sam', 'at': '2026-10-01T09:00:00+03:30'}, judge=False)
     s.beings([(b, k, b) for b, k in beings])
     refused = set()
@@ -340,6 +342,31 @@ try:
                                                                                        'd-3[0] part'], (e, s))
     a.close()
     b.close()
+
+    # ---- a garden's rule that reads of a code its scheme alone: a column no other step or word of it asks for
+    own = Law.load(('VOCAB.md', dict(CASES['vocab'], rules=(CASES['vocab'].get('rules') or []) + [
+        {'rule': 'no-job', 'says': 'no code of isco-08 is said here', 'reading': {'steps': [
+            {'id': 'c', 'op': 'select', 'entries': 'classify'},
+            {'id': 'd', 'op': 'describe', 'of': 'c', 'at': 'as', 'as': 'code'},
+            {'id': 'x', 'op': 'select', 'of': 'd', 'where': [{'path': 'code.scheme', '=': 'isco-08'}]}],
+            'refuse': [{'of': 'x', 'message': '{of} is classed by its job'}]}}])))
+    git = garden(base)
+    s2, lost = kept(os.path.join(T, 'scheme.sqlite'), git, [('d-5', 0, 'classify', {'of': 'self', 'as': 'isco-08:2511'}),
+                                                           ('d-6', 0, 'classify', {'of': 'self', 'as': 'isced-f-2013:0613'})],
+                  [('d-5', 'document'), ('d-6', 'document')], own)
+    told = {}
+    keep = store.UNION_ROWS
+    for size in (keep, -1):
+        store.UNION_ROWS = size
+        try:
+            told[size] = [f for f in store._check([s2], git, own, []) if f[0] == 'no-job']
+        finally:
+            store.UNION_ROWS = keep
+    s2.close()
+    check("a garden's rule that reads of a code its scheme alone (`<as>.scheme`) is answered over a large store as the "
+          "engine answers it: every code of that scheme told, git's and the store's, and no other's",
+          not lost and told[keep] == told[-1] and any(w.startswith('d-5') for _r, w, _m in told[-1])
+          and not any(w.startswith('d-6') for _r, w, _m in told[-1]), (lost, told))
 
     # ---- a reading with no SQL form here
     L2 = Law.load(('VOCAB.md', CASES['vocab']))

@@ -78,7 +78,7 @@ garden's own human ratifies: read `git diff`, then `git add -A` and `git commit`
 this tool prints runs as printed in Windows PowerShell 5.1 too. The journal entry is already written, so the gate's
 provenance duty is met by the commit that adopts it.
 """
-import argparse, copy, datetime, importlib.util, inspect, json, os, re, shlex, shutil, subprocess, sys, tempfile
+import argparse, copy, datetime, importlib.util, inspect, json, os, pathlib, re, shlex, shutil, subprocess, sys, tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import form as dmform
@@ -116,6 +116,15 @@ def run(*args, cwd=None, check=True):
 def local_source(src):
     """True for a repository on this machine: a directory, or a file:// URL."""
     return str(src).startswith('file://') or os.path.isdir(str(src))
+
+
+def clone_source(src):
+    """What `git clone --depth 1` is given for the repository at `src`. Given a path, git makes a local clone: it ignores
+    `--depth` and copies every commit. Given the same repository's file:// URL, it fetches the one commit asked for. So a
+    path — a folder's, or one git finds by adding `.git` — is given as its URL; anything else, a URL or a bundle's file,
+    as it is written."""
+    src = str(src)
+    return pathlib.Path(os.path.abspath(src)).as_uri() if os.path.isdir(src) or os.path.isdir(src + '.git') else src
 
 
 def tag_signature(rel, tag):
@@ -434,7 +443,7 @@ def main():
     tmp = tempfile.mkdtemp(prefix='dmupgrade-')
     try:
         rel = os.path.join(tmp, 'release')
-        run('git', 'clone', '-q', '--depth', '1', '--branch', a.tag, a.src, rel, cwd=tmp)
+        run('git', 'clone', '-q', '--depth', '1', '--branch', a.tag, clone_source(a.src), rel, cwd=tmp)
         sha = run('git', 'rev-parse', 'HEAD', cwd=rel).stdout.strip()
         # NOTHING THE RELEASE CARRIES RUNS BEFORE THIS: its tool, its germinate.py, its hooks
         print(f"{a.tag} ({sha[:12]}): {authenticate(rel, a.tag, sha, a.src, a.expect, ROOT)}", flush=True)
