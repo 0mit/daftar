@@ -251,6 +251,30 @@ run oldest first and those from 17.0 newest first, as they were written; a new v
   repetitions with no change to the gate. `each` requires `in:`, because a level belongs to its system. An extent may
   name a system too, and then carries a measure where the system is metered and its aspect is not.
 
+- **daftar v4.31.0** (2026-12-13, core 4.31, RULE-CHANGE) — **a garden's own checks, in the grammar of the law's.** The design
+  ratified by the steward on 2026-12-11; the sentence of rule `consent` and its expectation on 2026-12-13; the release by the
+  steward's merge. A measurement wrote five checks of a design tool's own code as readings: a garden could declare none of
+  them, the gate refused the columns the law's own rules read by, and one reading answered two ways, by the gate and by
+  bin/reckon.py. The gate stays strict: it has no warnings.
+  - **One grammar**: what a step gives (`describe`, `gather`, `either`, `join`, `overlap`, `cycle`, `reach`) is read by the
+    steps after it in any reading, and a path that names what no step gives is refused in any, the law's own among them.
+  - **One evaluator**: a bean's reading is read as the gate reads a rule: a statement's columns, the garden's order of
+    reading, its units and the manifest's values, at a commit as now. A rule and an expectation read every document the
+    gate judges; a bean's own reading still begins at the documents of `beans/` itself, so a grant of one covers what it
+    covered.
+  - **A rule of the garden's own** (VOCAB.md `rules: [{ rule, says, reading }]`): its reading's `refuse` is held by the gate
+    at every door, beside the law's, over a store's union too where its steps have an SQL form.
+  - **An expectation** (VOCAB.md `expectations: [{ expectation, says, reading }]`, and the law's own): its reading's `tell`
+    names what is not as expected. It is never refused: `bin/waiting.py --expected`, `now`, `leads` and a page's queue tell
+    each, `<bean>#<id>.<expectation>`, to whoever keeps the being. A person's own `meet`, `repair` or `contingent` of that
+    name answers it, and it is silent while the answer holds.
+  - **`consent-holds`**, the law's first expectation: a person kept by name whose every word has ended. Rule `consent` says
+    what it does: an ended word still keeps their name, until they are written under an opaque id. 4.30 said it did so only
+    for what was kept on that word, which the gate never held.
+  - **Rule `order`** reads a body placed at a feature as placed at that feature's body, so a body at a feature of its own,
+    or of one that is at it, is refused: the one thing refused that passed before, and no garden known to the steward has it.
+  - Found beside them: a garden's reading could not write `last: "true"` (`gather`) or `first: "true"` (`overlap`).
+  A garden needs to change nothing.
 - **daftar v4.30.0** (2026-12-12, core 4.30, RULE-CHANGE) — **a statement ends, and is not taken out.** The design ratified by the
   steward on 2026-12-11, its form on 2026-12-12; the release by the steward's merge. Until now a statement had no time of its
   own, so a change replaced it: a unit's first model, a service switched off and a need that was over left the bean, and

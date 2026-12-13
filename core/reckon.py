@@ -89,6 +89,11 @@ def as_row(m):
     return m if isinstance(m, Row) else Row(m.id, m.node, m.bean)
 
 
+def _true(x):
+    """Whether a flag of a step says so: `true`, as the law writes it or as `lines.typed` reads it."""
+    return x is True or x == 'true'
+
+
 def _paths(x):
     """A step's path or list of paths, as a list."""
     if isinstance(x, str):
@@ -181,11 +186,14 @@ def show(v, exact_=False):
 
 # ============================================================================ the law, as the gate reads it
 _LAW = []
+_READING = []             # the law a reading under way is read by, the innermost last (`Reckoner.run`)
 
 
 def law():
     """The gate's reading of the law (seq's Law: units, quantities, systems, a registry by name); in a garden of the
-    core, the law a line is read by (core/lines.py `law_view`)."""
+    core, the law a line is read by (core/lines.py `law_view`) — while a reading is read, the law of the garden it reads."""
+    if _READING:
+        return _READING[-1]
     if not _LAW:
         if dmseq.runs_core(ROOT):
             from core import lines
@@ -226,9 +234,12 @@ class Garden:
     """The front matter of every bean and mapping of one garden, as it stands now or at a commit — and, with `known`
     (UNIX milliseconds), as it was known at that moment."""
 
+    J = None                 # the engine's judge of the garden: by it a filler is read as the being it names, and a
+    #                          statement's columns are read, as the gate reads them (core 4.31); none outside the core
+
     def __init__(self, root=ROOT, pin=None, known=None):
         self.root, self.pin, self.known = root, pin, known
-        self.fm, self.kind = {}, {}
+        self.fm, self.kind, self._placed = {}, {}, None
         if dmseq.runs_core(root):
             self._core()
             return
@@ -255,44 +266,78 @@ class Garden:
         changes a view it shares."""
         sys.path.insert(0, ROOT)
         from core import engine, lines, read
+        L = dmseq.core(self.root)[0]
         if self.pin is None and self.known is None:
             G = engine.Garden.read(self.root)
-            self.G = G                                   # the beans as read, whose joints a concept is fitted in (4.2)
+            self.G, self.J = G, engine.Judge(L, G)       # the beans as read, whose joints a concept is fitted in (4.2)
             kept = _VIEWED.get(self.root)
             check = os.environ.get('DAFTAR_HELD_CHECK') == '1'
             if kept is not None and G.held is not None and kept[0] is G.held:
                 if check and _viewprint(kept[1]) != kept[3]:
                     raise engine.HeldChanged(f"a reading changed the views held for {self.root!r}: they are read, "
                                              f"never written")
-                self.fm, self.kind = dict(kept[1]), dict(kept[2])
+                self.fm, self.kind, self._placed = dict(kept[1]), dict(kept[2]), kept[4]
                 return
-            for bid, b in G.beans.items():
-                if not b.unread:
-                    self.fm[bid] = lines.view(b, G)
-                    self.kind[bid] = os.path.basename(os.path.dirname(b.path)) if b.path else 'beans'
+            self._viewed(G)
             if G.held is not None:
-                _VIEWED[self.root] = (G.held, dict(self.fm), dict(self.kind), _viewprint(self.fm) if check else None)
+                self._placed = []                        # shared by every reading of this version, made by the first asked
+                _VIEWED[self.root] = (G.held, dict(self.fm), dict(self.kind), _viewprint(self.fm) if check else None,
+                                      self._placed)
             return
         elif self.pin is None:
             G = engine.Garden.read(self.root)
         else:
             self._check_pin()
             beans = {}
-            for p in dmgarden.listed(self.root, ('beans', 'mappings'), at=self.pin.commit):
+            listed = [p for p in self._git('ls-tree', '-r', '-z', '--name-only', self.pin.commit, '--',
+                                           *engine.DOCUMENTS).split('\0') if p.endswith('.md')]
+            for p in sorted(listed, key=engine.reading_order):       # every one the gate reads, in the order it reads them
                 bid = os.path.basename(p)[:-3]
                 try:
                     head = dmparse.split_front_matter(self._git('show', f"{self.pin.commit}:{p}").replace('\r\n', '\n'))[0]
                     beans[bid] = engine.Bean(bid, p, read.loads(head or '', p) or {})
                 except read.Unread as e:
                     beans[bid] = engine.Bean(bid, p, unread=str(e))
-            G = engine.Garden(beans, root=self.root)
+            try:                                         # its zone and its gardener, as they stood at that commit
+                manifest = read.loads(dmparse.split_front_matter(self._git('show', f"{self.pin.commit}:GARDEN.md").replace(
+                    '\r\n', '\n'))[0] or '', 'GARDEN.md') or {}
+            except (Refused, read.Unread):
+                manifest = {}
+            zone = manifest.get('zone') if isinstance(manifest, dict) else None
+            G = engine.Garden(beans, zone if isinstance(zone, str) else None, root=self.root,
+                              manifest=manifest if isinstance(manifest, dict) else None)
         if self.known is not None:
-            G = known_garden(G, self.known, dmseq.core(self.root)[0].knowing)
-        self.G = G
+            G = known_garden(G, self.known, L.knowing)
+        self.G, self.J = G, engine.Judge(L, G)
+        self._viewed(G)
+
+    def _viewed(self, G):
+        """Each document of the garden as a reading reads it (core/lines.py `view`), and the folder that keeps it."""
+        from core import lines
         for bid, b in G.beans.items():
             if not b.unread:
                 self.fm[bid] = lines.view(b, G)
                 self.kind[bid] = os.path.basename(os.path.dirname(b.path)) if b.path else 'beans'
+
+    @property
+    def places(self):
+        """{id of a statement's roles: (`<bean>[<i>] <verb>`, where the garden reads it)}, or None outside the core."""
+        return self._read_in()[0]
+
+    @property
+    def order(self):
+        """{bean: where the garden reads it}, its documents in their order, or None outside the core."""
+        return self._read_in()[1]
+
+    def _read_in(self):
+        if self.J is None:
+            return None, None
+        if not self._placed:
+            got = _places(self.J.G, self.fm)
+            if self._placed is None:
+                self._placed = []
+            self._placed.extend(got)
+        return self._placed
 
     def _git(self, *a):
         r = subprocess.run(['git', '-C', self.root, *a], capture_output=True, text=True, encoding='utf-8')
@@ -1020,6 +1065,11 @@ def check_pin(where, pin, *, root=ROOT, days=()):
 
 # ============================================================================ the reckoner
 class Reckoner:
+    # WHICH DOCUMENTS A SELECTION BEGINS AT. A rule and an expectation read every document the gate judges (`every`, `told`);
+    # a bean's own reading, the documents of `beans/` itself, as it always has: a grant covers the members of a reading, and
+    # no release widens what a gardener granted (core 4.31)
+    every = False
+
     def __init__(self, garden, bean=None, inputs=None, pin=None, zone=None, now=None, rules_law=None):
         self.g, self.bean, self.pin, self.zone = garden, bean, pin, zone
         self.given = dict(inputs or {})
@@ -1027,14 +1077,15 @@ class Reckoner:
         self.env, self.lines, self.notes = {}, [], []
         self.independent = False     # two or more uncertainties combined, each taken as independent of the others
         self.entered = {}          # member id -> the moment it entered, where a `reached` condition read one (AGREE)
-        # A RULE'S READING is read by the law of the garden it judges (`rules_law`, a core.law.Law: the release's, with
-        # the garden's own rows), never by the release's alone: the grammar, its tables and its inputs said by the law
-        self.L = rules_law
-        if rules_law is not None:
+        # A READING is read by the law of the garden it reads (`rules_law`, a core.law.Law: the release's, with the garden's
+        # own rows), never by the release's alone: the grammar, its tables, its units and its inputs said by the law
+        self.L = rules_law if rules_law is not None else getattr(getattr(garden, 'J', None), 'L', None)
+        if self.L is not None:
             from core import lines
-            self.reg = lines.law_view(rules_law).registry
+            self.law = lines.law_view(self.L)
         else:
-            self.reg = law().registry
+            self.law = law()
+        self.reg = self.law.registry
         self.ops = op_rows(self.reg)
         self.k = k_factor(self.reg)
 
@@ -1142,6 +1193,13 @@ class Reckoner:
 
     # -- the steps
     def run(self, entry):
+        _READING.append(self.law)          # its units and its tables are the garden's own, while it is read
+        try:
+            return self._run(entry)
+        finally:
+            _READING.pop()
+
+    def _run(self, entry):
         self.zone = entry.get('zone') or self.zone
         self.bind_inputs(entry.get('inputs'))
         last = None
@@ -1180,7 +1238,7 @@ class Reckoner:
         return self.L
 
     def op_select(self, s):
-        # THE ORDER THE GARDEN IS READ IN, where the garden says it (a rule's reading, `Judged`): else by id, as always
+        # THE ORDER THE GARDEN IS READ IN, in the core; else by id
         seq = getattr(self.g, 'order', None)
         if 'of' in s:
             base = self.arg(s, 'of', 'set')
@@ -1188,7 +1246,7 @@ class Reckoner:
                 self._sources[s['id']] = self._sources[s['of']]
         else:
             base = [Member(i, fm, i) for i, fm in sorted(self.g.fm.items(), key=(lambda kv: seq[kv[0]]) if seq else None)
-                    if self.g.kind[i] == 'beans'
+                    if (self.every or self.g.kind[i] == 'beans')
                     and ('genos' not in s or fm.get('genos') == s['genos'])
                     and ('kind' not in s or fm.get('kind') == s['kind'])]
         if s.get('entries'):
@@ -1377,7 +1435,8 @@ class Reckoner:
         if comp == 'at_step':
             return moves[-1].get('step') == step
         ref = (course.get('walk') or {}) if isinstance(course.get('walk'), dict) else {'bean': course.get('walk')}
-        wfm = self.g.fm.get(ref.get('mapping') or ref.get('bean')) or {}
+        walk_ = ref.get('mapping') or ref.get('bean')
+        wfm = self.g.bean(walk_) if walk_ in self.g.fm else {}
         nxt = {x.get('id'): [n.get('to') for n in x.get('next') or [] if isinstance(n, dict)]
                for x in wfm.get('steps') or [] if isinstance(x, dict)}
         reach, todo = {step}, [step]
@@ -2501,13 +2560,24 @@ class Reckoner:
         out = []
         for f in froms:
             for _v, a in self._named(m, f):
-                if not isinstance(a, str) or (within is not None and a not in within):
+                a = self._end(a, within)
+                if a is None:
                     continue
                 for t in tos:
                     for _w, c in self._named(m, t):
-                        if isinstance(c, str) and (within is None or c in within):
+                        c = self._end(c, within)
+                        if c is not None:
                             out.append((a, c))
         return out
+
+    def _end(self, v, within):
+        """The end of an edge the name `v` is, or None: a name; with `within`, one of those beans, a feature of a body (or a
+        face of one) read as its body, whose place and parts are the feature's (core 4.31)."""
+        if not isinstance(v, str) or within is None or v in within:
+            return v if isinstance(v, str) else None
+        J = getattr(self.g, 'J', None)
+        body = J.body_of(v, None) if J is not None and '#' in v else None
+        return body if body in within else None
 
     def op_cycle(self, s):
         from core import reach as _reach
@@ -2586,7 +2656,7 @@ class Reckoner:
         one once, in the order the members are read in and a list's items in theirs; `<as>.count`, how many, in `item`.
         With no `by`, every member is of one group. Its proof is every member's."""
         ms = self.arg(s, 'of', 'set')
-        by, name, last = _paths(s.get('by')), s['as'], str(s.get('last')) == 'true'
+        by, name, last = _paths(s.get('by')), s['as'], _true(s.get('last'))
         groups, keys = {}, []
         for k, m in enumerate(ms):
             key = tuple(self._one(m, p) for p in by)
@@ -2659,7 +2729,7 @@ class Reckoner:
         out = []
         for key in keys:
             g = sorted(groups[key], key=lambda e: (e[0], e[1]))
-            for j in range(1 if str(s.get('first')) == 'true' and g else len(g)):
+            for j in range(1 if _true(s.get('first')) and g else len(g)):
                 (l1, h1), _k1, a = g[j]
                 for (l2, h2), _k2, b in g[j + 1:]:
                     if 'from' in s and not (l2 < h1 and l1 < h2):
@@ -3634,34 +3704,41 @@ def law_row(L, item):
     return row
 
 
-class Judged:
-    """The garden a rule's reading reads: every document the engine judges (core/engine.py `Garden`), beans and mappings
-    alike, each viewed as its header and its verbs, in the order the garden is read in; and the engine's `Judge`, by
-    which a filler is read as the being it names and a being's kind is known. Its verbs hold what holds now, as a garden's
-    own reading reads them (core/lines.py `view`); every statement has its place, the ended too. Read once for a Judge."""
+def _places(G, fm):
+    """({id of a statement's roles: (`<bean>[<i>] <verb>`, where the garden reads it)}, {bean: where the garden reads it})
+    of the garden G, whose beans are read as `fm`: every statement its place, the ended too, and one the view gives beside
+    what it read (a payment with its bookings, core/lines.py `said`) that statement's place."""
+    places, order, n = {}, {}, 0
+    for k, b in enumerate(G.beans.values()):
+        order[b.id] = k
+        for i, verb, r in b.items:
+            places[id(r)] = (f"{b.id}[{i}] {verb}", n)
+            n += 1
+        pays = (fm.get(b.id) or {}).get('pay')
+        if pays and 'book' in fm[b.id]:
+            for (i, verb, r), x in zip([it for it in b.current if it[1] == 'pay'], pays):
+                places[id(x)] = places[id(r)]
+    return places, order
+
+
+class Judged(Garden):
+    """The garden a rule's reading reads, as the engine's `Judge` holds it — its own law, its own beans, an index not yet
+    committed among them: the one reckoner's garden, each document its header and its verbs (core/lines.py `said`), its
+    lines read only where a step asks for them (`bean`). Read once for a Judge."""
 
     def __init__(self, J):
-        self.J, self.root, self.pin = J, J.G.root, None
-        self.fm, self.kind, self.order, self.places = {}, {}, {}, {}
-        n = 0
-        for k, b in enumerate(J.G.beans.values()):
-            v = {'bean': b.id}
-            if b.kind is not None:
-                v['kind'] = b.kind
-            for key in ('title', 'summary', 'tags', 'details'):    # the rest of its header (core 3.3: `**` reads it)
-                if isinstance(b.header, dict) and key in b.header:
-                    v[key] = b.header[key]
-            for i, verb, r in b.items:
-                if not ('during' in r and dmparse.ended(r)):
-                    v.setdefault(verb, []).append(r)
-                self.places[id(r)] = (f"{b.id}[{i}] {verb}", n)
-                n += 1
-            self.fm[b.id], self.kind[b.id], self.order[b.id] = v, 'beans', k
+        from core import lines
+        self.J, self.G, self.root, self.pin, self.known = J, J.G, J.G.root, None, None
+        self.fm = {b.id: lines.said(b) for b in J.G.beans.values()}
+        self.kind, self._placed, self._lines = dict.fromkeys(self.fm, 'beans'), _places(J.G, self.fm), {}
 
     def bean(self, i):
         if i not in self.fm:
             raise Refused(f"no bean or mapping '{i}' here")
-        return self.fm[i]
+        if i not in self._lines:
+            from core import lines
+            self._lines[i] = lines.view(self.G.beans[i], self.G)
+        return self._lines[i]
 
 
 _SLOT = re.compile(r'\{([a-z0-9_][a-z0-9_.-]*)(:set|:list)?\}')
@@ -3761,25 +3838,34 @@ def written(message, m, garden=None):
 def refusals(J, reading, rule=None):
     """[(place, words, proof)]: what a rule's reading refuses in the garden the engine's Judge `J` judges, by `J`'s law —
     each refusal at the place of its statement, or of its bean (core 4.10), in the order of the reading's `refuse` and
-    of each step's members. Its
-    steps are kept on `J` under `rule`, for a later rule that takes one as an input (core 3.2, I.5)."""
+    of each step's members. Its steps are kept on `J` under `rule`, for a later rule that takes one as an input (core 3.2,
+    I.5)."""
     g = getattr(J, '_judged', None)
     if g is None:
         g = J._judged = Judged(J)
-    from core import lines
-    rk = Reckoner(g, rules_law=J.L)
-    rk.run(lines.worded(reading))                  # its conditions in the core's signs, each in the reader's word
+    rk, found = told(g, reading, 'refuse')
     if rule is not None:
         if getattr(J, '_steps', None) is None:
             J._steps = {}
         J._steps[rule] = {k: v for k, v in rk.env.items() if isinstance(v, list)}
+    return [(place, words, m.proof) for m, place, words in found]
+
+
+def told(g, reading, key, now=None):
+    """(the reckoner, [(member, place, words)]): the reading `reading` read over every document of the garden `g`, and each
+    member of the steps its `key` names (`refuse`, a rule's; `tell`, an expectation's), told at its place in its words. The
+    reckoner is the one a bean's `reckon` is read by: the same steps, by the same law."""
+    from core import lines
+    rk = Reckoner(g, now=now)
+    rk.every = True
+    rk.run(lines.as_read(reading))
     out = []
-    for ref in reading.get('refuse') or []:
+    for ref in reading.get(key) or []:
         for m in rk.env.get(ref.get('of')) or []:
             mr = as_row(m)
             place = mr.place or (mr.bean if mr.id == mr.bean and isinstance(mr.bean, str) else None)   # a bean's (4.10)
-            out.append((told_at(place, ref), written(str(ref.get('message') or ''), mr, g), mr.proof))
-    return out
+            out.append((mr, told_at(place, ref), written(str(ref.get('message') or ''), mr, g)))
+    return rk, out
 
 
 AT_PATH = re.compile(r'^[a-z0-9_][a-z0-9_-]*(\.[a-z0-9_][a-z0-9_-]*)*$', re.ASCII)   # a refusal's `at`: keys alone
@@ -3815,19 +3901,22 @@ def chains(reading):
     return out
 
 
-def check_rule(where, reading, law_, law=None, earlier=None):
-    """[(level, text)] for a rule's reading against the grammar: its steps as any reading's (`check_selection`); its
-    inputs the law's tables, said by the law — any the law's columns declare, by `law` (a core.law.Law) — or a step of a
-    rule before it in the law's order (`earlier`: {rule: its reading}); a row `fits` names one of the law; its `refuse`
-    naming its steps, each with its words."""
+def check_rule(where, reading, law_, law=None, earlier=None, key='refuse'):
+    """[(level, text)] for the reading of a rule, or of an expectation (`key` `tell`), the law's or a garden's, against the
+    one grammar: its steps as any reading's (`check_selection`), and every path they read (core/lines.py `Shapes`, by
+    `law`, a core.law.Law); its inputs the law's tables, said by the law — any the law's columns declare —, or a step of
+    a rule before it in the law's order (`earlier`: {rule: its reading}), or, an expectation's, the reader's clock; a row
+    `fits` names one of the law; no store, which the gate never reads; and its `refuse` or `tell` naming its steps, each
+    with its words, whose members have a place to be told at."""
+    of = 'a rule' if key == 'refuse' else 'an expectation'
     if not isinstance(reading, dict):
-        return [('error', f"{where}: a rule's reading is a mapping of `inputs`, `steps` and `refuse`")]
-    out = [('error', f"{where}: `{k}` is not what a rule's reading holds — `inputs`, `steps`, `refuse`")
-           for k in reading if k not in ('inputs', 'steps', 'refuse')]
+        return [('error', f"{where}: {of}'s reading is a mapping of `inputs`, `steps` and `{key}`")]
+    out = [('error', f"{where}: `{k}` is not what {of}'s reading holds — `inputs`, `steps`, `{key}`")
+           for k in reading if k not in ('inputs', 'steps', key)]
     for n, d in enumerate(reading.get('inputs') or []):
         o = d.get('origin') if isinstance(d, dict) and isinstance(d.get('origin'), dict) else {}
         f = d.get('from') if isinstance(d, dict) else None
-        if isinstance(f, dict):
+        if isinstance(f, dict) and key == 'refuse':
             r, st = f.get('rule'), f.get('step')
             steps = {s.get('id') for s in ((earlier or {}).get(r) or {}).get('steps') or [] if isinstance(s, dict)}
             if set(d) != {'name', 'from'} or set(f) != {'rule', 'step'} or st not in steps:
@@ -3835,12 +3924,19 @@ def check_rule(where, reading, law_, law=None, earlier=None):
                                      f"step}}}}`, a step of a rule that is a reading before this one in the law's order "
                                      f"({', '.join(earlier or {}) or 'none'})"))
             continue
+        if key == 'tell' and o.get('act') == 'read' and o.get('by') == dmpass.READER:
+            continue
         if not (o.get('act') == 'say' and o.get('by') == 'law') or not (
                 law.declares(str(d.get('name'))) if law is not None else d.get('name') in ('crown', 'kinds', 'lines', 'stands')):
-            out.append(('error', f"{where}.inputs[{n}]: a rule's reading takes the law's tables, said by the law "
+            out.append(('error', f"{where}.inputs[{n}]: {of}'s reading takes the law's tables, said by the law "
                                  f"(`{{name: <table>, origin: {{act: say, nature: sayable, by: law}}}}`), a table the "
-                                 f"law's columns declare, or a step of an earlier rule (`{{name, from: {{rule, step}}}}`)"))
+                                 f"law's columns declare, " + (
+                                     "or a step of an earlier rule (`{name, from: {rule, step}}`)" if key == 'refuse' else
+                                     "or the reader's clock (`{name, origin: {act: read, nature: soma, by: reader}}`)")))
     for s in reading.get('steps') or []:
+        if isinstance(s, dict) and 'store' in s:
+            out.append(('error', f"{where}.steps[{s.get('id')}]: `store` — {of} is read of what git holds, the same on every "
+                                 f"host: a store is read by a bean's own reading, where it is kept"))
         for c in (s.get('where') or []) if isinstance(s, dict) and isinstance(s.get('where'), list) else []:
             if isinstance(c, dict) and 'fits' in c and law is not None:
                 try:
@@ -3848,19 +3944,31 @@ def check_rule(where, reading, law_, law=None, earlier=None):
                 except ValueError as e:
                     out.append(('error', f"{where}.steps[{s.get('id')}]: {e}"))
     from core import lines
-    out += check_selection(where, lines.worded(reading), law_)
+    out += check_selection(where, lines.as_read(reading), law_)
     ids = {s.get('id') for s in reading.get('steps') or [] if isinstance(s, dict)}
-    refuse = reading.get('refuse')
+    shapes = lines.Shapes(where.removesuffix('.reading'), reading, law.verbs, law, earlier, ()) if law is not None else None
+    refuse = reading.get(key)
     if not isinstance(refuse, list) or not refuse:
-        out.append(('error', f"{where}: `refuse` names the steps whose members are the rule's refusals"))
+        out.append(('error', f"{where}: `{key}` names the steps whose members are "
+                             + ("the rule's refusals" if key == 'refuse' else "told, each not as expected")))
     for n, r in enumerate(refuse if isinstance(refuse, list) else []):
         if not isinstance(r, dict) or set(r) - {'at'} != {'of', 'message'} or r.get('of') not in ids \
                 or not isinstance(r.get('message'), str):
-            out.append(('error', f"{where}.refuse[{n}]: a refusal is "
+            out.append(('error', f"{where}.{key}[{n}]: " + ('a refusal' if key == 'refuse' else 'what is told') + " is "
                                  f"`{{of: <a step>, at?: <path>, message: <words>}}`"))
-        elif 'at' in r and not (isinstance(r['at'], str) and AT_PATH.match(r['at'])):
-            out.append(('error', f"{where}.refuse[{n}]: `at` is a path of the statement's keys, each one key "
+            continue
+        if 'at' in r and not (isinstance(r['at'], str) and AT_PATH.match(r['at'])):
+            out.append(('error', f"{where}.{key}[{n}]: `at` is a path of the statement's keys, each one key "
                                  f"(`clause.by_role`) — not {r['at']!r}"))
+        if shapes is not None:
+            for slot in _SLOT.finditer(r['message']):
+                shapes.path(f"{where}.{key}[{n}].message", slot.group(1), shapes.env.get(r['of'], lines.ANY))
+            if not shapes.placed.get(r['of']):
+                out.append(('error', f"{where}.{key}[{n}]: `{r['of']}` gives members that are no statement, no bean and no "
+                                     f"row of the garden's, so there is no place to tell them at: name a step whose "
+                                     f"members are (a `join … keep: matched` of the statements with it)"))
+    if shapes is not None:
+        out += [('error', f"{w}: {m}") for w, m in shapes.out]
     return out
 
 
@@ -4102,12 +4210,12 @@ def main(argv):
                 from core import lines                    # the core's signs, in the words the reader applies
                 from core import read as core_read        # read as the core reads: every value a string (part 12b:
                 entry = core_read.loads(open(adhoc, encoding='utf-8').read(), adhoc) or entry   # `digits: true`)
-                bad = lines.reading_problems(adhoc, entry, law(), dmseq.core(ROOT)[0].verbs)
+                bad = lines.reading_problems(adhoc, entry, law(), dmseq.core(ROOT)[0].verbs, dmseq.core(ROOT)[0])
                 if bad:
                     for w, msg in bad:
                         print(f"error: {w}: {msg}")
                     return 1
-                entry = lines.worded(lines.typed(entry))
+                entry = lines.as_read(entry)
             probs = check_selection(adhoc, entry, law())
             if probs:
                 for lv, t in probs:

@@ -111,13 +111,13 @@ show.
       person ratifies it. A grant to ratify is the gardener's own act: on the gardener's bean, said by the gardener.
 - [ ] **consent** — Another person is kept here by name only on their own word: a person who is not the gardener, and
       not written under an opaque id (`p-<8 hexadecimal digits>`, its title the id), agrees to an agreement this garden
-      holds — a word since ended among them, for what was kept on it —, or owns a `garden` bean here, the garden they
-      keep, met here. A commit places no such person somewhere in the future, in git: a happening wholly ahead of the
-      commit that one attends and that is at a location seals that location. A `decline` is the word of the one the
-      statement it declines names, of nobody else; one who `represent`s another acts for someone else — never only
-      itself — and in an agreement for a party of it. A person's consent may forbid the gardens their facts reach: a
-      `forbidden` of an agreement they agree to, its clause naming `gardens`, refuses a `propose` to one of them of a
-      bean that is theirs or `concern`s them.
+      holds, or owns a `garden` bean here, the garden they keep, met here — and a word of theirs that has ended still
+      keeps their name here, until they are written under an opaque id. A commit places no such person somewhere in the
+      future, in git: a happening wholly ahead of the commit that one attends and that is at a location seals that
+      location. A `decline` is the word of the one the statement it declines names, of nobody else; one who `represent`s
+      another acts for someone else — never only itself — and in an agreement for a party of it. A person's consent may
+      forbid the gardens their facts reach: a `forbidden` of an agreement they agree to, its clause naming `gardens`,
+      refuses a `propose` to one of them of a bean that is theirs or `concern`s them.
 - [ ] **harm** — What harm can come of is kept out of git: a private-key block is refused in any file a commit stages; a
       code of a scheme marked special-category is written only sealed, and so is a name a namespace keeps `held` (a
       government number); a sealed statement holds a pointer and nothing of what it said, has an id, and is held `while`

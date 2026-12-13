@@ -11,6 +11,10 @@ disagrees with the garden. A lead says what waits, whose it is, and what it is a
              waits): whose its `from` names — a person, else whoever keeps the being it names —, else whoever keeps
              the being that needs it, else the gardener; and also whoever a `grant … as: ratify, class: <its class>`
              of the gardener's opens its class to
+  expectation  what the law or the garden expects of a being and is not so (core/expect.py): one lead for each expectation
+             and person, with how many members it tells (`count`) and each of them (`members`: the name a person answers it
+             by, the being, the words) — whoever keeps the being, else its owner, else the gardener. Never refused; silent
+             once a person has answered it
   case       a case on a walk (a course: a being `be`ing at a walk `as: order`) at a step that is not final: the
              party's whose part the step's `by` names (the `agree … as: <part>` of the case's agreement), said
              overdue where the step's `usually` has passed (bin/seq.py `where`); where nobody took that part, whoever
@@ -124,6 +128,17 @@ def read(root=ROOT):
                                  f"{held[x['strength']]}"
                                  + (f", after {', '.join(x['blocked_by'])}" if x['blocked_by'] else '')
                                  + f"): {x['what']}"})
+
+    # EXPECTATIONS: what is not as the law or the garden expects and no person has answered, one lead an expectation
+    of = {}
+    for x in dmwaiting.expected(root)[0]:
+        for who in x['for']:
+            of.setdefault((who, x['expectation']), []).append(x)
+    for (who, name), xs in of.items():
+        leads.append({'for': who, 'kind': 'expectation', 'about': name, 'expectation': name, 'count': len(xs),
+                      'members': [{'ref': x['ref'], 'about': x['about'], 'place': x['place'], 'what': x['what']} for x in xs],
+                      'why': f"{name}: {len(xs)} not as expected, the first {xs[0]['ref'] or xs[0]['place']}: "
+                             f"{xs[0]['what']}"})
 
     # CASES: each course at a step that is not final, for the party whose part the step names
     for bid, b in sorted(G.beans.items()):

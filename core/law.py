@@ -27,6 +27,10 @@ lines, levels, conditions, the crown), the face's verbs and the twenty-one rules
   tables        { <table>: [row, …] }                                  rows added to a verbs' table or a standard's: each
                                                                        its name, or `{ row, vacant, why }`
   exclusive     { verb, why? }                                         a verb whose `at` holds one being once (rule room)
+  rules         { rule, says, reading }                                a rule of the garden's own: a reading whose `refuse`
+                                                                       the gate holds, beside the law's (core 4.31)
+  expectations  { expectation, says, reading }                         what the garden expects of its members and never
+                                                                       refuses: a reading whose `tell` the tools show
 
 A garden's kind, level, namespace, verb or unit may say `vacant: <why>`: a row no bean uses yet (rule vacancy). A row of a
 table says it as the law says its own vacancies (core 4.29): `vacant`, a reason of core/law/vacancies.yaml, and `why`,
@@ -55,7 +59,7 @@ GRANTS = ('granted', 'refused', 'ratified')
 ROW_KEYS = {'kinds': 'kind', 'levels': 'level', 'namespaces': 'namespace', 'flows': None, 'flow_sources': None,
             'standing': 'layer', 'verbs': 'verb', 'tables': None, 'units': 'unit', 'exclusive': 'verb',
             'systems': 'system', 'schemes': 'scheme', 'files': 'registry', 'crosswalks': 'crosswalk',
-            'groupings': 'grouping', 'risks': 'risk'}
+            'groupings': 'grouping', 'risks': 'risk', 'rules': 'rule', 'expectations': 'expectation'}
 NAME_IN = re.compile(r'^name_[a-z]{2,3}(?:-[A-Za-z0-9]{1,8})*$')    # a code's name in a language: `name_fa`, `name_pt-BR`
 ROW_FIELDS = {
     'kinds': {'kind', 'nature', 'meaning', 'vacant'},          # and a position on each facet, named by its line
@@ -77,6 +81,8 @@ ROW_FIELDS = {
     'groupings': {'grouping', 'home', 'meaning', 'steps', 'line', 'inputs', 'weighs', 'vacant'},
     'risks': {'risk', 'meaning', 'resolved_by', 'vacant'},
     'exclusive': {'verb', 'why'},
+    'rules': {'rule', 'says', 'reading'},                  # a garden's own rule, and what it expects (core 4.31)
+    'expectations': {'expectation', 'says', 'reading'},
     'tables': {'row', 'vacant', 'why'},                    # a row of a table nothing uses yet (core 4.29)
 }
 LINES = 'lines.yaml'                                       # the forms of a line and a reading's grammar (v1 part 6)
@@ -93,7 +99,7 @@ CHECKS = 'checks.yaml'                                     # what a value is hel
 MEASURES = 'measures.yaml'                                 # the forms of a measure: a region, a repetition, a clause's
                                                            # terms and a placement's, how well a value is known (part 7)
 GARDEN = 'VOCAB.md'                                        # where a garden's own rows are read from
-SPEC_KEYS = {'shape', 'table', 'nature', 'rung', 'below', 'verb', 'key', 'many', 'keyed', 'form'}
+SPEC_KEYS = {'shape', 'table', 'nature', 'rung', 'below', 'verb', 'key', 'expectation', 'many', 'keyed', 'form'}
 FACE_TABLES = ('ways', 'modes', 'acquisitions', 'placements', 'complements', 'knowing')
 # THE COLUMNS `describe` GIVES OF ITS OWN (core/reckon.py `described`): beside them, one a facet, named by its line — so
 # no line takes one of these names
@@ -350,6 +356,11 @@ class Law:
         # A RULE'S READING (core 3.0): the rule stated in the reading grammar, read by the one reckoner — the rule's one
         # statement, its `says` its reason. A rule with none is applied by core/engine.py's code
         self.readings = {str(r['rule']): r['reading'] for r in F.get('rules') or [] if isinstance(r, dict) and r.get('reading')}
+        # THE EXPECTATIONS (core 4.31): what is expected of a statement or a bean and never refused, each a reading whose
+        # members are told — the law's, and after them a garden's own; and the rules a garden adds, read beside the law's
+        self.expectations = {str(r['expectation']): r for r in F.get('expectations') or [] if isinstance(r, dict)
+                             and r.get('expectation')}
+        self.garden_rules, self.garden_expectations = {}, {}
         self.version = str(F.get('version') or '')         # what a garden that runs this law pins: `core@<version>`
         self.manifest = {m['key']: m for m in F.get('manifest') or []}            # GARDEN.md's keys, each in its form
         self.manifest_forms = {f['form']: f for f in F.get('manifest_forms') or []}
@@ -730,6 +741,8 @@ class Law:
                     self.standing.append(row)
                 elif key == 'exclusive':
                     self.exclusive.append(row)
+                elif key in ('rules', 'expectations'):
+                    self._own_reading(key, str(row[name_key]), row, at)
                 elif key == 'groupings':                  # a garden's own standard readings, beside the law's: a
                     self.own.setdefault(key, []).append(dict(row, at=at))   # reading, not a word (rule vacancy)
                 elif key == 'risks':                      # a garden's own risks: rows of the storage profile's table
@@ -748,6 +761,29 @@ class Law:
                         continue                          # a name is never matched against a broken pattern
                     self._put({'kinds': self.kinds, 'levels': self.levels, 'namespaces': self.namespaces,
                                'verbs': self.verbs, 'units': self.units}[key], row[name_key], row, at)
+
+    def _own_reading(self, key, name, row, at):
+        """A rule or an expectation a garden adds (VOCAB.md `rules`, `expectations`, core 4.31), set beside the law's under a
+        name of its own: one word, that no rule and no expectation has, and no key a statement carries, since a person's
+        answer names an expectation after what it expects something of (`<statement>.<expectation>`)."""
+        keys = self.beside | set(self.roles) | {q for v in self.verbs.values() for q in (v.get('qualifiers') or {})}
+        if not re.fullmatch(r'[a-z0-9]+(-[a-z0-9]+)*', name):
+            self.found.append(('law', at, f"`{name}` is one word in kebab-case, the name its refusals and the answers to it are "
+                                          f"told by"))
+        elif name in self.rules or name in self.garden_rules or name in self.expectations:
+            self.found.append(('law', at, f"`{name}` is a rule or an expectation already: one name, one row"))
+        elif key == 'expectations' and name in keys:
+            self.found.append(('law', at, f"`{name}` is a key a statement carries: an expectation takes a name no statement's "
+                                          f"key has, since `<statement>.<expectation>` names it"))
+        elif not isinstance(row.get('says'), str) or not row['says'].strip() or not isinstance(row.get('reading'), dict):
+            self.found.append(('law', at, f"`{name}` holds its reason, `says`, and its reading, `reading: {{ inputs?, steps, "
+                                          f"{'refuse' if key == 'rules' else 'tell'} }}`"))
+        elif key == 'rules':
+            self.garden_rules[name] = row
+            self.readings[name] = row['reading']           # read with the law's, after them, by the one reckoner
+        else:
+            self.garden_expectations[name] = row
+            self.expectations[name] = row
 
     def _compiles(self, pattern, at):
         """Whether a row's `pattern` (a garden's own system's, a namespace's) is one text that compiles; a refusal is
@@ -874,6 +910,18 @@ class Law:
             return True
         return table in self.declared_tables()
 
+    def table_columns(self, table):
+        """The columns a row of the law's table `table` has as a reading's input (core/reckon.py `law_table`) — those its file
+        declares, with `garden` and, of the manifest, `value` — or None where this law does not say them all (`rows`, whose
+        rows are of every table the garden adds to; a table another file declares)."""
+        if table == 'stands':
+            return ['by', 'at', 'as', 'while']
+        cols = (self.face.get('columns') or {}).get(table) or (self.row_columns.get(table) or (None, None))[1]
+        if table == 'rows' or not isinstance(cols, dict) or not cols:
+            return None
+        return [str(c) for c in cols] + ['garden'] + (['value'] if table == 'manifest' else []) \
+            + (list(self.facets) if table == 'kinds' else [])
+
     def input_rows(self, table):
         """(its key column, [(key, row, the garden's own)]) of a table the law's columns declare — the garden's own rows
         with the law's where a garden adds to it — or None where the law declares no table of that name."""
@@ -904,6 +952,10 @@ class Law:
             return key, [(k, r, False) for k, r in self.checks.items()]
         if name == 'core.yaml':
             rows = self.face.get(table)
+            mine = {'rules': self.garden_rules, 'expectations': self.garden_expectations}.get(table)
+            if mine:
+                return key, [(r.get(key), r, False) for r in listed(rows) if isinstance(r, dict)] + \
+                    [(n, r, True) for n, r in mine.items()]
         else:
             rows = (read.data(path) or {}).get(table) if os.path.isfile(path) else None
         return key, [(r.get(key), r, False) for r in listed(rows) if isinstance(r, dict)]
@@ -1823,7 +1875,7 @@ class Law:
                     out.append((where, f"line: `{f}` is no field of a line: {', '.join(sorted(fields))}, or "
                                        f"cells:/agree:/each:/sum: a path"))
             if core_lines is not None:                # read in the garden's zone (GARDEN.md `zone`): the reader gives it
-                out += core_lines.reading_problems(where, dict(g, zone=g.get('zone') or 'Etc/UTC'), view, self.verbs)
+                out += core_lines.reading_problems(where, dict(g, zone=g.get('zone') or 'Etc/UTC'), view, self.verbs, self)
         for name, row in sorted(self.slots.items()):
             if row.get('width') not in (None, 'allowed', 'required'):
                 out.append((f"slot {name}", f"width: {row['width']!r} is `allowed` or `required`"))
@@ -2199,6 +2251,16 @@ class Law:
                                                 earlier=earlier):
                     bad('core.yaml', t)
                 earlier[rule] = reading
+            for rule, row in self.garden_rules.items():          # a garden's own, after them, in its own order (4.31)
+                for _lv, t in reckon.check_rule(f"rules[{rule}].reading", row['reading'], lines.law_view(self), law=self,
+                                                earlier=earlier):
+                    bad(GARDEN, t)
+                earlier[rule] = row['reading']
+        for name, row in self.expectations.items():             # what is expected and never refused (4.31)
+            from core import lines, reckon
+            for _lv, t in reckon.check_rule(f"expectations[{name}].reading", row.get('reading'), lines.law_view(self),
+                                            law=self, key='tell'):
+                bad(GARDEN if name in self.garden_expectations else 'core.yaml', t)
         for name, v in self.verbs.items():
             self._verb_problems(name, v, bad)
             if self.profiles and v.get('home') not in (None, 'core') and v.get('home') not in self.profiles:
@@ -2484,7 +2546,10 @@ class Law:
                 for w in listed(spec['key']):
                     if w not in self.beside:
                         bad(where, f"`{r}`: `key` names {w!r}, no key a statement carries beside its roles")
-            for flag in ('many', 'keyed'):
+            if spec.get('expectation') is not None and 'statement' not in shapes_of(spec):
+                bad(where, f"`{r}`: `expectation` lets a role that takes a statement name what is expected of one, "
+                           f"`<statement>.<expectation>`")
+            for flag in ('many', 'keyed', 'expectation'):
                 if spec.get(flag) not in (None, TRUE):
                     bad(where, f"`{r}`: `{flag}` is written `true`, or not at all")
         for r in listed(v.get('required')):

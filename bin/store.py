@@ -1856,7 +1856,7 @@ def _readings(U, law, base):
             unjudged.append((rule, str(e)))
             continue
         except dmunion.reckon.Refused as e:         # as the engine says a reading it cannot read (core/engine.py)
-            found = [('core.yaml', f"its reading cannot be read here: {e}")]
+            found = [('VOCAB.md' if rule in law.garden_rules else 'core.yaml', f"its reading cannot be read here: {e}")]
         out += [(rule, where, msg) for where, msg in found if (rule, where, msg) not in base]
     return out, unjudged
 

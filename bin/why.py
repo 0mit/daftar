@@ -4,6 +4,7 @@
     python3 bin/why.py clause.state           # an item of core/law/ or the garden's VOCAB.md rows, found by name
     python3 bin/why.py 'core/law/verbs.yaml: verbs[be]'   # or by its key, as this prints it
     python3 bin/why.py order 'x7[1] stand'    # a refusal the gate printed: what it rests on, and the rule's reason
+    python3 bin/why.py consent-holds ada      # what an expectation tells there: what it rests on, and its reason
     python3 bin/why.py --check                # every reason names something the law still says (exit 1 if not)
     python3 bin/why.py --stale                # reasons that speak of a law name the law no longer has
     python3 bin/why.py --take-comments        # a garden's VOCAB.md comments moved to its reasons, each under its name
@@ -235,17 +236,15 @@ def main(argv):
                 print(f"STALE   {k} — speaks of {', '.join('`'+g+'`' for g in gone)}, which {_law} no longer has")
             print(f"why: {_why}: {len(st)} reasons speak of something the law no longer says — they have become journal")
         return 0
-    if len(argv) >= 2 and argv[0] in rule_names():
-        root = argv[argv.index('--garden') + 1] if '--garden' in argv[:-1] else ROOT
-        return refusal_show(argv[0], argv[1], os.path.abspath(root))
+    root = os.path.abspath(argv[argv.index('--garden') + 1] if '--garden' in argv[:-1] else ROOT)
+    if len(argv) >= 2 and argv[0] in rule_names(root):
+        return refusal_show(argv[0], argv[1], root)
     return core_show(argv[0])
 
 
-def rule_names():
-    sys.path.insert(0, ROOT)
-    from core import read
-    return [str(r.get('rule')) for r in read.data(os.path.join(CORE_LAW, 'core.yaml')).get('rules') or []
-            if isinstance(r, dict)]
+def rule_names(root=ROOT):
+    """The rules and the expectations by name: the law's, and those the garden at `root` declares (VOCAB.md, core 4.31)."""
+    return read_rules('rules', 'rule', root) + read_rules('expectations', 'expectation', root)
 
 
 _PLACE = re.compile(r'^(.+)\[([0-9]+)\] (\S+)$')
@@ -255,16 +254,27 @@ def refusal_show(rule, place, root):
     """`why <rule> <place>`: the garden at `root` judged, and each refusal of `rule` told at `place` (as the gate prints
     it: `<bean>[<i>] <verb>`, or `<bean>[<i>] <verb>.<path>` inside it) printed with what it rests on — each statement,
     the bean's kind, each row of the law — and the rule's reason. A rule its reading states carries its proof (core
-    3.0); one still in code says so."""
+    3.0); one still in code says so. Of an expectation, what it tells at the place (core 4.31)."""
     sys.path.insert(0, ROOT)
-    from core import engine, judge, reckon
+    from core import engine, expect, judge, reckon
     law = judge.garden_law(root, judge.carried(root))
     G = engine.Garden.read(root)
-    found = [f for f in engine.Judge(law, G).run() if f[0] == rule and f[1] == place]
+    J = engine.Judge(law, G)
+    if rule in law.expectations:
+        told, unread = expect.told(reckon.Judged(J), {rule})
+        found = [engine.Finding(rule, t.place, t.words, t.proof) for t in told if place in (t.place, t.ref)]
+        if not found:
+            print(f"why: {rule} tells nothing at {place} in the garden at {root}"
+                  + (f": {unread[rule]}" if rule in unread else ''))
+            return 1
+    else:
+        found = [f for f in J.run() if f[0] == rule and f[1] == place]
     if not found:
         print(f"why: rule {rule} refuses nothing at {place} in the garden at {root}")
         return 1
-    says = next((str(r.get('says')) for r in read_rules() if r.get('rule') == rule), '')
+    says = next((str(r.get('says')) for rows in ((law.face.get('rules') or []), law.garden_rules.values(),
+                                                 law.expectations.values())
+                 for r in rows if rule in (r.get('rule'), r.get('expectation'))), '')
     for f in found:
         print(f"{rule:<11} {place}: {f[2]}")
         proof = getattr(f, 'proof', ())
@@ -289,13 +299,18 @@ def refusal_show(rule, place, root):
                                          else str(row)))
             else:
                 print(f"    {item}")
-        print(f"  the rule: {' '.join(says.split())}")
+        print(f"  the {'expectation' if rule in law.expectations else 'rule'}: {' '.join(says.split())}")
     return 0
 
 
-def read_rules():
+def read_rules(table, name, root):
+    """The names the law's table and the VOCAB.md of the garden at `root` give in `table`."""
+    sys.path.insert(0, ROOT)
     from core import read
-    return [r for r in read.data(os.path.join(CORE_LAW, 'core.yaml')).get('rules') or [] if isinstance(r, dict)]
+    v = os.path.join(root, 'VOCAB.md')
+    rows = list(read.data(os.path.join(CORE_LAW, 'core.yaml')).get(table) or []) \
+        + list((read.document(v)[0] or {}).get(table) or [] if os.path.isfile(v) else [])
+    return [str(r[name]) for r in rows if isinstance(r, dict) and r.get(name)]
 
 
 def core_items(root=ROOT):

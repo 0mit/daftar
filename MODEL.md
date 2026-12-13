@@ -347,7 +347,8 @@ A name is a statement: the namespace gives it.
   tables in `seed/knowledge/`, and every file a release keeps (`seed/LANGUAGE`). A change to any of them is a
   RULE-CHANGE, which a person ratifies.
 - **`VOCAB.md`** is the garden's own rows, under these keys only: `kinds`, `levels`, `namespaces`, `flows`,
-  `flow_sources`, `standing`, `verbs`, `units`, `tables` (rows added to a table the verbs name), `exclusive`, a
+  `flow_sources`, `standing`, `verbs`, `units`, `tables` (rows added to a table the verbs name), `exclusive`, its own
+  checks as readings (`rules`, `expectations`: *A garden's own checks*, below), a
   system of positions, a scheme of codes and the files they name of its own (`systems`, `schemes`, `files`), and a
   foreign system's records read from its statements (`crosswalks`, in `core/law/crosswalks.yaml`'s form, never a model
   a row of the standard crosses in its system and series; used where a bean of its kind is) — and the
@@ -357,6 +358,15 @@ A name is a statement: the namespace gives it.
   row of a table is its name (`jobs: [backup-target]`), and one nothing uses says so as the law says its own vacancies,
   `{ row: <name>, vacant: <reason>, why: "<words>" }`, the reason one of `core/law/vacancies.yaml`'s. A row said vacant
   stands when something uses it, so what is switched off and on after that changes no law.
+- **A garden's own checks are readings, of two kinds**, each a row of `VOCAB.md` with its name, its reason (`says`) and its
+  `reading`, in the grammar the law's own rules are stated in and read by the same reckoner. A **rule** (`rules`) refuses:
+  its reading's `refuse` names the steps whose members break it, and the gate holds it as it holds the law's, at every
+  door. An **expectation** (`expectations`) never refuses: its `tell` names the members that are not as expected, each a
+  standing need, told by `bin/waiting.py --expected`, `bin/now.py` and a page's queue to whoever keeps the being, by its
+  name, `<bean>#<id>.<expectation>` of a statement and `<bean>.<expectation>` of a bean. A person's own statement of that
+  name answers it — `meet`, `repair`, or `contingent`, it stays as it is — and it is told no more while that answer holds;
+  an agent's act alone answers nothing. The gate says nothing of an expectation's members: it has no warnings. The law
+  has expectations of its own beside its rules (`core/law/core.yaml` `expectations`).
 - **Profiles** — network, domain, accounting, storage, view, knowledge, code, markets — stand on the core
   (`core/law/profiles.yaml`): their verbs, kinds and namespaces are rows of `core/law/verbs.yaml`, `kinds.yaml` and
   `namespaces.yaml` marked with their `home`, their tables, forms and words their own, and
@@ -453,9 +463,11 @@ as it stood kept below it as history.
   derived (class E).
 - **Another person is kept by name only on their own word**: an `agree` of theirs, not declined, to an agreement this
   garden holds — a consent to be kept here by name is one — or, for the gardener of a garden this one has met, the
-  meeting itself: the `garden` bean they `own`. Otherwise they are an opaque id (`p-<8 hex>`, its title the id), their
-  name and the ways to reach them held off git. Their future whereabouts are held off git whatever they agreed to: a
-  happening wholly ahead, attended by such a person, keeps its location sealed.
+  meeting itself: the `garden` bean they `own`. A word that has ended still keeps their name here, until they are written
+  under an opaque id; that every word of theirs has ended is told, not refused (the expectation `consent-holds`).
+  Otherwise they are an opaque id (`p-<8 hex>`, its title the id), their name and the ways to reach them held off git.
+  Their future whereabouts are held off git whatever they agreed to: a happening wholly ahead, attended by such a person,
+  keeps its location sealed.
 - **What harm can come of, git does not keep.** Special-category material is **sealed** before the commit that would
   carry it: the statement keeps its verb and its id, and in place of its roles holds `held`, a pointer to a store a
   host resolves (`root:<root>/<32 hexadecimal digits>`), and, where the bean concerns a person who is not the gardener,

@@ -102,8 +102,8 @@ verbs:
     replaces: [depends_on, consumes, reaches, needed_when, items, one_of]
     home: core
   - verb: meet
-    meaning: "to meet a need"
-    roles: { by: { shape: [being, statement], verb: [reckon] }, of: { shape: statement } }
+    meaning: "to meet a need; or what an expectation expects of a statement or a bean (`<statement>.<expectation>`), by a person's own word where the reading still tells it"
+    roles: { by: { shape: [being, statement], verb: [reckon] }, of: { shape: statement, expectation: "true" } }
     required: [by, of]
     replaces: [met_by]
     home: core
@@ -273,8 +273,8 @@ verbs:
     replaces: [risks]
     home: core
   - verb: repair
-    meaning: "to remedy a failure, where the fix lives"
-    roles: { by: { shape: being }, of: { shape: statement }, at: { shape: being } }
+    meaning: "to remedy a failure, or what is not as an expectation expects it (`<statement>.<expectation>`), where the fix lives"
+    roles: { by: { shape: being }, of: { shape: statement, expectation: "true" }, at: { shape: being } }
     required: [of]
     replaces: [owned_with]
     home: core

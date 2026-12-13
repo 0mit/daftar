@@ -34,7 +34,8 @@ import view_model as vm  # noqa: E402
 
 ENGRAVED = ('queue', 'timeline', 'flows', 'sheet', 'course')
 KNOWING = ('say', 'read', 'derive', 'make')
-LEAD_ORDER = ('decision', 'case', 'obligation', 'health', 'session')
+LEAD_ORDER = ('decision', 'case', 'obligation', 'health', 'expectation', 'session')
+MEMBERS = 200            # how many members of an expectation a page is given; how many there are is said beside them
 HEADER = ('title', 'summary', 'tags')
 SPAN_DAYS = 42                       # a timeline's span where the drawing states none: six weeks (the law's meaning)
 
@@ -86,14 +87,26 @@ def today():
 # --------------------------------------------------------------------------------------------------------------- queue
 def queue(reader, may):
     """What waits for `reader`, as bin/leads.py reads it: each lead for them, grouped in the order decision, case,
-    obligation, health, session; within a group the most urgent first (an obligation by the days left, a case overdue
-    before one in time). A lead about a being the reader may not read is left out."""
+    obligation, health, expectation, session; within a group the most urgent first (an obligation by the days left, a case
+    overdue before one in time). A lead about a being the reader may not read is left out, and of an expectation each such
+    member; each of the others opens its being."""
     import leads as dmleads
+    import seq as dmseq
     out = []
     for x in dmleads.read(vm.ROOT):
         if x.get('for') != reader:
             continue
         about = x.get('about')
+        if x.get('kind') == 'expectation':
+            mine = [m for m in x.get('members') or [] if _bean(m.get('about')) is None or may('read', m['about'])]
+            if mine:
+                says = (dmseq.core(vm.ROOT)[0].expectations.get(x['expectation']) or {}).get('says')
+                out.append({'for': reader, 'kind': 'expectation', 'about': x['expectation'], 'count': len(mine),
+                            'says': says, 'members': [
+                                dict(m, opens=m['about'] if _bean(m.get('about')) is not None else None,
+                                     title=title_of(m['about']) if _bean(m.get('about')) is not None else None)
+                                for m in mine[:MEMBERS]]})
+            continue
         if _bean(about) is not None and not may('read', about):
             continue
         out.append(dict(x, title=title_of(about) if _bean(about) is not None else None, opens=about if _bean(about) is not None else None,

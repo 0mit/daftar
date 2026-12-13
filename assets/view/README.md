@@ -146,7 +146,8 @@ is read each time it is asked, as the release's tools read it, never computed ag
 (`lib/view_engraved.py`):
 
 - a **queue** — what waits for the reader: `bin/leads.py`'s leads for them, grouped by what each waits on (a decision,
-  a case at a step, an obligation falling due, a failure, an open session), the most urgent first. Each is said in the
+  a case at a step, an obligation falling due, a failure, what is expected and not so, an open session), the most urgent
+  first. Each is said in the
   reader's language from what it is and what it is about — a case by its walk's own words for its step, a clause by
   its words and the day it falls due in the reader's calendar, whatever calendar it counts in — and bin/leads.py's
   English `why`, a log's sentence, is the line's title;

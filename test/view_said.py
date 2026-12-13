@@ -141,6 +141,15 @@ statements:
 ---
 A page.
 ''')
+    # WHAT THE GARDEN EXPECTS (core 4.31): each thing here to have its tags, told and never refused
+    import yaml
+    from pathlib import Path
+    vp = Path(G) / 'VOCAB.md'
+    _h, fm, body = vp.read_text(encoding='utf-8').split('---\n', 2)
+    rows = dict(yaml.safe_load(fm) or {}, expectations=[{'expectation': 'tagged', 'says': 'a thing here has its tags',
+                'reading': {'steps': [{'id': 'bare', 'op': 'select', 'where': [{'path': 'tags', '∄': 'true'}, {'path': 'kind', '≠': 'person'}]}],
+                            'tell': [{'of': 'bare', 'message': 'it has no tags'}]}}])
+    vp.write_text('---\n' + yaml.safe_dump(rows, allow_unicode=True, sort_keys=False, width=1000) + '---\n' + body, encoding='utf-8')
     rc, out = run(PY, 'bin/save.py', 'sam', "RULE-CHANGE: a repair on its walk, a class, and a page", '--body', '- ratified_by: sam',
                   '- action: wrote [[walk-repair]], [[repair-1]], [[class-yoga]], [[lease-1]] and [[page]]; VOCAB.md holds the kind of a walk')
     check("the repair, the class and the page are saved through the core's gate", rc == 0 and '0 error(s)' in out, out[-1500:])
@@ -156,6 +165,15 @@ A page.
     leads = ((P.get('drawings') or {}).get('waits') or {}).get('leads') or []
     case = next((x for x in leads if x.get('kind') == 'case'), {})
     due = next((x for x in leads if x.get('kind') == 'obligation' and x.get('about') == 'class-yoga'), {})
+    exp = [x for x in leads if x.get('kind') == 'expectation']
+    check("what is expected and not so is one lead, with the expectation's own words and each member, its name and its being",
+          len(exp) == 1 and exp[0].get('says') == 'a thing here has its tags' and exp[0].get('count') == len(exp[0]['members'])
+          and all(m['ref'] == m['about'] + '.tagged' and m['opens'] == m['about'] for m in exp[0]['members']), exp)
+    rc, out = run(PY, '-c', code.replace('lambda *a, **k: True', "lambda act, b, *a, **k: b != 'class-yoga'"))
+    few = [x for x in ((json.loads(out.strip().splitlines()[-1]).get('drawings') or {}).get('waits') or {}).get('leads') or []
+           if x.get('kind') == 'expectation'] if rc == 0 else []
+    check("...and a member the reader may not read is not given them", exp and few and {m['about'] for m in exp[0]['members']} - {
+        m['about'] for m in few[0]['members']} == {'class-yoga'} and few[0]['count'] == exp[0]['count'] - 1, (exp, few, out[-300:]))
     check("a case's lead carries its step in its walk's own words", case.get('step_says') == 'what is wrong is found', (case, P.get('error')))
     check("a clause's lead carries its day as a Gregorian day, though it counts in ISO weeks, and no words where its "
           "words would be a statement's id", re.fullmatch(r'\d{4}-\d{2}-\d{2}', str(due.get('day') or '')) is not None
@@ -178,6 +196,8 @@ window.__errs = []; window.addEventListener('error', e => window.__errs.push(Str
 window.addEventListener('load', () => { const out = {};
  try { document.querySelector('.tab[data-t="waits"]').click(); document.querySelector('#lens button[data-l="understand"]').click();
   out.queue = document.querySelector('#view').innerText;
+  const fold = document.querySelector('.eg-expectation details'), sum = fold && fold.querySelector('summary');
+  out.fold = sum ? sum.getBoundingClientRect().height : null; out.members = document.querySelectorAll('.eg-member').length;
   document.querySelector('.tab[data-t="time"]').click(); document.querySelector('[data-layout="list"]').click();
   out.time = document.querySelector('#view').innerText; } catch (e) { window.__errs.push('driver: ' + e.message); }
  const pre = document.createElement('pre'); pre.id = '__result'; pre.textContent = JSON.stringify({errs: window.__errs, out}); document.body.appendChild(pre); });
@@ -197,6 +217,11 @@ window.addEventListener('load', () => { const out = {};
         m = re.search(r'<pre id="__result">(.*?)</pre>', r.stdout, re.S)
         res = json.loads(_html.unescape(m.group(1))) if m else {'errs': ['no result'], 'out': {}}
         q, tl = (res.get('out') or {}).get('queue') or '', (res.get('out') or {}).get('time') or ''
+        got = res.get('out') or {}
+        check(f"the page ({lang}) says what is expected in the garden's words, each member by the name an answer is of, the rest "
+              "folded under a line a finger can press", not res['errs'] and 'a thing here has its tags' in q
+              and exp[0]['members'][0]['ref'] in q and got.get('members') == len(exp[0]['members'])
+              and (got['members'] <= 5 or (got.get('fold') or 0) >= 44), (res['errs'], got.get('members'), got.get('fold'), q[-500:]))
         if lang == 'fa':
             check("in Persian the case's line reads «در گام «what is wrong is found» منتظر است», the clause's day in Persian "
                   "digits, and no line shows bin/leads.py's English", not res['errs'] and 'در گام «what is wrong is found» منتظر است' in q
