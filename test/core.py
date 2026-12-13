@@ -377,14 +377,15 @@ def verdict(verb, roles):
 for verb, v in LAW.verbs.items():
     specs = dict(v.get('roles') or {})
     specs.update(v.get('qualifiers') or {})
-    req = listed(v.get('required'))
+    req = listed(v.get('required')) + (['as'] if verb == 'declare' else [])     # of a value, the property it is of (4.32)
     left_out = set(listed((v.get('choice') or {}).get('one_of'))[1:])
     minimal = {k: filler(verb, k, specs[k]) for k in req}
     for k in listed((v.get('choice') or {}).get('one_of'))[:1]:
         minimal[k] = filler(verb, k, specs[k])
     full = {k: filler(verb, k, s) for k, s in specs.items() if k not in left_out}
-    if verb == 'specify':              # of the body here: what a feature is (feature, side, profile, count) is said of a
-        full = {k: x for k, x in full.items() if k not in ('feature', 'side', 'profile', 'count')}   # position of it
+    if verb in ('specify', 'declare'):  # of the body here, or the product: what a feature is (feature, side, profile, count)
+        full = {k: x for k, x in full.items() if k not in ('feature', 'side', 'profile', 'count')         # is said of a
+                and (verb, k) != ('declare', 'designation')}                                              # position of it
     if verb == 'name':                 # a scope is said where its namespace asks one (core 4.28), and of another being
         full = dict(full, by='label', at='box', **{'as': 'L1'})
     problems = []

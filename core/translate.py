@@ -2281,7 +2281,8 @@ def law_kinds(root):
 # A row written another way stays, for the gate to name.
 def law_verbs(root):
     """[path]: VOCAB.md's own verbs that the law now holds with each of their roles and qualifiers in the same shape —
-    a role's `shape`, `table` and `form` — taken out, in place."""
+    a role's `shape` (one of those the law's takes, where its row has grown since: `declare`'s `of`, core 4.32), its
+    `table` and `form` — taken out, in place."""
     from core import read
     from core.law import LAW_DIR
     law = {}
@@ -2292,7 +2293,9 @@ def law_verbs(root):
 
     def same(mine, theirs):
         mine, theirs = (mine if isinstance(mine, dict) else {}), (theirs if isinstance(theirs, dict) else {})
-        return all(str(mine.get(k) or '') == str(theirs.get(k) or '') for k in ('shape', 'table', 'form') if k in mine)
+        shapes = [s if isinstance(s, list) else [s] for s in (mine.get('shape'), theirs.get('shape'))]
+        return ('shape' not in mine or set(map(str, shapes[0])) <= set(map(str, shapes[1]))) and \
+            all(str(mine.get(k) or '') == str(theirs.get(k) or '') for k in ('table', 'form') if k in mine)
 
     def held(row):
         h = law.get(str(row.get('verb')))

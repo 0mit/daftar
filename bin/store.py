@@ -267,10 +267,14 @@ class _RowJudge(engine.Judge):
         verb, roles = st
         return (engine.Bean(being, header={'bean': being, 'statements': [{verb: roles}]}), 0, verb, roles)
 
+    def kept_features(self, bid):
+        """What the stores of this host keep of a being's features (core/features.py): what a row specifies or declares of
+        them, and what one says it embodies or refines."""
+        return [x for s in [self.S] + list(self.S.others()) for x in s.features_of(bid)]
+
     def features(self, bid, b):
-        """The features a body specifies, wherever it does: in its bean, or in a row a store keeps (core 4.27)."""
-        got = set(super().features(bid, b)).union(*(s.features_of(bid) for s in [self.S] + list(self.S.others())))
-        return got | engine._specified(self.G.beans[bid].items, bid) if bid in self.G.beans else got
+        """The features a being has, wherever it is said: in its bean, or in a row a store keeps (core 4.27)."""
+        return set(super().features(bid, b)) | set(self.featured().of(bid))
 
     def series_parts(self, bean, key):
         """A series' parts kept in the store this row is put in (rule `line`, core 4.17)."""
@@ -788,13 +792,21 @@ class Store:
         return None
 
     def features_of(self, being):
-        """The names of the features `being` specifies in this store's rows (`specify` of `<being>#<feature>`)."""
+        """[(verb, {by, of})]: this store's rows that say what features `being` has (core/features.py) — those it specifies
+        or declares, and what it embodies or refines."""
         r = self._being_row(being)
-        if not r or 'specify' not in self.verbs():
-            return set()
-        of = self.columns('specify')['of'][1]
-        rows = self.db.execute(f"SELECT {of} FROM {self._t('v_specify')} WHERE being=? AND {of} IS NOT NULL", (r[0],))
-        return engine._specified([(0, 'specify', {'of': x}) for (x,) in rows.fetchall()], being)
+        out = []
+        for verb in (v for v in engine.dmfeatures.VERBS if r and v in self.verbs()):
+            cols = self.columns(verb)
+            bc, tc = cols['of']
+            of = f"COALESCE(o.id, t.{tc})" if bc else f"t.{tc}"
+            said = verb in ('specify', 'declare')          # a feature of the row's own being; else by the being it names
+            rows = self.db.execute(f"SELECT {of} FROM {self._t('v_' + verb)} t"
+                                   + (f" LEFT JOIN {self._s}being o ON o.n = t.{bc}" if bc else '')
+                                   + (f" WHERE t.being = ? AND instr(t.{tc}, '#') > 0" if said else
+                                      f" WHERE t.{cols['by'][0]} = ?") + " ORDER BY t.n", (r[0],))
+            out += [(verb, {'by': being, 'of': x}) for (x,) in rows.fetchall() if isinstance(x, str)]
+        return out
 
     def get(self, being):
         """[(verb, roles with their id, [act refs])] of every statement this store keeps of `being`."""
@@ -1435,6 +1447,11 @@ def _suspects(s, verb, table):
             tc = cols[key][1]
             out |= rows(f"JOIN {s._s}being o ON o.n = t.being WHERE typeof(t.{tc}) = 'text' AND instr(t.{tc}, '#') > 0 "
                         f"AND substr(t.{tc}, 1, length(o.id) + 1) != o.id || '#'")
+    # WHAT A PRODUCT DECLARES OF A FEATURE, or in a feature's words (core 4.32): `declared` reads what each says
+    if verb == 'declare':
+        said = [cols[key][1] for key in J.FEATURE_SAYS + ('designation',) if key in cols]
+        out |= rows(f"WHERE (typeof(t.{cols['of'][1]}) = 'text' AND instr(t.{cols['of'][1]}, '#') > 0)"
+                    + ''.join(f" OR t.{tc} IS NOT NULL" for tc in said))
     # EACH FILLER, by the engine's own `fill`: once a kind for a being kept in a store and named nowhere else, once a
     # value for any other
     s.db.execute("CREATE TEMP TABLE IF NOT EXISTS rj_named (id TEXT PRIMARY KEY)")    # named elsewhere than here

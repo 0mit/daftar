@@ -30,7 +30,8 @@ attended to is the bean's figures: a statement `forbidden` or `obligatory`, besi
 `contingent` of the same, and what is `impossible` or `contingent` of what it needs; with the notes `details.safety`
 keeps, and the sensitivity the core derives. The chains it inherits along are the ones the core's order holds acyclic
 (rule order's reading in the law, core/engine.py `ordered`): what it is at, what it needs, what it is part of, and
-who owns it.
+who owns it. A being's features are shown as the garden says them now (core/features.py): a body's own, those it reads of
+the product it embodies beside them, and a product's, those it declares.
 
 Usage:
     python3 bin/cursor.py <bean-id>
@@ -210,7 +211,7 @@ def core_attention(bid, G):
 
 def core_main(target):
     sys.path.insert(0, ROOT)
-    from core import engine
+    from core import engine, features as dmfeatures
     from core.check import garden_law
     G = engine.Garden.read(ROOT)
     of = target if target.partition('#')[0] in G.beans else None       # a bean, or a feature of one (`panel#5`)
@@ -232,6 +233,13 @@ def core_main(target):
         for way in judge.composed(of or bean, ns):              # the scopes, and stored nowhere (core 4.28)
             print(f"  {ns} {' · '.join(str(nm) for nm, _of, _at in way)}"
                   + (f"   [of {of}]" if of not in (None, bean) else '') + f"   [at {' → '.join(str(at) for _n, _o, at in way)}]")
+    has, own = judge.featured(now=True).of(bean), {}              # its features, and which of them its type gives it
+    for name, (whose, r) in has.items():
+        own.setdefault(whose, []).append(f"#{name} {r.get('feature')}" + (f" {r['designation']}" if r.get('designation') else '')
+                                         + (f" × {n}" if (n := dmfeatures.counted(r)) not in ('1', None) else ''))
+    for whose, fs in own.items():
+        print(f"  features {', '.join(fs[:12])}{f', and {len(fs) - 12} more' if len(fs) > 12 else ''}"
+              + (f"   [read of its type, {whose}]" if whose != bean else ''))
     try:
         level = judge.derived(bean)
     except Exception:

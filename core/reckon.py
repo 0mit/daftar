@@ -61,6 +61,8 @@ import seq as dmseq    # noqa: E402 — a series' rows and what a channel holds 
 import importlib
 dmpass = importlib.import_module('pass')   # noqa: E402 — where a value comes from: an input's `origin`
 import held as dmheld   # noqa: E402 — what a garden keeps off git, read back on the host that holds it
+sys.path.append(ROOT)
+from core import features as dmfeatures  # noqa: E402 — what features a being has, its type's among them
 
 PY ='python' if os.name == 'nt' else 'python3'
 KEBAB = re.compile(r'^[a-z0-9]+(-[a-z0-9]+)*$', re.ASCII)
@@ -76,7 +78,8 @@ class Row(Member):
     """A member as the operations of a rule's reading read it (core 3.0): beside its id, its node and its bean, `place`,
     the statement it is (`<bean>[<i>] <verb>`, where a refusal is told); `seq`, where the garden reads it, in its order;
     `beans`, the bean each part of its node was written in (`''` for the node, a name of `as` for a pair's), so a value
-    is read as the being it names there; and `proof`, the statements and the law's rows it rests on."""
+    is read as the being it names there, and None for a part a step gave (a column of a `describe`, an edge's ends), which
+    is written in none; and `proof`, the statements and the law's rows it rests on."""
 
     def __new__(cls, id, node, bean, place=None, seq=None, beans=None, proof=()):
         r = super().__new__(cls, id, node, bean)
@@ -2474,14 +2477,30 @@ class Reckoner:
     # the being it names in the bean it was written in (core/engine.py `norm`: `self` the bean, a statement's id
     # `<bean>#<id>`, a store's pointer the being's id), and each member it gives carries its proof.
     def _bean_at(self, m, path):
-        """The bean the value at `path` of member `m` was written in: its node's, or the part's of a pair."""
+        """The bean the value at `path` of member `m` was written in as a name: its node's, or the part's of a pair. None
+        where it is written as no name, and is read as it stands (core 4.32): the value of a qualifier that takes none — a
+        row, a text, a quantity, a form —, a key of a bean's header, and what a step gave."""
         beans = m.beans if isinstance(m, Row) else {'': m.bean}
         segs = path.split('.')
-        for k in range(len(segs) - 1, -1, -1):
+        if segs[-1] in self._unnamed:
+            return None
+        for k in range(len(segs), -1, -1):
             pre = '.'.join(segs[:k])
             if pre in beans:
                 return beans[pre]
         return m.bean
+
+    @property
+    def _unnamed(self):
+        """The keys whose value names no being and no statement: the qualifiers of the law's verbs and the garden's that take
+        none, and a bean's header's."""
+        if getattr(self, '_unnamed_keys', None) is None:
+            from core.law import shapes_of
+            quals = [(k, {'being', 'statement', 'feature'} & set(shapes_of(s))) for v in (self.L.verbs.values() if self.L else ())
+                     for k, s in (v.get('qualifiers') or {}).items()]
+            self._unnamed_keys = frozenset({k for k, _n in quals} - {k for k, names in quals if names}
+                                           | {'bean', 'kind', 'title', 'summary', 'tags'})
+        return self._unnamed_keys
 
     def _read_as(self, v, bid):
         """`v`, written in the bean `bid`, as the being it names (core/engine.py `norm`), where the engine judges."""
@@ -2601,7 +2620,8 @@ class Reckoner:
                 loop = [a, c] + path[:-1] + ([a] if a != c else [])
                 proof = _proof(mr.proof, *[why.get(e, ()) for e in zip(loop, loop[1:])])
                 out.append(Row(f"{a} → {c} · {mr.id}", dict(mr.node, start=a, next=c, way=[c] + path[:-1], loop=loop),
-                               mr.bean, mr.place, mr.seq, mr.beans, proof))
+                               mr.bean, mr.place, mr.seq, dict(mr.beans, start=None, next=None, way=None, loop=None),
+                               proof))
         return out
 
     def op_reach(self, s):
@@ -2678,7 +2698,7 @@ class Reckoner:
             one = as_row(g[-1][1] if last else g[0][1])
             node = dict(one.node if isinstance(one.node, dict) else {},
                         **{name: {'values': vals, 'count': {'count': str(len(vals)), 'unit': 'item'}}})
-            out.append(Row(one.id, node, one.bean, one.place, one.seq, dict(one.beans, **{name: one.bean}),
+            out.append(Row(one.id, node, one.bean, one.place, one.seq, dict(one.beans, **{name: None}),
                            _proof(*(as_row(m).proof for _at, m in g))))
         return out
 
@@ -2761,7 +2781,7 @@ class Reckoner:
             if 'at' not in s:                  # THE MEMBER ITSELF, a statement (core 3.2, I.1): its bean, verb, place
                 cols = dict(dict.fromkeys(described(L)), **self._statement_cols(self._statement_at(mr.place)))
                 beans = dict(mr.beans)
-                beans[name] = mr.bean
+                beans[name] = None
                 out.append(Row(mr.id, dict(mr.node if isinstance(mr.node, dict) else {}, **{name: cols}), mr.bean,
                                mr.place, mr.seq, beans, mr.proof))
                 continue
@@ -2775,13 +2795,14 @@ class Reckoner:
                 said = self._statement_named(v, bid)          # a value that names a statement: that statement (I.1)
                 cols.update(self._statement_cols(said))
                 cols.update(self._position_cols(v, kind is not None or bean is not None or said is not None))
-                cols.update(code_cols(v, self._schemes()) if kind is None and bean is None and said is None
-                            else dict.fromkeys(CODE_COLUMNS))
+                no_name = kind is None and bean is None and said is None
+                cols.update(code_cols(v, self._schemes()) if no_name else dict.fromkeys(CODE_COLUMNS))
+                cols.update(self._feature_cols(self._read_as(v, bid) if no_name else None))
                 proof = _proof(mr.proof, (f"{bean}:kind",) if bean else (),
                                (f"law:kinds[{kind}]",) if isinstance(kind, str) and kind in L.kinds else (),
                                (said[3],) if said else ())
                 beans = dict(mr.beans)
-                beans[name] = bid
+                beans[name], beans[f'{name}.being'] = None, bid       # what it describes is written there; its columns are not
                 out.append(Row(mr.id if len(vals) == 1 else f"{mr.id} @{k}",
                                dict(mr.node if isinstance(mr.node, dict) else {}, **{name: cols}), mr.bean,
                                mr.place, mr.seq, beans, proof))
@@ -2806,6 +2827,12 @@ class Reckoner:
         J = getattr(self.g, 'J', None)
         return position_cols(v, J.systems if J is not None else self._core_law().systems,
                              J.G.zone if J is not None else self.zone)
+
+    def _feature_cols(self, v):
+        """The columns of the feature the value `v` names (core 4.32; core/features.py `columns`), as the garden says it now:
+        none for what names no feature of a body or a product here."""
+        J = getattr(self.g, 'J', None)
+        return J.featured(now=True).columns(v) if J is not None else dict.fromkeys(FEATURE_COLUMNS)
 
     def _schemes(self):
         """The schemes a code may be of: the law's and the garden's own (core/law.py `std.knowledge`)."""
@@ -3745,14 +3772,15 @@ _SLOT = re.compile(r'\{([a-z0-9_][a-z0-9_.-]*)(:set|:list)?\}')
 STATEMENT_COLUMNS = ('bean', 'verb', 'index', 'place', 'id')       # of a statement (core 3.2, I.1)
 POSITION_COLUMNS = ('system', 'point', 'from', 'to', 'unit')       # of a position (core 3.3, I.2; its unit, 4.10)
 CODE_COLUMNS = ('scheme',)                                          # of a code (core 4.10)
+FEATURE_COLUMNS = dmfeatures.COLUMNS                                # of a feature (core 4.32): its type's beside it
 _COARSE = ('millisecond', 'second', 'minute', 'day')
 
 
 def described(L):
     """describe's columns, in the order it writes them: a being's, its kind's position on each facet of the ladder, one
-    column a line, named by the line (core 4.0), then a statement's and a position's."""
+    column a line, named by the line (core 4.0), then a statement's, a position's, a code's and a feature's."""
     return ('being', 'kind', 'nature') + tuple(getattr(L, 'facets', ()) or ()) + STATEMENT_COLUMNS + POSITION_COLUMNS \
-        + CODE_COLUMNS
+        + CODE_COLUMNS + FEATURE_COLUMNS
 
 
 def position_cols(v, systems, zone):

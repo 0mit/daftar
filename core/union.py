@@ -55,6 +55,7 @@ bean holds it, else the name — and a bean's own fillers in git are read as the
 import json
 import re
 
+from core import features as dmfeatures
 from core import reach as _reach
 from core import reckon
 
@@ -70,6 +71,7 @@ WORD_SIGNS = {'exists', 'absent', 'is', '≠', 'fits'}
 STATEMENT_COLUMNS = reckon.STATEMENT_COLUMNS       # describe's columns of a statement (core 3.2)
 POSITION_COLUMNS = reckon.POSITION_COLUMNS         # describe's columns of a position (core 3.3)
 CODE_COLUMNS = reckon.CODE_COLUMNS                 # describe's columns of a code (core 4.10)
+FEATURE_COLUMNS = reckon.FEATURE_COLUMNS           # describe's columns of a feature (core 4.32)
 HEADER = ('title', 'summary', 'tags', 'details')   # a bean's header beside its id and kind (core 3.3)
 
 
@@ -140,6 +142,7 @@ class Union:
                             ('dm_code', 2, self._code_col),        # a code's columns (core 4.10)
                             ('dm_ended', 1, self._ended),          # a statement's window, closed (core 4.30)
                             ('dm_body', 1, self._body),            # the body a feature is of (core 4.31)
+                            ('dm_feature', 2, self._feature_col),  # a feature's columns (core 4.32)
                             ('dm_span', -1, self._span)):          # an overlap's span (core 3.3)
             db.create_function(name, k, self._guarded(fn), deterministic=True)
         self._refused = None
@@ -229,7 +232,7 @@ class Union:
                 row = [0, k, 0, 0, i, b.id, verb, f"{b.id}[{i}] {verb}", b.kind, enc(_plain(r))]
                 for role in roles:
                     x = _plain(r[role]) if role in r else None
-                    row += [enc(x), enc(self._named(x, b)) if role in r else None, None]
+                    row += [enc(x), None if role not in r else enc(x) if role in self._rk._unnamed else enc(self._named(x, b)), None]
                 rows.append(row)
         self._temp(git, names, rows)
         parts = [f"SELECT {', '.join(q(c) for c in names)} FROM {q(git)}"]
@@ -533,21 +536,45 @@ class Union:
         got = self._stmts[key]
         return got[STATEMENT_COLUMNS.index(col)] if got else None
 
-    def _feature_names(self):
-        """{body: the names of the features it specifies}, in git and in what the keepings hold of it: read once."""
+    def _read_features(self):
+        """What the union says of features, in git and in what the keepings hold (core/features.py): every one that was
+        held, and those that hold now, each read once, before a step whose SQL asks for them. A type is read only where a
+        product declares a feature, so a store of many units is not read for none."""
         if getattr(self, '_features', None) is None:
-            self._features = {}
-            st = self.statements('specify')
-            of = q(st.cols['of'][1])
-            for bean, v in self.db.execute(f"SELECT _bean, {of} FROM {q(st.name)} WHERE typeof({of}) = 'text'").fetchall():
-                if v.startswith(bean + '#'):
-                    self._features.setdefault(bean, set()).add(v[len(bean) + 1:])
+            self._features = held, now = dmfeatures.Features(), dmfeatures.Features()
+            typed = self._declares_features()
+            for verb in dmfeatures.VERBS:
+                if verb != 'specify' and not typed:
+                    continue
+                st = self.statements(verb)
+                by, of, count, during = (q(st.cols[k][n]) if k in st.cols else 'NULL'
+                                         for k, n in (('by', 1), ('of', 1), ('count', 0), ('during', 0)))
+                rows = self.db.execute(f"SELECT _bean, {by}, {of}, {count}, {during} FROM {q(st.name)} WHERE typeof({of}) = "
+                                       f"'text'" + ('' if verb in ('embody', 'refine') else f" AND instr({of}, '#') > 0")
+                                       + f" ORDER BY {', '.join(SEQ)}").fetchall()
+                for bean, b, o, n, w in rows:
+                    r = {'by': dec(b), 'of': o, 'count': dec(n), 'during': dec(w)}
+                    held.add(bean, verb, r)
+                    if not reckon.dmparse.ended(r):
+                        now.add(bean, verb, r)
         return self._features
+
+    def _declares_features(self):
+        """Whether any product declares a feature, in git or in a keeping: asked of the rows themselves, with no join."""
+        if any(v == 'declare' and '#' in str(r.get('of')) for b in self.G.beans.values() for _i, v, r in b.items):
+            return True
+        return any('declare' in K.verbs and self.db.execute(
+            f"SELECT 1 FROM {K.schema}.{q(K.tables['declare'])} WHERE instr({q(K.columns['declare']['of'][1])}, '#') > 0 "
+            f"LIMIT 1").fetchone() for K in self.K)
 
     def _body(self, v):
         """`dm_body`: the body whose feature, or a face of one, a name is, by the engine's one reader of it, or NULL."""
         from core import engine
-        return engine.body_named(v, lambda bid: self._features.get(bid, ()))
+        return engine.body_named(v, self._features[0].of)
+
+    def _feature_col(self, v, col):
+        """`dm_feature`: a column of the feature a value names (core 4.32), by the one reader of them, or NULL."""
+        return self._features[1].columns(dec(v))[col]
 
     def _named_in(self, v, bean):
         """`dm_named`: a value, written in `bean`, as the being it names in the union (core/engine.py `norm`): `self`
@@ -587,6 +614,7 @@ class Union:
         reading = lines.worded(reading)
         self.env, self._uses, self._refused = {}, {}, None
         self._want = _wanted(reading)       # the descriptions whose statement's and position's columns it reads
+        self._want_features = _wanted(reading, FEATURE_COLUMNS)                 # ...and whose feature's (core 4.32)
         if not hasattr(self, '_steps'):
             self._steps = {}
         for s in reading.get('steps') or []:
@@ -838,16 +866,22 @@ class Union:
         # reading reads them, and none where it does not: each is a function's per member, and a rule that never
         # reads them is not to pay for them over a store's millions of rows
         if self._wants(name):
+            feat = name in self._want_features                     # ...a feature's, which a type gives, where it reads them
+            if feat:
+                self._read_features()
             said = ', '.join(f"dm_said(y.{being}, y._bean, {_lit(c)}) AS {q(f'd{n}_{c}')}" for c in STATEMENT_COLUMNS)
             nothing = (f"(y.{kind} IS NULL AND y.{being} IS NOT 'self' AND NOT {self._is_bean('y.' + being)} AND "
                        f"dm_said(y.{being}, y._bean, 'place') IS NULL)")
             pos = ', '.join([f"CASE WHEN {nothing} THEN dm_position(y.{being}, {_lit(c)}) END AS {q(f'd{n}_{c}')}"
                              for c in POSITION_COLUMNS] +
                             [f"CASE WHEN {nothing} THEN dm_code(y.{being}, {_lit(c)}) END AS {q(f'd{n}_{c}')}"
-                             for c in CODE_COLUMNS])
+                             for c in CODE_COLUMNS] +
+                            [(f"CASE WHEN {nothing} THEN dm_feature(y.{named}, {_lit(c)}) END" if feat else 'NULL')
+                             + f" AS {q(f'd{n}_{c}')}" for c in FEATURE_COLUMNS])
         else:
             said = ', '.join(f"NULL AS {q(f'd{n}_{c}')}" for c in STATEMENT_COLUMNS)
-            pos = ', '.join(f"NULL AS {q(f'd{n}_{c}')}" for c in POSITION_COLUMNS + CODE_COLUMNS)
+            pos = ', '.join(f"NULL AS {q(f'd{n}_{c}')}" for c in POSITION_COLUMNS + CODE_COLUMNS
+                            + FEATURE_COLUMNS)
         facets = ''.join(f", k.f_{k} AS {q(f'fac{n}_{k}')}" for k in range(len(self.L.facets)))
         sql = (f"SELECT y.*, k.nature AS nat{n}{facets}, {said}, {pos} FROM "
                f"(SELECT x.*, {kd} AS {kind} FROM ({union}) x) y LEFT JOIN u_kinds k ON k.kind = y.{kind}")
@@ -855,7 +889,7 @@ class Union:
         for key, c in (('kind', kind), ('nature', f"nat{n}"),
                        *((ln, f"fac{n}_{k}") for k, ln in enumerate(self.L.facets))):
             cols[f"{name}.{key}"] = (c, c, None)
-        for c in STATEMENT_COLUMNS + POSITION_COLUMNS + CODE_COLUMNS:
+        for c in STATEMENT_COLUMNS + POSITION_COLUMNS + CODE_COLUMNS + FEATURE_COLUMNS:
             cols[f"{name}.{c}"] = (f"d{n}_{c}", f"d{n}_{c}", None)
         return self._view(sql, cols, st.keys + [dk], st.seq, st.kind, st.lineage + ('describe', s['id']),
                           table=self._shared(s['id']), foreign=st.foreign, nodes=self._described(st, name, cols),
@@ -950,7 +984,7 @@ class Union:
             raise NoSQL(f"step {sid}: `within` names a set of beings, the beans")
 
         if within is not None:
-            self._feature_names()
+            self._read_features()
 
         def end(x):                 # A FEATURE OF A BODY IS READ AS ITS BODY (core 4.31), by the engine's one reader of it
             return x if within is None else f"(CASE WHEN instr({x}, '#') > 0 THEN dm_body({x}) ELSE {x} END)"
@@ -1242,10 +1276,10 @@ def _paired(x, xnodes, xthin, y, ynodes, ythin):
     return nodes, thin
 
 
-def _wanted(reading):
-    """The names of the descriptions whose statement's and position's columns a reading reads: a path, a condition, a
-    key or a refusal's words naming one of them (`<as>.place`) — and every description where one reads a description
-    or a pair whole, or reads through `*` or `**`, which may reach into one."""
+def _wanted(reading, columns=STATEMENT_COLUMNS + POSITION_COLUMNS + CODE_COLUMNS + FEATURE_COLUMNS):
+    """The names of the descriptions whose `columns` — a statement's, a position's, a code's and a feature's — a reading
+    reads: a path, a condition, a key or a refusal's words naming one of them (`<as>.place`) — and every description where
+    one reads a description or a pair whole, or reads through `*` or `**`, which may reach into one."""
     steps = [s for s in reading.get('steps') or [] if isinstance(s, dict)]
     described = {s['as'] for s in steps if s.get('op') == 'describe' and isinstance(s.get('as'), str)}
     named = set(described) | {n for s in steps if isinstance(s.get('as'), list) for n in s['as'] if isinstance(n, str)}
@@ -1266,7 +1300,7 @@ def _wanted(reading):
     for r in reading.get('refuse') or []:
         if isinstance(r, dict):
             texts += [m.group(1) for m in reckon._SLOT.finditer(str(r.get('message') or ''))]
-    cols = set(STATEMENT_COLUMNS + POSITION_COLUMNS)
+    cols = set(columns)
     want = set()
     for t in texts:
         segs = re.split(r'[.>]', t.split(':', 1)[-1])

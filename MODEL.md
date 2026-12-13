@@ -63,11 +63,17 @@ Every fact is one statement: a **verb** and its **roles**.
   **feature** of a body (below), a **quantity** (`{ count, unit }`), a **row** of a table the law keeps, or **text**.
 - **A feature is a part of one body that cannot be taken from it** — a port, a terminal, a slot, a bore — and a role
   whose row admits one takes it as a subject: `<body>#<feature>`, a position of the body's own frame, or a face of it,
-  `<body>#<feature>/<face>`. Four rules hold for it, wherever it stands. Its body's bean specifies it (`specify`) and
-  holds everything said of it. Its body's owner, answerer and coming hold for it, and it has none of its own. It is where
+  `<body>#<feature>/<face>`. Four rules hold for it, wherever it stands. Its body's bean specifies it (`specify`), or its
+  type declares it (next), and its body's bean holds everything said of it. Its body's owner, answerer and coming hold for it, and it has none of its own. It is where
   its body is, and takes no room of its own: what is placed at it is in its body's room. Its name is no statement's `id`
   in that bean, so `<bean>#<word>` has one reading. A feature is named (`name`), says its kind and its designation (`specify`),
-  and ends a link (`carry`).
+  ends a link (`carry`), and is measured (`measure`): a link's test is read at its port.
+- **A type says its features once.** A product declares each, `<product>#<feature>`, a position of its own pattern, in its
+  bean (`declare`): its kind, its designation, one position for each or one for several alike (`count`). Every unit of it
+  (`embody`) has them as its own, `<unit>#<feature>`, and the product's narrower types (`refine`) too, with nothing written
+  on any of them. A unit's bean specifies only what is so of that unit, as built; where that is not what its type declares,
+  the law's expectation `as-built` tells it, and the unit stays as it is written. What a unit's features are is read by one
+  reader (`core/features.py`), which the gate, a reading, a store and a drawing ask; `bin/cursor.py` shows them.
 - A role takes one filler, a list where its verb's row says `many`, or a map where it says `keyed`.
 - Beside its roles a statement carries the qualifiers its verb's row declares (`share` on `bear`), and five keys:
   `id` (its name in the bean, one word), `while` (it holds while a condition or another statement matches), `during` (the
@@ -477,12 +483,13 @@ as it stood kept below it as history.
   holds it reads (`due`, `check`); the hook checks at each commit that the store here holds what it adds. The gate
   never reads a store: a gate that judged one machine's disk would pass on one and fail on another.
 - **Who may do what is closed by default.** The gardener may; anyone else may what a `grant` opens — `as` read, write,
-  enact or ratify, `of` the beans or statements it covers — or a reading, every bean it holds, read each time — `to`
-  whom (a being, or every member of a reading), the parts of each it opens and whether each use asks a reason its
-  `cover`, `at` the extent it holds over, and its `window` where it holds only at some times — a repetition each of
-  whose occurrences lasts, office hours on working days (`window: { of: time, in: iso-week, each: week, at: ["1T08:30",
-  …, "5T08:30"], lasts: { of: time, measure: { count: "10", unit: h } } }`): it then holds at a moment in its `at` and in
-  an occurrence of its window, read in the garden's zone, and one that lasts past midnight holds on into the next day —
+  enact or ratify, `of` the beans or statements it covers — or a reading, every bean it holds, read each time from
+  the documents of `beans/` itself — `to` whom (a being, or every member of a reading), the parts of each it opens and
+  whether each use asks a reason its `cover`, `at` the extent it holds over, and its `window` where it holds only at some
+  times — a repetition each of whose occurrences lasts, office hours on working days (`window: { of: time, in: iso-week,
+  each: week, at: ["1T08:30", …, "5T08:30"], lasts: { of: time, measure: { count: "10", unit: h } } }`): it then holds at
+  a moment in its `at` and in an occurrence of its window, read in the garden's zone, and one that lasts past midnight
+  holds on into the next day —
   held by the gardener, by the person a record is of or concerns, or by an agreement over its own bean; a position on
   the permission square that forbids a grant refuses what it would open. `python3 bin/pass.py` reads them (`may`).
 

@@ -40,8 +40,11 @@ show.
       feature of it, `<its bean>#<feature>`, once — of the body what a body is (its compliance, which a device has none
       of, its shape, its section, and `whole: "true"`), of a feature its kind, and a side or a profile only where its
       kind takes one, and of either its designation. A feature that fills a role, `<body>#<feature>` or a face of it,
-      `<body>#<feature>/<face>`, is one its body's bean specifies; what is said of it (`by`, `of`) is said in that bean;
-      and its name is no statement's `id` there, so `<bean>#<word>` has one reading. A product refines (`refine`) one
+      `<body>#<feature>/<face>`, is one its body's bean specifies, or one its type declares: the product it embodies
+      (`embody`), or a broader one that product refines, the nearest that declares it; what is said of it (`by`, `of`)
+      is said in its body's bean; and its name is no statement's `id` there, so `<bean>#<word>` has one reading. A
+      product declares (`declare`) a value of a property of its own, which `as` names, or what a feature of it is in
+      every unit, in its own bean, once as it is now and in the words of `specify`. A product refines (`refine`) one
       other at most, and no chain of them comes back to where it began.
 - [ ] **knowing** — Every statement of a bean is the `of` of a knowing act in it — by its id, or as `<bean>#<id>` —, or
       the bean holds a knowing act with no `of`, which covers every statement no other act names; an act that names a
@@ -78,15 +81,16 @@ show.
       position the being's kind holds or is made of — through `made-of` alone, never `possible-on` or `member-of`. A
       mass is a body's (the foundation `weight`), a temperature an ensemble's; information and money are what is carried
       — a document's, an agreement's — and their carrier says what it holds (`hold`): a statement giving a sayable a
-      mass of its own, a single molecule a temperature, a machine its bytes or a body money of its own is refused. A
-      code of a scheme that names the positions its codes classify (`at`) is said only of a being whose kind holds one
-      of them, each on its own line, or is a kind of the nature sayable it names: a taxon of an organism, never of a
-      host; ETIM's class of a product, as it is sold. A unit that embodies a product now (`embody`) is not classed by a
-      scheme that classes that product, or a broader one it refines (`refine`): its class is read through the product,
-      and said once. A concept (a code of a scheme of the form `concept`) is said only of a being its pattern's root can
-      fit by what is drawn of it: a device's concept never of one body, one body's never of a device, a body's own never
-      of a fiat part. A code of a scheme whose form says its codes are properties or values (`form: property`, `form:
-      value`) classes no being: a property is given a value (`as`), a value is a `result`.
+      mass of its own, a single molecule a temperature, a machine its bytes or a body money of its own is refused. What
+      is stated of a feature is stated of a part of its body, and holds where it holds for the body. A code of a scheme
+      that names the positions its codes classify (`at`) is said only of a being whose kind holds one of them, each on
+      its own line, or is a kind of the nature sayable it names: a taxon of an organism, never of a host; ETIM's class
+      of a product, as it is sold. A unit that embodies a product now (`embody`) is not classed by a scheme that classes
+      that product, or a broader one it refines (`refine`): its class is read through the product, and said once. A
+      concept (a code of a scheme of the form `concept`) is said only of a being its pattern's root can fit by what is
+      drawn of it: a device's concept never of one body, one body's never of a device, a body's own never of a fiat
+      part. A code of a scheme whose form says its codes are properties or values (`form: property`, `form: value`)
+      classes no being: a property is given a value (`as`), a value is a `result`.
 - [ ] **frame** — A position is in a declared system, in its one form, and finds its other half by its complement; a day
       is reckoned in the garden's `zone`, and `now` is written at `at` alone.
 - [ ] **names** — A name its namespace gives once names one being at a time, or one feature of a body, the names that
