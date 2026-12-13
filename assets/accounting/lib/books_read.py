@@ -357,8 +357,8 @@ def _vouchers(B, today):
             continue
         acts[bid] = _knowing(b)
         for _i, v, r in b.items:
-            if 'held' in r:
-                continue
+            if 'held' in r or v not in SQUARE and b.ended(r):      # what has ended is in the books no more; what a clause
+                continue                                           # asked was asked, the clause ended or not (core 4.30)
             ref = lambda x: x if '#' in str(x) else f"{bid}#{x}"
             if v == 'pay' and isinstance(r.get('id'), str):
                 pays[f"{bid}#{r['id']}"] = (bid, r)
@@ -672,7 +672,11 @@ def _accrual(B, ref, pay, bks, today, knew):
     bid, p = pay
     W, unit = _count(p.get('of'))
     b = B.G.beans.get(bid)
-    clause = next((r.get('clause') for _i, v, r in b.items if v in SQUARE and r.get('of') == p.get('id')), None) or {}
+    asks = next((r for _i, v, r in b.items if v in SQUARE and r.get('of') == p.get('id')), {})
+    clause = asks.get('clause') or {}
+    if b.ended(asks):                      # AN OBLIGATION THAT HAS ENDED fell due until it did, and is accrued no further
+        until = _day(asks['during'].get('to'))
+        today = min(today, until) if until is not None else today
     days = []
     at = next((r.get('at') for _b, r in bks if r.get('at')), None)
     if at:

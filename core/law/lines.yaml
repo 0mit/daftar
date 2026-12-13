@@ -12,13 +12,16 @@ operations:
       entries:
         in: { type: field_path }
         meaning: "the entries at this path of each bean selected, instead of the beans"
+      during:
+        in: [ever]
+        meaning: "with `entries`, a verb: `ever` reads each statement of it that was held, the ended among them, each with its window (`during.from`, `during.to`); said of none, the step reads what holds now, as every path does"
       where:
         in: any
         meaning: "conditions, each `{path: <field_path>, <comparator>: <operand>}`; a member is selected when it meets every one (`comparators`)"
       store:
         in: { type: kebab }
         meaning: "the beings of the kind kept in a store as well: one the host declares by its name (`details.stores.<name>`), or `any`, every store it declares — each read in one snapshot. A reading that names one is read only where a host keeps it; the gate, which reads no store, never reads it"
-    meaning: "the beans, or their entries, that meet every condition — and, with `store`, the beings and statements a store keeps, one universe with the beans"
+    meaning: "the beans, or their entries, that meet every condition, a statement as it holds now, the ended left out — and, with `store`, the beings and statements a store keeps, one universe with the beans"
   - op: intersect
     gives: set
     takes: { of: { required: "true", in: { type: kebab } }, with: { required: "true", in: { type: kebab } } }

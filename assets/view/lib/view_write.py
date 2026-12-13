@@ -7,8 +7,10 @@ garden's pages (a worker that imports this file from the release the garden runs
     write_many(root, who, writes, may=None, what=None)         -> {ok, beans, commit, refusals, output}
 
 `ops` is a list for one bean, each one of:
-    {op: add,    verb, roles, id?, held?, while?, read?}  a statement appended; its id minted where it gives none
-    {op: change, key, verb?, roles, held?, while?, read?}  the statement `key` names, rewritten in place
+    {op: add,    verb, roles, id?, held?, while?, during?, read?}  a statement appended; its id minted where it gives none
+    {op: change, key, verb?, roles, held?, while?, during?, read?}  the statement `key` names, rewritten in place — or
+                                                           ended, its `during` given and the rest as it stands: the
+                                                           writer's `say` then names its window alone (core 4.30)
     {op: remove, key}                                      the statement `key` names, taken out — and each knowing act
                                                            that knew only what the write takes out, with it
     {op: change, header: title | summary, value}           a header fact, rewritten (an empty summary is taken out)
@@ -124,8 +126,16 @@ def _mint(ids, verb):
 
 
 def _named(x, bean):
-    """The statements of `bean` a role's value names, each by its id: `<id>`, or `<bean>#<id>`."""
-    return {v.split('#', 1)[1] if v.startswith(bean + '#') else v for v in _listed(x) if isinstance(v, str)}
+    """The statements of `bean` a role's value names, each by its id: `<id>`, or `<bean>#<id>` — and `<id>.during`, the
+    window of one (core 4.30), since what is taken out goes with the act that knew its end."""
+    from core.engine import dmparse
+    return {dmparse.statement_named(v.split('#', 1)[1] if v.startswith(bean + '#') else v) for v in _listed(x)
+            if isinstance(v, str)}
+
+
+def _unkept(roles):
+    """A statement's roles without what a sheet keeps as it is unless the op says it: its id, its `while`, its window."""
+    return {k: y for k, y in roles.items() if k not in ('id', 'while', 'during')}
 
 
 def _when(r):
@@ -564,8 +574,12 @@ def write_many(root, who, writes, may=None, what=None):
             if wh is not None and not isinstance(wh, str):
                 refuse(k, n, key, "`while` names the statement it is held while: `<bean>#<id>`")
                 continue
+            du = op.get('during', old.get('during') if old else None)     # its window: kept as it is unless the op says it
+            if du is not None and (not isinstance(du, dict) or _text_only(du, 'during')):
+                refuse(k, n, key, "`during` is the window a statement holds in: `{ of: time, from, to }`")
+                continue
             if old is not None and not sealed and not op.get('held') and wh == old.get('while') and \
-                    {k_: y for k_, y in old.items() if k_ not in ('id', 'while')} == roles:
+                    du == old.get('during') and _unkept(old) == roles:
                 continue                         # it says what the statement says already: nothing to write for it
             rd = op.get('read')
             if rd is not None:                   # read from a source: `from` a being or someone, `through` one line
@@ -579,7 +593,7 @@ def write_many(root, who, writes, may=None, what=None):
                     refuse(k, n, key, why)
                     continue
             plan.append((n, op['op'], key, verb, {'id': sid, 'roles': dict(roles), 'held': bool(op.get('held') or sealed),
-                                                  'while': wh, 'old': old, 'read': rd}))
+                                                  'while': wh, 'during': du, 'old': old, 'read': rd}))
 
         def refuse_k(n, fact, msg):
             refuse(k, n, fact, msg)
@@ -661,9 +675,11 @@ def write_many(root, who, writes, may=None, what=None):
                 entry.append(jl)
                 if x['old'] is not None and 'held' in x['old']:
                     unseal_after.append(x['old']['held'])
-                return f"- {verb}: {dmheld._flow(seal)}\n"
+                return f"- {verb}: {dmheld._flow(dict(seal, **({'during': x['during']} if x['during'] is not None else {})))}\n"
             if x['while'] is not None:
                 roles['while'] = x['while']
+            if x['during'] is not None:
+                roles['during'] = x['during']
             return f"- {verb}: {_flow(roles)}\n"
         if new:
             title = next((v for _n, a, h, v, _x in plan if a == 'header' and h == 'title'), None) or bean
@@ -760,6 +776,12 @@ def write_many(root, who, writes, may=None, what=None):
                 raise
         read_ids = {x['id'] for _n, act, _k, _v, x in plan if act in ('add', 'change') and x.get('read')}
         said = [i for i in said if i not in read_ids]
+        # WHERE ONLY A STATEMENT'S WINDOW CHANGED, the act names that window alone (core 4.30): who knew the statement
+        # goes on knowing the rest of it
+        windows = {x['id'] for _n, act, _k, _v, x in plan if act == 'change' and not x['held'] and x['old'] is not None
+                   and x['old'].get('id') == x['id'] and x['old'].get('while') == x['while']
+                   and _unkept(x['old']) == x['roles']}
+        said = [f"{i}.during" if i in windows else i for i in said]
         if said:
             safe.add_statements(path, f"- say: {{ by: {who}, of: [{', '.join(said)}], at: now }}\n")
         for st_ in reads(who, plan):
@@ -806,7 +828,7 @@ def write_many(root, who, writes, may=None, what=None):
                 refuse(k, n, key or f"{verb}#{x['id']}", f"`{verb}#{x['id']}` does not read back from {bean}")
                 continue
             i, v, r = hit
-            if not x['held'] and {k_: y for k_, y in r.items() if k_ not in ('id', 'while')} != x['roles']:
+            if not x['held'] and (_unkept(r) != x['roles'] or r.get('during') != x['during']):
                 refuse(k, n, key or f"{verb}#{x['id']}", f"`{verb}#{x['id']}` reads back otherwise than it was written: "
                                                          f"{_flow({k_: y for k_, y in r.items() if k_ != 'id'})}")
                 continue

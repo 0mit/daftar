@@ -101,13 +101,14 @@ def listed(x):
 
 
 def keepers_of(b, bid):
-    """Who keeps a being: the `by` of each `answer … as: keeping` of it, in its own bean."""
-    return sorted({str(x) for _j, v, a in (b.items if b else []) if v == 'answer' and a.get('as') == 'keeping'
+    """Who keeps a being: the `by` of each `answer … as: keeping` of it that holds now, in its own bean."""
+    return sorted({str(x) for _j, v, a in (b.current if b else []) if v == 'answer' and a.get('as') == 'keeping'
                    and a.get('of') in (None, 'self', bid) for x in listed(a.get('by')) if isinstance(x, str)})
 
 
 def read(root=ROOT):
-    """Every lead of the garden at root: [{for, kind, about, why, …}]."""
+    """Every lead of the garden at root: [{for, kind, about, why, …}], read from what holds now: a need, a course, a
+    clause or a failure that has ended calls nobody (core 4.30)."""
     gardener = dmpass.gardener_of(root)
     _law, G = dmseq.core(root)
     leads = []
@@ -126,7 +127,7 @@ def read(root=ROOT):
 
     # CASES: each course at a step that is not final, for the party whose part the step names
     for bid, b in sorted(G.beans.items()):
-        courses = [r.get('id') for _i, verb, r in b.items
+        courses = [r.get('id') for _i, verb, r in b.current
                    if verb == 'be' and r.get('as') == 'order' and isinstance(r.get('id'), str) and 'held' not in r]
         for course in courses:
             try:
@@ -193,7 +194,7 @@ def read(root=ROOT):
                     continue
                 cid = str(held.get('id') or label.strip('[].')) if isinstance(held, dict) else label.strip('[].')
                 bound, owed = [], []
-                for _i, verb, r in (b.items if b else []):
+                for _i, verb, r in (b.current if b else []):
                     if r.get('id') == cid and isinstance(r.get('of'), str):
                         paid = next((pr for _j, pv, pr in b.items if pv == 'pay' and pr.get('id') == r['of']), None)
                         bound = [str(x) for x in listed((paid or {}).get('by')) if isinstance(x, str)]
@@ -215,10 +216,10 @@ def read(root=ROOT):
     def ref(rb, x):
         return str(x) if '#' in str(x) else f"{rb}#{x}"          # a bare id is its own bean's
 
-    repaired = {ref(rb, r.get('of')) for rb, b in G.beans.items() for _i, verb, r in b.items if verb == 'repair'}
+    repaired = {ref(rb, r.get('of')) for rb, b in G.beans.items() for _i, verb, r in b.current if verb == 'repair'}
     review = {}                                                   # a response, by its ref: the day it is looked at again
     for rb, b in G.beans.items():
-        for _i, verb, r in b.items:
+        for _i, verb, r in b.current:
             c = r.get('clause')
             if verb == 'obligatory' and 'held' not in r and isinstance(c, dict) and c.get('due') is not None:
                 try:
@@ -227,17 +228,17 @@ def read(root=ROOT):
                     pass
     benign = set()
     for rb, b in G.beans.items():
-        for _i, verb, r in b.items:
+        for _i, verb, r in b.current:
             if verb == 'respond' and r.get('as') == 'benign' and 'held' not in r and isinstance(r.get('id'), str) \
                     and review.get(ref(rb, r['id']), today) > today:
                 benign.update(ref(rb, s) for s in listed(r.get('of')))
     for bid, b in sorted(G.beans.items()):
         readings = {str(r.get('id')): r for _i, verb, r in b.items if verb == 'measure' and isinstance(r.get('id'), str)}
         probes = {str(r.get('id')) for _i, verb, r in b.items if verb == 'reckon' and isinstance(r.get('id'), str)}
-        needs = {str(r.get('id')) for _i, verb, r in b.items if verb == 'need' and isinstance(r.get('id'), str)}
+        needs = {str(r.get('id')) for _i, verb, r in b.current if verb == 'need' and isinstance(r.get('id'), str)}
         of_need = {n for n in needs if f"{bid}#{n}" in benign}         # a need found benign: each failure of it
         expected = {}                     # a need's expectation (VII.5): a `possible` of it, its chance of holding
-        for _j, v, a in b.items:
+        for _j, v, a in b.current:
             if v == 'possible' and 'held' not in a and isinstance(a.get('chance'), dict):
                 for n in listed(a.get('of')):
                     n = str(n)[len(bid) + 1:] if str(n).startswith(f"{bid}#") else str(n)
@@ -256,14 +257,14 @@ def read(root=ROOT):
             fid = str(r.get('id'))
             return str(r.get('through')) if str(r.get('through')) in needs else \
                 next((n for n in needs if fid.startswith(f"{n}-") and r.get('by') in ('self', bid)), None)
-        for _i, verb, r in b.items:
+        for _i, verb, r in b.current:
             fid = r.get('id')
             if verb != 'fail' or 'held' in r or not isinstance(fid, str) or f"{bid}#{fid}" in repaired \
                     or f"{bid}#{fid}" in benign or need_of(r) in of_need:
                 continue
             if str(r.get('by')) in probes or str(r.get('through')) in needs and r.get('by') in ('self', bid):
                 probe = str(r['by']) if str(r.get('by')) in probes else None
-                for who in sorted(set(keepers_of(b, bid) or [str(x) for _j, v, a in b.items if v == 'own'
+                for who in sorted(set(keepers_of(b, bid) or [str(x) for _j, v, a in b.current if v == 'own'
                                                              and a.get('of') in (None, 'self', bid)
                                                              for x in listed(a.get('by')) if isinstance(x, str)
                                                              and x != 'theone'] or ([gardener] if gardener else []))):
@@ -274,9 +275,9 @@ def read(root=ROOT):
                 continue
             if str(r.get('through')) not in readings:
                 continue
-            keepers = [str(x) for _j, v, a in b.items if v == 'answer' and a.get('as') == 'keeping'
+            keepers = [str(x) for _j, v, a in b.current if v == 'answer' and a.get('as') == 'keeping'
                        and a.get('of') in (None, 'self', bid) for x in listed(a.get('by')) if isinstance(x, str)]
-            owners = [str(x) for _j, v, a in b.items if v == 'own' and a.get('of') in (None, 'self', bid)
+            owners = [str(x) for _j, v, a in b.current if v == 'own' and a.get('of') in (None, 'self', bid)
                       for x in listed(a.get('by')) if isinstance(x, str) and x != 'theone']
             m = readings[str(r['through'])]
             value = m.get('value') if isinstance(m.get('value'), dict) else {}

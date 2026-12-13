@@ -736,7 +736,7 @@ class Host:
         verbs = vm.CORE.L.verbs if vm.CORE is not None else {}
         if el in verbs:                               # a row of a sheet: one statement of that verb in that bean
             b = vm.CORE.G.beans.get(bean)
-            row = next((r for _i, vb, r in (b.items if b is not None else []) if vb == el and r.get("id") == stmt
+            row = next((r for _i, vb, r in (b.current if b is not None else []) if vb == el and r.get("id") == stmt
                         and "held" not in r), None) if re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,120}", stmt or "") else None
             if row is None:
                 return 404, {"error": "no %s %r in %s: the action sits on a row of its sheet" % (el, stmt, bean)}

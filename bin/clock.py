@@ -259,7 +259,7 @@ def keeper(root):
         if not hid or not dmgarden.runs_core(root):
             return hid, None
         b = dmgarden.core_garden(root).beans.get(hid)
-        owners = [str(r.get('by')) for _i, v, r in (b.items if b else []) if v == 'own' and r.get('of') == 'self'
+        owners = [str(r.get('by')) for _i, v, r in (b.current if b else []) if v == 'own' and r.get('of') == 'self'
                   and isinstance(r.get('by'), str)]
         return hid, (', '.join(owners) or None)
     except Exception:   # noqa: BLE001 — who keeps it is said where the garden says it; a refusal never dies on it

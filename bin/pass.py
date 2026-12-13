@@ -804,7 +804,7 @@ def owner_of(fm):
     {bean} }`. A garden still at an earlier release writes it under its root facet, `owned_by: { legal: { owner: … } }`,
     and a reader of another garden meets both, so both are read. A bean of the core's statements: its `own`'s `by`."""
     if isinstance(fm, dict) and isinstance(fm.get('statements'), list):
-        return next((r['by'] for _i, v, r in statements(fm) if v == 'own' and isinstance(r.get('by'), str)
+        return next((r['by'] for _i, v, r in current(fm) if v == 'own' and isinstance(r.get('by'), str)
                      and r.get('of') in (None, 'self', fm.get('bean')) and 'held' not in r), None)
     ob = (fm or {}).get('owned_by')
     if not isinstance(ob, dict):
@@ -1074,8 +1074,13 @@ def core_law(root=ROOT):
     return core_check.garden_law(root, root if os.path.isfile(os.path.join(root, 'core', 'law', 'core.yaml')) else None)
 
 
+def current(fm):
+    """[(index, verb, roles)] of a bean's statements that hold now: `statements` less the ended (core 4.30)."""
+    return [(i, v, r) for i, v, r in statements(fm) if not dmparse.ended(r)]
+
+
 def statements(fm):
-    """[(index, verb, roles)] of a bean of the core's statements."""
+    """[(index, verb, roles)] of a bean of the core's statements, held and holding: the ended among them."""
     out = []
     for i, st in enumerate(fm.get('statements') or [] if isinstance(fm, dict) else []):
         if isinstance(st, dict) and len(st) == 1:
@@ -1170,7 +1175,8 @@ class CoreFlows:
 def core_sensitivity(fm, gardener=None, schemes=None):
     """(level, why) of a bean of the core: SPECIAL-CATEGORY where an unsealed statement holds a code of a scheme marked
     so; PERSONAL where it is the bean of a person who is not the gardener, or `concern`s one (the engine's `derived`); a
-    `rate` raises it, and lowers it only where a person said it (rule harm)."""
+    `rate` raises it, and lowers it only where a person said it (rule harm). What the bean holds and whom it concerns is
+    read as held, the ended among it, since the bean still says it; a rating, as it holds now (core 4.30)."""
     marked = set(schemes) if schemes is not None else _marked_schemes()
     sts = statements(fm)
     special = [f"a code of {sc} at {v}#{r.get('id', i)}" for i, v, r in sts if 'held' not in r
@@ -1185,7 +1191,7 @@ def core_sensitivity(fm, gardener=None, schemes=None):
             why = (["the bean of a person who is not the gardener"] if person else []) + \
                   [f"concerns {x}, who is not the gardener" for x in others]
     for _i, v, r in sts:
-        if v == 'rate' and r.get('as') in LEVELS and 'held' not in r:
+        if v == 'rate' and r.get('as') in LEVELS and 'held' not in r and not dmparse.ended(r):
             if _rank(r['as']) > _rank(level):
                 level, why = r['as'], why + [f"raised by {r.get('by')}: {r.get('why') or r.get('note') or ''}".rstrip(': ')]
     return level, why
@@ -1207,7 +1213,9 @@ def may_core(actor, act, bean, *, positions=None, at=None, reason=None, root=ROO
     beans or the statements it covers (an id in its own bean, `<bean>#<id>` in another; none: its own bean); `to` whom;
     `at` the extent it holds over — where its holder may decide it: the gardener; the person the bean is, or concerns;
     an agreement, over its own bean and what a party who agreed to it owns or is. A position on the permission square
-    that forbids the grant (`forbidden: { of: <its id> }`) refuses what any grant opens. Closed by default.
+    that forbids the grant (`forbidden: { of: <its id> }`) refuses what any grant opens. Closed by default. Each is read as
+    it holds now (core 4.30): a grant that has ended opens nothing, an agreement left and a bean given up decide nothing,
+    and a prohibition ended forbids nothing.
 
     A grant `of` a reading (a `reckon` statement) covers each bean the reading holds, and one `to` a reading opens to
     each member it holds, read each time it is asked; its `cover` (v1 part 12b) opens only the parts it names — a key of
@@ -1242,7 +1250,7 @@ def may_core(actor, act, bean, *, positions=None, at=None, reason=None, root=ROO
     sts = statements(fm)
     subjects = ({bean} if fm.get('kind') == 'person' else set()) | \
                {x for _i, v, r in sts if v == 'concern' for x in _list(r.get('of')) if isinstance(x, str)}
-    owners = {r.get('by') for _i, v, r in sts if v == 'own' and r.get('of') in (None, 'self', bean)
+    owners = {r.get('by') for _i, v, r in current(fm) if v == 'own' and r.get('of') in (None, 'self', bean)
               and isinstance(r.get('by'), str)}               # an owner nobody names (`{ someone: org }`) decides nothing
     read, forbid, permit, asks, notes, zone = [], [], [], set(), [], False
     verbs_of = {str(r.get('id')): (v, r) for _i, v, r in sts if isinstance(r.get('id'), str)}
@@ -1261,7 +1269,7 @@ def may_core(actor, act, bean, *, positions=None, at=None, reason=None, root=ROO
         v, r = verbs_of.get(p, (None, {}))
         return v is not None and (v in parts or f"{v}.{r.get('as')}" in parts)
     for holder, hfm in sorted(beans.items()):
-        hs = statements(hfm)
+        hs = current(hfm)
         agreed = {x for _i, v, r in hs if v == 'agree' for x in _list(r.get('by')) if isinstance(x, str)}
         decides = holder == gardener or holder in subjects or (
             hfm.get('kind') == 'contract' and (holder == bean or bool(agreed & (owners | subjects))))

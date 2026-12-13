@@ -190,6 +190,7 @@ qualifiers:walk	Ablauf	ab + laufen (to run off): the course a walk runs at a ste
 qualifiers:weighing	Paarvergleiche	Paar (a pair) + vergleichen (to make alike, to compare): the judgments, pair by pair	proposed	agent (claude opus-5.5), by hand
 beside_roles:id	Kennung	kennen (to know): what a statement is known by in its bean	proposed	agent (claude opus-5.5), by hand
 beside_roles:while	solange	so + lange (so long): the statement holds as long as what it names matches	proposed	agent (claude opus-5.5), by hand
+beside_roles:during	während	währen (to last): the window the statement holds in; solange (beside_roles:while) is the condition it holds on	proposed	agent (claude opus-5.5), by hand
 beside_roles:why	Grund	Grund (the ground): the reason, in prose; Begründung (layers:reasoning) is the law's own	proposed	agent (claude opus-5.5), by hand
 beside_roles:note	Anmerkung	an + merken (to mark, to notice): a remark, in prose	proposed	agent (claude opus-5.5), by hand
 beside_roles:held	verwahrt	verwahren (to keep in safe custody — Verwahrung): kept off git, in a store a host resolves — this is its pointer	proposed	agent (claude opus-5.5), by hand

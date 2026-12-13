@@ -145,7 +145,9 @@ def garden(root=ROOT):
 
 
 def statements(b, verb):
-    return [r for _i, v, r in b.items if v == verb and 'held' not in r]
+    """The roles of each statement of `verb` in bean `b` that holds now, none sealed: a routine, a need, a grant or a
+    machine's place that has ended runs, asks, opens and holds nothing (core 4.30)."""
+    return [r for _i, v, r in b.current if v == verb and 'held' not in r]
 
 
 def is_walk(G, wid):
@@ -197,7 +199,7 @@ def routines(G, root=ROOT):
         for r in statements(b, 'run'):
             if not (isinstance(r.get('id'), str) and is_walk(G, r.get('of'))):
                 continue
-            clauses = [(v, c) for _i, v, c in b.items if v in SQUARE and c.get('of') == r['id']
+            clauses = [(v, c) for _i, v, c in b.current if v in SQUARE and c.get('of') == r['id']
                        and isinstance(c.get('clause'), dict) and 'held' not in c]
             machine = bid if r.get('by') == 'self' else str(r.get('by'))     # a machine's own routine: `by: self`
             walk = str(r.get('of'))

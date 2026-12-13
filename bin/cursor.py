@@ -165,7 +165,7 @@ def core_resolve(target, G, law=None):
     ap = os.path.abspath(target)
     found = []                                  # (bean, the position's path here, what covers it), in the garden's order
     for b in G.beans.values():
-        for _i, v, r in b.items:
+        for _i, v, r in b.current:                  # where it is now: a place it left covers no file
             if v != 'be' or r.get('as') != 'location' or 'held' in r:
                 continue
             for at in (r.get('at') if isinstance(r.get('at'), list) else [r.get('at')]):
@@ -183,11 +183,11 @@ def core_resolve(target, G, law=None):
 
 
 def core_attention(bid, G):
-    """(constraints, notes) of a bean: each figure on one of its statements or on the bean, paired as the square pairs
-    them, and the notes `details.safety` keeps."""
+    """(constraints, notes) of a bean: each figure that holds now on one of its statements or on the bean, paired as the
+    square pairs them, and the notes `details.safety` keeps. What was forbidden and is no more asks no attention now."""
     b = G.beans[bid]
     on = {}
-    for _i, v, r in b.items:
+    for _i, v, r in b.current:
         if v in PERMISSION + NECESSITY and 'held' not in r:
             for of in (r.get('of') if isinstance(r.get('of'), list) else [r.get('of')]):
                 on.setdefault(of, {})[v] = r
@@ -223,7 +223,7 @@ def core_main(target):
         print(f"cursor -> {bean}: it cannot be read — {b.unread}")
         return 2
     law = garden_law(ROOT)
-    habitat = [r.get('at') for _i, v, r in b.items if v == 'be' and r.get('as') == 'habitat']
+    habitat = [r.get('at') for _i, v, r in b.current if v == 'be' and r.get('as') == 'habitat']
     print(BOLD(f"cursor -> {bean}") + f"   {b.kind} · {(law.kinds.get(b.kind) or {}).get('nature', '?')}"
           + (f" · living in {', '.join(map(str, habitat))}" if habitat else ''))
     print(f"  {b.header.get('title', '')}")
@@ -247,6 +247,8 @@ def core_main(target):
     for sid, e in sorted((details.get('located_at') or {}).items()):
         pol = e.get('scan_policy') if isinstance(e, dict) else None
         if not pol:
+            continue
+        if b.ended(b.ids.get(sid, (0, 0, {}))[2]):               # a place it has left is not its to walk (core 4.30)
             continue
         at = next((r.get('at') for r in [b.ids.get(sid, (0, 0, {}))[2]]), None)
         verdict = "WALK IT" if pol == 'index' else ("DO NOT WALK — read by summary" if pol == 'reference-only'
@@ -289,7 +291,7 @@ def core_main(target):
         while frontier:
             nxt = []
             for x in frontier:
-                for _i, v, r in G.beans[x].items:
+                for _i, v, r in G.beans[x].current:
                     if v != verb or 'held' in r or not any(
                             (r.get(k) == 'self' or x in _beans(r.get(k), G)) for k in low):
                         continue

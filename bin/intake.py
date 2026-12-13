@@ -259,10 +259,10 @@ class Source:
         if b is None or b.unread:
             raise Refused(f"no bean {bid} here: a source is a bean, found at its feeds (`be … as: location`)")
         self.id, self.b, self.reader, self.F = bid, b, reader, F
-        self.feeds = [str(r['at']) for _i, v, r in b.items if v == 'be' and r.get('as') == 'location'
+        self.feeds = [str(r['at']) for _i, v, r in b.current if v == 'be' and r.get('as') == 'location'
                       and isinstance(r.get('at'), str) and re.match(r'^https?://', str(r['at']))]
         # where its course on walk-source stands: the step of its last move (bin/act.py reads a course alike)
-        course = next((r.get('id') for _i, v, r in b.items if v == 'be' and r.get('at') == 'walk-source'
+        course = next((r.get('id') for _i, v, r in b.current if v == 'be' and r.get('at') == 'walk-source'
                        and r.get('as') == 'order' and isinstance(r.get('id'), str)), None)
         self.course, self.step = course, None
         if course:
@@ -273,9 +273,9 @@ class Source:
         self.terms = []                     # [(terms bean, capability roles, its standing, its clause)]
         for tid in sorted(G.beans):
             t = G.beans[tid]
-            if t.unread or not any(v == 'about' and bid in [str(x) for x in _listed(r.get('of'))] for _i, v, r in t.items):
+            if t.unread or not any(v == 'about' and bid in [str(x) for x in _listed(r.get('of'))] for _i, v, r in t.current):
                 continue
-            for _i, v, r in t.items:
+            for _i, v, r in t.current:                       # a capability that has ended permits nothing (core 4.30)
                 if v == 'can' and str(r.get('by')) == reader:
                     self.terms.append((tid, r, F.in_force(tid, r, standing=True), r.get('clause') or {}))
 
@@ -522,7 +522,7 @@ class Intake:
         for bid in sorted(self.G.beans):
             b = self.G.beans[bid]
             if not b.unread and any(v == 'be' and r.get('at') == 'walk-source' and r.get('as') == 'order'
-                                    for _i, v, r in b.items):
+                                    for _i, v, r in b.current):
                 if Source(self.G, self.F, bid, self.reader).step == 'admitted':
                     out.append(bid)
         return out

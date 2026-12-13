@@ -239,7 +239,7 @@ def compute_core():
         if b.unread:
             continue
         stance = {}
-        for _i, v, r in b.items:
+        for _i, v, r in b.current:
             if v in figure and 'held' not in r:
                 for of in (r.get('of') if isinstance(r.get('of'), list) else [r.get('of')]):
                     if isinstance(of, str):

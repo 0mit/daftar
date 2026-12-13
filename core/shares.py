@@ -17,7 +17,8 @@ def _listed(x):
 
 
 def _live(b, verb):
-    return [r for _i, v, r in b.items if v == verb and isinstance(r, dict) and 'held' not in r]
+    """The roles of each statement of `verb` in bean `b` that holds now, none sealed: shares ended are borne no more."""
+    return [r for _i, v, r in b.current if v == verb and isinstance(r, dict) and 'held' not in r]
 
 
 def wholes(G):

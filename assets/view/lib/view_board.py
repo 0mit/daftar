@@ -84,7 +84,8 @@ class Store:
 
     def __init__(self, name, path):
         self.name, self.path = name, path
-        self.db = sqlite3.connect(f'file:{path}?mode=ro', uri=True, timeout=10, check_same_thread=False)
+        import store as dmstore
+        self.db = dmstore.holding(sqlite3.connect(f'file:{path}?mode=ro', uri=True, timeout=10, check_same_thread=False))
         self.db.execute('BEGIN')
         self.tables = {r[0] for r in self.db.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
         self._row = {}
@@ -238,7 +239,7 @@ class Board:
         self.gardener = self.pass_.gardener_of(self.root)
         self.index = collections.defaultdict(list)       # (verb, role, being) -> [(bean, roles)]
         for b, fm in self.beans.items():
-            for _i, verb, roles in self.pass_.statements(fm):
+            for _i, verb, roles in self.pass_.current(fm):
                 for role in ('by', 'of', 'to', 'from'):
                     for v in _listed(roles.get(role)):
                         if isinstance(v, str):

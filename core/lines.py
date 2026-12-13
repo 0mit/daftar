@@ -61,8 +61,14 @@ def _listed(x):
 
 
 def _live(b, verb):
-    """(index, roles) of each statement of `verb` in bean `b` that is not sealed."""
+    """(index, roles) of each statement of `verb` in bean `b` that is not sealed, the ended among them: what a line holds —
+    a series, a step, a move, a reading — is found by its id or its course, and is read as it was held (core 4.30)."""
     return [(i, r) for i, v, r in b.items if v == verb and 'held' not in r]
+
+
+def _holding(b, verb):
+    """`_live`, less the ended: the statements of `verb` that hold now."""
+    return [(i, r) for i, v, r in b.current if v == verb and 'held' not in r]
 
 
 # ------------------------------------------------------------------------------------------------ the lines, as entries
@@ -100,14 +106,15 @@ def is_walk(G, bid):
 
 
 def courses_of(b, G):
-    """{course id: {'walk', 'note'?}}: each `be` of the bean, as order, at a bean that holds a walk."""
+    """{course id: {'walk', 'note'?, 'during'?}}: each `be` of the bean, as order, at a bean that holds a walk — with its
+    window where it says one: a course ended is found by its id, and a reader of what is under way leaves it out."""
     out = {}
     for _i, r in _live(b, 'be'):
         if r.get('as') != 'order' or not isinstance(r.get('id'), str):
             continue
         walks = [a for a in _listed(r.get('at')) if is_walk(G, a)]
         if walks:
-            out[r['id']] = dict({'walk': walks[0]}, **({'note': r['note']} if 'note' in r else {}))
+            out[r['id']] = dict({'walk': walks[0]}, **{k: r[k] for k in ('note', 'during') if k in r})
     return out
 
 
@@ -163,7 +170,7 @@ def payments_of(b):
     """{id: a payment in today's shape} — its amount, what it came to in another currency, what it settles, its day —
     so the ledger reads a clause's occurrences and what each payment settled of them (v1 part 12b)."""
     out = {}
-    for _i, r in _live(b, 'pay'):
+    for _i, r in _holding(b, 'pay'):
         if isinstance(r.get('id'), str) and isinstance(r.get('of'), dict):
             out[r['id']] = {k: v for k, v in (('amount', r['of']), ('charged', r.get('charged')), ('day', r.get('at')),
                                               ('settles', r.get('settles')), ('what', r.get('note'))) if v is not None}
@@ -182,17 +189,18 @@ def weighings_of(b):
 def view(b, G):
     """A bean as the read tools read it: its header, each verb's statements (their roles, as `<verb>: [...]`), and its
     lines in the shape today's terms held them — `series`, `steps`, `courses`, `moves`, `selections` — with its clauses
-    (`clauses`, core/measures.py, part 7)."""
+    (`clauses`, core/measures.py, part 7). Its verbs hold what holds now: a path reads no statement that has ended, and a
+    reading asks for what was held by `select … during: ever` (core/reckon.py, core 4.30)."""
     v = {k: b.header[k] for k in ('kind', 'title', 'summary', 'tags', 'details') if k in b.header}
     v['bean'] = b.id
-    for _i, verb, r in b.items:
+    for _i, verb, r in b.current:
         v.setdefault(verb, []).append(r)
     # A PAYMENT'S BOOKINGS, read beside it (v1 part 12b): each `book` of a `pay` that says where it goes, as an account
     # and its share or amount, so a reading apportions what was paid over the accounts it was booked to — derived here,
     # never written. A booking that names only where it comes from, or books a move in the reverse sense, places no
     # part along a plan
     books = {}
-    for _i, r in _live(b, 'book'):
+    for _i, r in _holding(b, 'book'):
         if isinstance(r.get('of'), str) and r.get('to') is not None:
             books.setdefault(r['of'].split('#')[-1], []).append(r)
     if books and v.get('pay'):
@@ -484,7 +492,7 @@ def reading_problems(where, reading, law, verbs=None):
     from core import reckon as dmreckon
     out = []
     verbs = verbs or {}
-    keys = {'id', 'while', 'why', 'note', 'held', 'by', 'of', 'through', 'to', 'from', 'at', 'as'} | {
+    keys = {'id', 'while', 'during', 'why', 'note', 'held', 'by', 'of', 'through', 'to', 'from', 'at', 'as'} | {
         q for v in verbs.values() if isinstance(v, dict) for q in (v.get('qualifiers') or {})} | set(DERIVED_KEYS)
     reads = {}                                         # step id -> 'statement' where its members are statements
     for s in reading.get('steps') or [] if isinstance(reading.get('steps'), list) else []:
@@ -513,6 +521,10 @@ def reading_problems(where, reading, law, verbs=None):
                 out += path_problems(f"{where}.reading.steps[{s.get('id')}].{k}", s[k], top or verbs)
         if isinstance(s.get('entries'), str):
             out += path_problems(f"{where}.reading.steps[{s.get('id')}].entries", s['entries'], verbs)
+        if 'during' in s and isinstance(s.get('entries'), str) and s['entries'] not in verbs:     # (core 4.30)
+            out.append((f"{where}.reading.steps[{s.get('id')}].during",
+                        f"asks for the statements of a verb that were held, the ended among them, and `entries: "
+                        f"{s['entries']}` is no verb"))
         if isinstance(s.get('series'), str) and not re.match(r'^[a-z0-9][a-z0-9_-]*#[a-z0-9][a-z0-9_-]*$', s['series']):
             out.append((f"{where}.reading.steps[{s.get('id')}].series",
                         f"a series is named as a statement, `<bean>#<id>` — not {s['series']!r}"))

@@ -37,12 +37,11 @@
 #                                      model, from the farthest down to this one, joined
 #   map: { <value>: <value> }         ...the value read, written as the system writes it (one it does not map: false)
 # WHAT IS IN FORCE, read by core/inforce.py, the one reader of it: every path reads only statements that hold (their
-# `while`). A `statements` form names statements in force, wherever they are written:
-#   statements: { verb: <verb>, with: "<role>=<value>,…", naming: <role>, in_force_on: <walk>, ended_by: <verb>,
-#                 standing: true }
+# window not closed, `during`, and their `while`). A `statements` form names statements in force, wherever they are written:
+#   statements: { verb: <verb>, with: "<role>=<value>,…", naming: <role>, in_force_on: <walk>, standing: true }
 #     of that verb, the filters allowing, naming the bean read for in `naming`; among the decisions in force on the walk
-#     (where `in_force_on` says one); not ended by a statement of `ended_by` that holds (its day come); and (`standing`)
-#     while a permitted of it holds and no forbidden of it does.
+#     (where `in_force_on` says one); and (`standing`) while a permitted of it holds and no forbidden of it does. What
+#     another decides to end is ended in its own window, so a row names no ending statement.
 #   A ROW whose records are statements says `statements` in place of `kind` and `select`: one record each, numbered by
 #     `<bean>#<id>`, its fields reading the statement's own roles (`from: <role>`).
 #   A SELECT `named_in: <statements form>` keeps the beans such a statement names. (A path reads beans, so no `within`
@@ -90,7 +89,7 @@
 forms:
   crosswalk: { crosswalk: required, system: required, series: required, model: required, kind: optional, statements: optional, select: optional, fields: required, meaning: required, vacant: optional, format: optional, reader: optional, records: optional, act: optional, keep: optional, whole: optional, compose: optional, given: optional, self: optional }
   field: { from: optional, value: optional, model: optional, inverse: optional, chain: optional, along: optional, join: optional, held: optional, many: optional, position: optional, stands: optional, map: optional, statements: optional, exists: optional, as: optional, with: optional, unit: optional, part: optional, drop: optional, else: optional }
-  statements: { verb: required, with: optional, naming: optional, in_force_on: optional, ended_by: optional, standing: optional }
+  statements: { verb: required, with: optional, naming: optional, in_force_on: optional, standing: optional }
 crosswalks:
   - crosswalk: odoo-17.0-res.company
     system: odoo

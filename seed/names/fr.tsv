@@ -190,6 +190,7 @@ qualifiers:walk	parcours	percursus (a running through): how a walk goes at a ste
 qualifiers:weighing	comparaisons par paires	comparare (to pair together): the judgments, pair by pair	proposed	agent (claude opus-5.5), by hand
 beside_roles:id	identifiant	idem (the same): what a statement is known by in its bean	proposed	agent (claude opus-5.5), by hand
 beside_roles:while	tant que	tantum (so much): as long as — the statement holds while what it names matches	proposed	agent (claude opus-5.5), by hand
+beside_roles:during	pendant	pendere (to hang, so: while it is pending): the window the statement holds in	proposed	agent (claude opus-5.5), by hand
 beside_roles:why	motif	movere (to move): what moves it — the reason, in prose; exposé des motifs (layers:reasoning) is the law's own	proposed	agent (claude opus-5.5), by hand
 beside_roles:note	note	nota (a mark): a remark, in prose	proposed	agent (claude opus-5.5), by hand
 beside_roles:held	en dépôt	depositum (a thing laid down in trust): kept off git, in a store a host resolves — this is its pointer	proposed	agent (claude opus-5.5), by hand

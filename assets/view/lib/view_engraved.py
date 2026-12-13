@@ -225,7 +225,7 @@ def timeline(v, may, on=None):
         times = {}                              # a statement's own time of day, by its id: what a repetition of it keeps
         clear = {}                              # a statement's transparency, by its id: what a repetition of it keeps
         sessions = {}                           # the days a statement's own session is on, by its id
-        for _i, verb, r in b.items:
+        for _i, verb, r in b.current:
             # A HAPPENING'S TIME: its `be` at a moment, or an attendance at its own moment (`attend … at`: a session of a
             # series, a sitting moved to another day) — each placed once, at the day of its own calendar
             if not isinstance(r, dict) or 'held' in r:
@@ -833,7 +833,7 @@ def courses_of(b):
     """{course id: {walk, steps: [{ref, says}]}} — each walk the being is on (`be { id, at: <walk>, as: order }`), its
     steps in their order, each by its own words: what a move of it may reach."""
     out = {}
-    for _i, v, r in b.items:
+    for _i, v, r in b.current:
         if v == 'be' and isinstance(r, dict) and r.get('as') == 'order' and isinstance(r.get('id'), str):
             w = _bean(r.get('at'))
             if w is None:
@@ -847,8 +847,10 @@ def courses_of(b):
 
 def sheet(bid, may, held=None, records=None):
     """One being as its sheet shows it: its header facts, then each verb the page's `fields` names for its kind, its
-    statements of that verb in the order the bean holds them, each with the statements that take it as their `of`
-    beneath it, who knows it (its knowing act) and, sealed, where it is kept — its roles only where `held(bean, sid)`
+    statements of that verb that hold now in the order the bean holds them, and apart (`ended`) those that held and have
+    ended, with when, and who knew it (core 4.30) — each with the statements that take it as their `of`
+    beneath it (one that holds, of one that has ended, in its own verb's row where the page names that verb, with what it is
+    of: `of_ended`), who knows it (its knowing act) and, sealed, where it is kept — its roles only where `held(bean, sid)`
     gives them. `may` decides what is sent and what is offered to write: the whole bean, or the parts a grant covers.
     `records(bid)` gives what this host keeps off git of it that the reader is opened (scoped's): a fact the page names
     into a record is read from it, and each the reader may write is offered in Edit (`records`), with one the page names
@@ -881,6 +883,9 @@ def sheet(bid, may, held=None, records=None):
         if not act:
             return None
         v, a = act
+        return act_of(v, a)
+
+    def act_of(v, a):
         at = next((x for x in _listed(a.get('at')) if isinstance(x, str)), None)
         return {'act': v, 'by': a.get('by') if isinstance(a.get('by'), str) else None, 'at': at}
 
@@ -900,16 +905,23 @@ def sheet(bid, may, held=None, records=None):
                 out['roles'] = value
         else:
             out['roles'] = {x: y for x, y in r.items() if x != 'id'}
+        if vm.dmparse.ended(r):                          # when it ended, and the act that knew it ended
+            end = covered.get(f"{r.get('id')}.during")
+            out['ended'] = {'to': str(r['during']['to']), 'known': act_of(*end) if end else known(r)}
         return out
 
     shown = facts_shown(b.kind)
     verbs_shown = [f for f, _l in shown if f in L.verbs]
-    dependents, nested = {}, set()
+    dependents, nested, of_ended = {}, set(), {}
+    over = {k: (v, r) for k, _i, v, r in keyed if vm.dmparse.ended(r)}
     for k, _i, v, r in keyed:
-        if v in KNOWING or 'held' in r:
+        if v in KNOWING or 'held' in r or vm.dmparse.ended(r):
             continue
         for x in _listed(r.get('of')):
             if isinstance(x, str) and x in by_id and by_id[x] != k:
+                if by_id[x] in over and v in verbs_shown:    # it holds, and what it is of does not: never hidden beneath it
+                    of_ended.setdefault(k, []).append(by_id[x])
+                    continue
                 dependents.setdefault(by_id[x], []).append((k, v, r))
                 nested.add(k)
     derived = defaults_of(bid, may)
@@ -918,15 +930,19 @@ def sheet(bid, may, held=None, records=None):
     for f in verbs_shown:
         sts = []
         for k, _i, v, r in keyed:
-            if v != f or k in nested:
+            if v != f or k in nested or vm.dmparse.ended(r):
                 continue
             s = one(k, v, r)
             s['dependents'] = [one(dk, dv, dr) for dk, dv, dr in dependents.get(k, [])]
             s['defaults'] = derived.get(r.get('id'), []) if isinstance(r.get('id'), str) else []
+            if k in of_ended:
+                s['of_ended'] = [one(ek, *over[ek]) for ek in of_ended[k]]
             if v == 'pay' and isinstance(r.get('id'), str) and r['id'] in borne:
                 s['shares'] = borne[r['id']]
             sts.append(s)
-        rows.append({'verb': f, 'statements': sts, 'may_add': may_part(f)})
+        rows.append({'verb': f, 'statements': sts, 'may_add': may_part(f),
+                     'ended': [dict(one(k, v, r), dependents=[one(dk, dv, dr) for dk, dv, dr in dependents.get(k, [])])
+                               for k, _i, v, r in keyed if v == f and k in over]})
     verbs = sorted(set(verbs_shown) | {dv for ds in dependents.values() for _k, dv, _r in ds})
     header = {h: b.header.get(h) for h in HEADER if h in [f for f, _l in shown] or h == 'title'}
     forms = sorted({s['form'] for v in verbs for s in list(verb_row(v)['roles'].values()) + list(verb_row(v)['qualifiers'].values())
@@ -1339,7 +1355,7 @@ def places(may):
         if b.unread or os.path.basename(os.path.dirname(b.path or '')) != 'beans' or not may('read', bid):
             continue
         p = {'id': bid, 'title': title_of(bid), 'kind': b.kind}
-        for _i, verb, r in b.items:
+        for _i, verb, r in b.current:
             if verb != 'be' or 'held' in r or r.get('as') not in ('location', 'place'):
                 continue
             for x in _listed(r.get('at')):

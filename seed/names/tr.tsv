@@ -190,6 +190,7 @@ qualifiers:walk	süreç	sürmek (to drive on, to last): a course	proposed	agent 
 qualifiers:weighing	karşılaştırmalar	karşı (opposite): set against each other	proposed	agent (claude opus-5.5), by hand
 beside_roles:id	tanıtıcı	tanımak (to recognise)	proposed	agent (claude opus-5.5), by hand
 beside_roles:while	sürece	sürmek (to last): as long as	proposed	agent (claude opus-5.5), by hand
+beside_roles:during	süresince	süre (a stretch of time) + -ince (throughout): the window the statement holds in	proposed	agent (claude opus-5.5), by hand
 beside_roles:why	neden	neden (why, a cause) — gerekçe is the table's word for the reasoning layer	proposed	agent (claude opus-5.5), by hand
 beside_roles:note	not	nota	proposed	agent (claude opus-5.5), by hand
 beside_roles:held	emanet	Arabic amāna (a trust)	proposed	agent (claude opus-5.5), by hand

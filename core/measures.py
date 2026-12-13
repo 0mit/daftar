@@ -23,6 +23,9 @@ What is measured is held in the core in these places, each in its form (core/law
                 counted from midnight (`5T08:30`), so that what the gate accepts `bin/pass.py may` reads.
   an interval   `need: { …, interval: <form extent> }` — how long the reading that meets a need may be silent before
                 the need is not met: a length of time with no ends, as a step's `usually` (core 4.3).
+  a window of a statement   `<any verb>: { …, during: <form extent> }` — when the statement holds (core 4.30): an extent
+                on `time`, bounded at an end: `from`, when it began to hold, and `to`, when it ended. One with a `to` is
+                ended (bin/parse.py `ended`). No other length: how long it held is read from its two ends.
   a chance      `possible: { of, chance: <quantity>, within: <form extent> }` — how likely what it names is to come, a
                 ratio from 0 to 1, within the extent it speaks of (core 4.7).
 
@@ -49,6 +52,19 @@ WHOLE = re.compile(r'^[0-9]+$')
 
 def listed(x):
     return x if isinstance(x, list) else ([] if x is None else [x])
+
+
+def dmcal_day(ms, zone):
+    """The day number the moment `ms` (as bin/cal.py counts them) falls on in `zone`, UTC's where none is read."""
+    import datetime
+    try:
+        from zoneinfo import ZoneInfo
+        tz = ZoneInfo(str(zone or 'UTC'))
+    except Exception:  # noqa: BLE001 — a zone nobody can read
+        tz = datetime.timezone.utc
+    unix = ms - dmcal.UNIX_DAY * dmcal.DAY_MS
+    return (datetime.datetime(1970, 1, 1, tzinfo=datetime.timezone.utc)
+            + datetime.timedelta(milliseconds=unix)).astimezone(tz).date().toordinal()
 
 
 # ------------------------------------------------------------------------------------------------ units, exactly
@@ -351,6 +367,47 @@ class Measures:
         return [(where, f"holds {', '.join(ends)}: how long a reading may be silent has no ends — a `measure`, or a "
                         f"`level` and a `count`")] if ends else []
 
+    def held_window(self, where, x):
+        """[problem] of `x` as a statement's window (core/law/core.yaml `beside_roles`, `during`): an extent on time, by its
+        ends alone, the first not after the last. Whether an end is still to come is the commit's to judge (`ahead`)."""
+        out = self.extent(where, x)
+        if out or not isinstance(x, dict):
+            return out
+        if x.get('of') != 'time':
+            return [(where, f"is an extent on `{x.get('of')}`: what a statement says holds in time")]
+        by_length = sorted(set(x) & {'measure', 'level', 'count'})
+        if by_length:
+            return [(where, f"holds {', '.join(by_length)}: a statement's window is its ends, `from` when it began to hold "
+                            f"and `to` when it ended — how long it held is read from them")]
+        lo, hi = (self._span(x.get(k), x.get('in')) for k in ('from', 'to'))
+        return [(where, f"begins at {x['from']}, after it ends at {x['to']}")] if lo and hi and lo[0] > hi[1] else []
+
+    def _span(self, text, system=None):
+        """(from, to) in milliseconds of a position of time, its days reckoned as rule room reckons them; None where none."""
+        p = self._read(text, system)
+        return frame.span(p) if p is not None else None
+
+    def _read(self, text, system=None):
+        if not isinstance(text, str):
+            return None
+        tagged = text if system is None or text.startswith(f"{system}:") else f"{system}:{text}"
+        try:
+            return frame.read(tagged, self.systems, self.zone)
+        except frame.Refused:
+            return None
+
+    def ahead(self, x, now):
+        """[(end, position)] of a window's ends still to come at `now` (a moment as bin/cal.py counts them, in milliseconds):
+        a moment after it, or a day that has not begun in the garden's zone. A window is written when it opens or closes,
+        never before (core 4.30): one known ahead is said where the law holds one, as a grant's `window` is."""
+        out = []
+        for k in ('from', 'to') if isinstance(x, dict) else ():
+            p = self._read(x.get(k), x.get('in'))
+            if p is not None and (p.moment > now if p.moment is not None else
+                                  p.day is not None and p.day > dmcal_day(now, self.zone)):
+                out.append((k, x[k]))
+        return out
+
     def chance(self, where, x):
         """[problem] of `x` as a possible's chance (core/law/core.yaml `possible.chance`): a probability, a ratio from 0
         to 1 — a bare number a count of the unit one, or `{ count, unit }` in a unit of ratio. Its form is rule
@@ -560,7 +617,7 @@ def capacity(J):
     M = Measures(J.L, J.G.zone)
     takers = {}
     for b in J.G.beans.values():
-        for i, verb, r in b.items:
+        for i, verb, r in b.current:               # what is placed now: an ended `be` takes nothing (core 4.30)
             p = r.get('placed') if verb == 'be' and 'held' not in r else None
             if not isinstance(p, dict) or not isinstance(p.get('takes'), list):
                 continue
@@ -575,7 +632,7 @@ def capacity(J):
     out = []
     for host, ts in sorted(takers.items()):
         hb = J.G.beans[host]
-        for i, verb, r in hb.items:
+        for i, verb, r in hb.current:
             if verb != 'hold' or 'held' in r or r.get('by') not in ('self', host):
                 continue
             for cap in listed(r.get('of')):
@@ -819,19 +876,20 @@ def clauses_of(b, root):
     """{id: clause entry} of a bean, in today's shape, over what `details.clauses` keeps of each: each `can` — `what`
     (its `of`), `by`, `to`, `note`, `permission` (the figure it stands under) and its form, its figure's form beside —
     and each position on the permission square of a statement that is no `can` (`obligatory: { of: <a pay> }`), by its
-    own id: `what` its note, `by` and `to` the asked statement's, `amount` what a `pay` asks, and its form."""
+    own id: `what` its note, `by` and `to` the asked statement's, `amount` what a `pay` asks, and its form. What binds
+    now: a clause or a figure that has ended binds nobody (core 4.30)."""
     names = unit_names(root)
     kept = ((b.header.get('details') or {}).get('clauses') if isinstance(b.header.get('details'), dict) else None) or {}
     stmts = {r['id']: (verb, r) for _i, verb, r in b.items if isinstance(r.get('id'), str) and 'held' not in r}
     figs = {}
-    for _i, verb, r in b.items:
+    for _i, verb, r in b.current:
         if verb in FIGURE_PERMISSION and isinstance(r.get('of'), str) and 'held' not in r:
             figs.setdefault(r['of'], (FIGURE_PERMISSION[verb], r))
     out = {}
 
     def entry(key):
         return dict(kept.get(key) or {}) if isinstance(kept.get(key), dict) else {}
-    for _i, verb, r in b.items:
+    for _i, verb, r in b.current:
         if verb != 'can' or 'held' in r or not isinstance(r.get('id'), str):
             continue
         e = entry(r['id'])
@@ -846,7 +904,7 @@ def clauses_of(b, root):
             if isinstance(form, dict):
                 e.update(in_today_words(form, names))
         out[r['id']] = e
-    for _i, verb, r in b.items:
+    for _i, verb, r in b.current:
         if verb not in FIGURE_PERMISSION or 'held' in r or not isinstance(r.get('of'), str) \
                 or stmts.get(r['of'], (None,))[0] in (None, 'can'):
             continue

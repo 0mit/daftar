@@ -92,6 +92,8 @@ th[aria-sort=descending] .eg-sort::after{content:" ▼";font-size:.7em}
 .eg-field input,.eg-field textarea,.eg-field select{color:var(--fg,#17202b);background:var(--panel,#fff)}
 .eg-field input::placeholder,.eg-field textarea::placeholder{color:var(--muted,#5a6a7b);font-style:italic}
 .eg-more{margin-block:4px}.eg-more>summary{cursor:pointer;color:var(--muted,#5a6a7b);font-size:.85em}
+.eg-ended>summary{box-sizing:border-box;min-height:44px;padding-block:14px}.eg-ended .eg-roles{color:var(--muted,#5a6a7b)}
+.eg-of-ended{color:var(--muted,#5a6a7b);font-size:.9em}.eg-still{font-weight:600;font-size:.85em;margin-inline-start:6px}
 .eg-tags{margin:.2em 0 .5em}
 .eg-tag{display:inline-block;padding:1px 8px;border:1px solid var(--line,#cfd8e2);border-radius:10px;font-size:.85em;margin-inline-end:4px}
 .eg-actions .eg-action{margin-block:6px}.eg-act-body:not(:empty){margin-block:6px;padding-inline-start:12px;border-inline-start:2px solid var(--line,#cfd8e2)}

@@ -135,6 +135,8 @@ def keep(store, of, kept, relinked=()):
                 continue
             for (sid,) in S.db.execute("SELECT id FROM v_hold WHERE being = ? AND b_of = ? AND t_as = ? AND t_through "
                                        "IS NULL", (fr[0], cr[0], formats.escape(name))).fetchall():
+                if dmstore.engine.dmparse.ended(S.statement(folder, sid)[1]):     # held once, and no longer: it stays said
+                    continue
                 S.gone(folder, sid, by=f'{of}#{act}', why='linked to its blob in the box: one inode with the blob, held '
                                                           'through the volume\'s holding of it')
             S.put(folder, 'hold', {'by': folder, 'of': c, 'as': formats.escape(name), 'through': f'{of}#i{ino}'},

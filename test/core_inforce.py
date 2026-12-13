@@ -1,19 +1,19 @@
 #!/usr/bin/env python3
 """What is in force (core/inforce.py), read once: a statement while it holds, a decision once its course stands at its
-walk's final step, less what an ending statement ends, and, where asked, while its standing allows it — and the
-crosswalks that read through it.
+walk's final step, less what has ended, and, where asked, while its standing allows it — and the crosswalks that read
+through it.
 
 A garden grown from this tree keeps a workshop's people, two shares and two groups, all invented. Its decisions about
-who may reach which share are placed on a walk: one decided, one decided later that revokes a grant of the first, one
+who may reach which share are placed on a walk: one decided, one decided later that ends a grant of the first, one
 only asked, one refused. Its people's accounts are names held while they arrived. Their groups are uses in their
-employments, permitted through them, one forbidden through a decision. Their employments end by a withdrawal, one
-with its day come and one with it still to come. The garden's own VOCAB.md rows say how a file server's records and an
+employments, permitted through them, one forbidden through a decision. One employment has ended: its window is closed,
+and the act that knows it says by whose word (core 4.30). The garden's own VOCAB.md rows say how a file server's records and an
 ERP's users are read from all this: the rows of the two shapes the in-force reader was built for (a share's access, one
 record per grant in force; a user, with the groups their uses in force open).
 
 Then the reader asked directly: a `while` that holds, one that does not and one that cannot be read; the decisions in
-force on the walk, in order, and with the request being planned; what ends what; a use's standing; and a walk tool's
-policy. Then the law refuses `statements` forms out of form.
+force on the walk, in order, and with the request being planned; what has ended; a use's standing; and a walk tool's
+policy, with what a request would end taken as ended. Then the law refuses `statements` forms out of form.
 
 Run: python3 test/core_inforce.py   (0 = green)
 """
@@ -53,15 +53,6 @@ VOCAB = '''---
 namespaces:
   - { namespace: erp-login, once: "true", pattern: "^[a-z][a-z.]{1,30}$", meaning: "a person's sign-in name in the workshop's ERP" }
   - { namespace: erp-group, once: "true", pattern: "^[a-z]+\\\\.[a-z]+$", meaning: "an ERP group, by its external id" }
-verbs:
-  - verb: revoke
-    meaning: "to bring to an end, through a decision, what other statements hold: who revokes, which statements, through what"
-    roles: { by: { shape: being }, of: { shape: statement, many: true }, through: { shape: [being, statement] }, at: { shape: position } }
-    required: [of, through]
-  - verb: withdraw
-    meaning: "to end one's part in an agreement, or the agreement, from a day: who ends it, what it ends, the day"
-    roles: { by: { shape: being }, of: { shape: [statement, being] }, at: { shape: position }, through: { shape: [being, text] } }
-    required: [by, of, at]
 crosswalks:
   - crosswalk: odoo-17.0-smb.share
     system: odoo
@@ -76,7 +67,7 @@ crosswalks:
     series: "17.0"
     model: smb.user
     kind: person
-    select: { named_in: { verb: grant, with: "through=smb", naming: to, in_force_on: walk-shares, ended_by: revoke } }
+    select: { named_in: { verb: grant, with: "through=smb", naming: to, in_force_on: walk-shares } }
     fields:
       name: { from: title }
     meaning: "a person a grant through smb in force reaches"
@@ -84,7 +75,7 @@ crosswalks:
     system: odoo
     series: "17.0"
     model: smb.access
-    statements: { verb: grant, with: "through=smb", in_force_on: walk-shares, ended_by: revoke }
+    statements: { verb: grant, with: "through=smb", in_force_on: walk-shares }
     fields:
       user_id: { from: to, model: smb.user }
       share_id: { from: of, model: smb.share }
@@ -109,7 +100,7 @@ crosswalks:
       name: { from: title }
       login: { from: "name[by=erp-login].as" }
       groups_id: { statements: { verb: use, naming: by, standing: true }, from: of, model: res.groups, many: true }
-      active: { statements: { verb: agree, with: "as=employee", naming: by, ended_by: withdraw }, exists: true }
+      active: { statements: { verb: agree, with: "as=employee", naming: by }, exists: true }
     meaning: "a person's ERP user while their sign-in name holds: their groups, the uses in force; active while employed"
   - crosswalk: odoo-17.0-smb.member
     system: odoo
@@ -149,10 +140,11 @@ def person(pid, *statements):
     return bean(pid, 'person', pid.capitalize(), 'own: { by: sam, of: self }', *statements, body='A person.')
 
 
-def employment(bid, pid, *statements):
+def employment(bid, pid, *statements, over=None):
     return bean(bid, 'contract', f'{pid.capitalize()} works at the workshop', 'own: { by: sam, of: self }',
                 f'agree: {{ by: workshop, of: self, through: written, as: employer, at: 2026-01-05 }}',
-                f'agree: {{ id: employed, by: {pid}, of: self, through: written, as: employee, at: 2026-01-05 }}',
+                f'agree: {{ id: employed, by: {pid}, of: self, through: written, as: employee, at: 2026-01-05'
+                + (f', during: {{ of: time, from: 2026-01-05, to: {over} }} }}' if over else ' }'),
                 *statements, body='An employment.')
 
 
@@ -198,24 +190,26 @@ try:
                                              'use: { id: use-plans, by: ada, of: group-plans }',
                                              'permitted: { id: may-plans, of: use-plans, through: self }'))
     write(G, 'beans/ben-work.md', employment('ben-work', 'ben', 'use: { id: use-sales, by: ben, of: group-sales }',
-                                             'withdraw: { id: left, by: ben, of: employed, at: 2026-02-27 }'))
-    write(G, 'beans/cy-work.md', employment('cy-work', 'cy', 'withdraw: { id: leaving, by: cy, of: employed, at: 2099-12-31 }'))
+                                             'say: { id: left, by: sam, of: ["employed.during"], at: now, note: "Ben left" }',
+                                             over='2026-02-27'))
+    write(G, 'beans/cy-work.md', employment('cy-work', 'cy'))
     write(G, 'beans/cut-ada.md', bean('cut-ada', 'document', "Ada's plans group closed", 'own: { by: sam, of: self }',
                                       'forbidden: { of: "ada-work#use-plans", through: self }', body='A decision.'))
     write(G, 'beans/first.md', decision('first', [('asked', '2026-03-02 09:00+03:00'), ('decided', '2026-03-02 10:00+03:00')],
                                         'grant: { id: ada-docs, by: workshop, to: ada, of: docs, through: smb, as: read }',
                                         'grant: { id: ben-docs, by: workshop, to: ben, of: docs, through: smb, as: write }',
-                                        'grant: { id: ben-plans, by: workshop, to: ben, of: plans, through: smb, as: write }'))
+                                        'grant: { id: ben-plans, by: workshop, to: ben, of: plans, through: smb, as: write, '
+                                        'during: { of: time, to: "2026-03-09 10:00+03:00" } }',
+                                        'say: { id: no-ben-plans, by: sam, of: ["ben-plans.during"], at: now, note: '
+                                        '"ended by the decision second" }'))
     write(G, 'beans/second.md', decision('second', [('asked', '2026-03-09 09:00+03:00'), ('decided', '2026-03-09 10:00+03:00')],
-                                         'revoke: { id: no-ben-plans, by: sam, of: "first#ben-plans", through: self }',
                                          'grant: { id: cy-plans, by: workshop, to: cy, of: plans, through: smb, as: read }'))
     write(G, 'beans/third.md', decision('third', [('asked', '2026-03-10 09:00+03:00')],
-                                        'revoke: { id: no-ada-docs, by: sam, of: "first#ada-docs", through: self }',
                                         'grant: { id: dee-docs, by: workshop, to: dee, of: docs, through: smb, as: read }'))
     write(G, 'beans/fourth.md', decision('fourth', [('asked', '2026-03-11 09:00+03:00'), ('refused', '2026-03-11 10:00+03:00')],
                                          'grant: { id: dee-plans, by: workshop, to: dee, of: plans, through: smb, as: write }'))
     r = grow.run(PY, 'bin/save.py', 'sam', "RULE-CHANGE: the workshop's people, shares, groups and decisions", '--body',
-                 '- action: RULE-CHANGE — VOCAB.md adds the kind procedure, two namespaces, the verbs revoke and withdraw, '
+                 '- action: RULE-CHANGE — VOCAB.md adds the kind procedure, two namespaces, '
                  "and the crosswalks of a file server's and an ERP's records; wrote [[walk-shares]], [[workshop]], "
                  '[[docs]], [[plans]], [[group-sales]], [[group-plans]], [[ada]], [[ben]], [[cy]], [[dee]], [[ada-work]], '
                  '[[ben-work]], [[cy-work]], [[dee-offer]], [[cut-ada]], [[first]], [[second]], [[third]] and [[fourth]]\n'
@@ -243,22 +237,22 @@ try:
                                                                                                      'third'],
           (F.decisions('walk-shares'), F.decisions('walk-shares', 'third')))
     order = F.decisions('walk-shares')
-    check("what ends a statement: a revoke among the decisions in force ends what it names, and one of a decision only "
-          "asked does not; a withdrawal whose day has come ends the agreement it names, and one whose day is to come "
-          "does not yet",
-          F.ended('first', st('first', 'ben-plans'), 'revoke', order) and not F.ended('first', st('first', 'ada-docs'), 'revoke', order)
-          and F.ended('first', st('first', 'ada-docs'), 'revoke', order + ['third'])
-          and F.ended('ben-work', st('ben-work', 'employed'), 'withdraw')
-          and not F.ended('cy-work', st('cy-work', 'employed'), 'withdraw'))
+    C = InForce(G, closing={'first#ada-docs'})
+    check("what has ended does not hold: a grant a later decision ended, an employment someone left, each by its own "
+          "window; and what a request being planned would end (`closing`), in the plan's garden alone",
+          [F.holds('first', st('first', x)) for x in ('ben-plans', 'ada-docs')] == [False, True]
+          and [F.in_force(b, st(b, 'employed')) for b in ('ben-work', 'cy-work')] == [False, True]
+          and F.in_force('first', st('first', 'ada-docs'), order) is True
+          and C.holds('first', st('first', 'ada-docs')) is False and C.ended('first', st('first', 'ada-docs')))
     check("a use's standing: in force while a permitted of it holds and no forbidden of it does; a use nobody permitted, "
           "and one forbidden through a decision, are not",
           F.standing('ada-work', st('ada-work', 'use-sales')) and not F.standing('ada-work', st('ada-work', 'use-plans'))
           and not F.standing('ben-work', st('ben-work', 'use-sales')))
-    p = F.policy('walk-shares', ended_by='revoke')
-    q = F.policy('walk-shares', include='third', ended_by='revoke')
+    p = F.policy('walk-shares')
+    q = C.policy('walk-shares', include='third')
     kept = lambda pol: [f"{b}#{i}" for b, i, v, _r in pol.kept if v == 'grant']   # noqa: E731
-    check("a walk tool's policy: the grants of the decisions in force, less what a revoke among them ends; with the "
-          "request being planned, the garden as it would stand after it",
+    check("a walk tool's policy: the grants of the decisions in force, less what has ended, which it names; with the "
+          "request being planned and what it would end, the garden as it would stand after it",
           kept(p) == ['first#ada-docs', 'first#ben-docs', 'second#cy-plans'] and p.ended == ['first#ben-plans']
           and kept(q) == ['first#ben-docs', 'second#cy-plans', 'third#dee-docs']
           and q.ended == ['first#ada-docs', 'first#ben-plans'], (p, q))
@@ -275,7 +269,7 @@ try:
     except crosswalk.Refused as e:
         seen, users = str(e), []
     check("a share's access, one record per grant through smb in force on the walk — less the grant a decision in force "
-          "revoked, never one only asked or refused — each its user, its share and its type mapped",
+          "ended, never one only asked or refused — each its user, its share and its type mapped",
           seen == [('ada', 'Docs', 'r'), ('ben', 'Docs', 'rw'), ('cy', 'Plans', 'r')], seen)
     check("...its users, the people such a grant reaches, and no one whose grant is not in force", users == ['Ada', 'Ben', 'Cy'],
           users)
@@ -289,8 +283,7 @@ try:
     check("...their groups, the uses in force: permitted through the employment and not forbidden through a decision",
           [grp.get(i) for i in us.get('ada.l', {}).get('groups_id') or []] == ['sales.user']
           and us.get('ben.k', {}).get('groups_id') == [], {k: v.get('groups_id') for k, v in us.items()})
-    check("...active while employed: an employment withdrawn from a day that has come is not; one whose day is still to "
-          "come is", (us.get('ada.l', {}).get('active'), us.get('ben.k', {}).get('active'), us.get('cy.m', {}).get('active'))
+    check("...active while employed: one whose employment has ended is not", (us.get('ada.l', {}).get('active'), us.get('ben.k', {}).get('active'), us.get('cy.m', {}).get('active'))
           == (True, False, True), {k: v.get('active') for k, v in us.items()})
     try:
         used = sorted(s_['name'] for s_ in R.records('smb.used'))
@@ -306,14 +299,15 @@ try:
         [m for _w, m in Law.load(('VOCAB.md', {'crosswalks': list(rows)})).crosswalk_problems()]   # noqa: E731
     bad = probs(dict(row, statements={'verb': 'nonesuch', 'naming': 'to', 'colour': 'blue'}),
                 dict(row, crosswalk='y', model='x.two', kind=None,
-                     statements={'verb': 'grant', 'naming': 'nobody', 'ended_by': 'nonesuch'},
+                     statements={'verb': 'grant', 'naming': 'nobody', 'ended_by': 'withdraw'},
                      fields={'a': {'from': 'zz'}, 'b': {'statements': {'verb': 'use'}, 'exists': 'maybe'},
                              'c': {'from': 'title', 'map': 'r'}}))
     check("...and the law refuses a `statements` form out of form: a row with both a kind and statements, a verb it lacks, a "
-          "role the verb has not, a key of no such form, an ending verb it lacks, a role no statement of the row's verb "
+          "role the verb has not, a key of no such form — an ending statement's among them —, a role no statement of the row's verb "
           "has, `exists` not true, a `map` that maps nothing",
           any('one of `kind` and `statements`' in m for m in bad) and any("'nonesuch' is no verb of the law" in m for m in bad)
           and any("`nobody` is no role of grant" in m for m in bad) and any('`colour` is no key of `statements`' in m for m in bad)
+          and any('`ended_by` is no key of `statements`' in m for m in bad)
           and any("`zz` is no role of grant" in m for m in bad) and any('`exists` is true' in m for m in bad)
           and any('`map` maps' in m for m in bad), bad)
     bad = probs(dict(row, crosswalk='y', model='x.two', kind=None, select=None, statements={'verb': 'grant'},

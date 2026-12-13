@@ -154,7 +154,7 @@ def handplace():
     for p in (CORE.pages() if CORE is not None else [b for b in bean_ids() if PROFILE in fm(b)]):
         place = None
         b = CORE.G.beans.get(p) if CORE is not None else None
-        for _i, verb, r in (b.items if b is not None else []):
+        for _i, verb, r in (b.current if b is not None else []):
             if verb == 'be' and isinstance(r, dict) and r.get('as') == 'order' and 'held' not in r:
                 for x in (r.get('at') if isinstance(r.get('at'), list) else [r.get('at')]):
                     m = re.fullmatch(r'ordinal:(\d+)', str(x)) if isinstance(x, str) else None

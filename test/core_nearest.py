@@ -174,7 +174,7 @@ from core import engine  # noqa: E402
 class _B:
     def __init__(self, bid, at):
         self.id, self.header = bid, {}
-        self.items = [(0, 'be', {'id': 'here', 'by': 'self', 'at': at, 'as': 'location'})]
+        self.items = self.current = [(0, 'be', {'id': 'here', 'by': 'self', 'at': at, 'as': 'location'})]
 
 
 G = engine.Garden({'short': _B('short', '/srv/x'), 'one': _B('one', '/srv/x/y'), 'two': _B('two', '/srv/x/y')})

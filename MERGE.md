@@ -37,6 +37,9 @@ merge: they meet by proposal (`MODEL.md`, Between gardens).
   that side added, and the merged bean would let it cover the other side's too: the merge writes its `of`, the ids of
   the statements it covered on its own side. A statement it covered that has no id cannot be named, and the merge is
   refused: give it an id on its branch, and merge again.
+- **A statement ended is a statement changed** (its window closed, `during`): the end one side wrote stands beside what the
+  other side added, the next statement among it, and the act that knows the end (`of: ["<id>.during"]`) comes with it. An
+  end each side wrote differently would give one id two statements, and the merge is refused.
 - **The order.** The merged statements are base's in base's order, then what each side added, in the order that side
   wrote it, so a course's moves stay in the order they were made. Of two sides that both added, the one whose
   additions' forms come first goes first, and a statement both added is kept once, where it first stands.

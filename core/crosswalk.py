@@ -548,9 +548,9 @@ class Reader:
         first move. A course on a walk this reader does not hold stands nowhere it can say: False."""
         from core import lines
         none = kinds.get('none', False) if isinstance(kinds, dict) else False
-        courses = lines.courses_of(b, self.G)
+        courses = {k: c for k, c in lines.courses_of(b, self.G).items() if not engine.dmparse.ended(c)}
         if not courses:
-            placed = any(v == 'be' and r.get('as') == 'order' for _i, v, r in b.items)
+            placed = any(v == 'be' and r.get('as') == 'order' for _i, v, r in b.current)
             return False if placed else none
         cid, course = next(iter(courses.items()))
         moves = [m for _i, m in lines.moves_of(b) if m.get('course') == cid]
@@ -578,7 +578,7 @@ def models(root, system, series):
 
 
 # ============================================================================ both ways (2.12)
-BESIDE = ('while', 'why', 'note')
+BESIDE = ('while', 'during', 'why', 'note')
 
 
 def _filters(text):

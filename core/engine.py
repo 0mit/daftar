@@ -38,7 +38,7 @@ HEADER = ('bean', 'kind', 'title', 'summary', 'tags', 'details', 'statements')
 DOCUMENTS = ('beans', 'mappings')          # where a garden keeps its beans (pass.DOCUMENTS)
 ID = re.compile(r'^[a-z0-9][a-z0-9_-]*$', re.ASCII)
 HELD = re.compile(r'^root:[a-z0-9][a-z0-9-]*/[0-9a-f]{32}$')        # a sealed statement's pointer (held mints it)
-SEALED = {'held', 'id', 'while', 'why', 'note'}                    # all a sealed statement carries
+SEALED = {'held', 'id', 'while', 'during', 'why', 'note'}          # all a sealed statement carries
 OPAQUE = re.compile(r'^p-[0-9a-f]{8}$')                             # a person written by an opaque id (held person)
 GARDEN_ID = re.compile(r'^[0-9a-f]{12}$')
 QUALIFIED = re.compile(r'^([0-9a-f]{12})/([a-z][a-z0-9-]*):([a-z0-9][a-z0-9._-]*)$')
@@ -46,6 +46,7 @@ LEVELS = ('none', 'personal', 'special-category')                  # sensitivity
 GARDENER_KINDS = ('person', 'org')                                  # who may keep a garden (today's `manifest`)
 TEXT = dict(holds_no='Cc', but=('\t',), lines_in='block')          # text holds no control character (`value_types`)
 PORTS = ('tcp-port', 'udp-port')                                    # the systems whose positions are ports (IANA)
+WINDOW = dmparse.WINDOW             # how a knowing act names a statement's window alone: `<id>.during` (core 4.30)
 CLOCKED = 'at'                     # the one role `now` may fill: the save writes its moment there (core.yaml's word `now`)
 
 
@@ -66,6 +67,22 @@ class Bean:
                 if isinstance(roles, dict):
                     self.items.append((i, verb, roles))
         self.ids = {r['id']: (i, v, r) for i, v, r in self.items if isinstance(r.get('id'), str)}
+        self._current = None
+
+    @staticmethod
+    def ended(roles):
+        """Whether a statement's window is closed: the one reader of it, bin/parse.py `ended`."""
+        return dmparse.ended(roles)
+
+    @property
+    def current(self):
+        """The statements that hold now: `items` less the ended, those whose window is closed (bin/parse.py `ended`). A rule
+        or a tool asks `current` for what holds now and `items` for what is held, the ended among it; a statement named by
+        its id is found in `ids`, ended or not, since an ended statement keeps its id (core 4.30)."""
+        if self._current is None:
+            over = [x for x in self.items if 'during' in x[2] and dmparse.ended(x[2])]
+            self._current = self.items if not over else [x for x in self.items if not dmparse.ended(x[2])]
+        return self._current
 
 
 class Garden:
@@ -306,6 +323,12 @@ def own_ids(of, bid):
     return {x.split('#', 1)[1] if x.startswith(f"{bid}#") else x for x in listed(of) if isinstance(x, str)}
 
 
+def own_windows(of, bid):
+    """The ids of its own bean's statements whose window alone a knowing act's `of` names, `<id>.during` (core 4.30): the
+    act knows when the statement ended, and the act that names the statement knows the rest of it."""
+    return {x[:-len(WINDOW)] for x in own_ids(of, bid) if x.endswith(WINDOW)}
+
+
 def _specified(items, bid):
     """The names of the features a bean's statements specify: `specify` of `<bid>#<feature>` (core 4.27)."""
     return {r['of'][len(bid) + 1:] for _i, v, r in items
@@ -434,6 +457,8 @@ class Judge:
         if shape == 'being':
             return self._being(x, spec, b)
         if shape == 'statement':
+            if spec.get('key') and isinstance(x, str) and x.rpartition('.')[2] in listed(spec['key']):
+                x = x.rpartition('.')[0] or x                  # its window alone, `<id>.during` (core 4.30)
             hit = self.statement(x, b)
             if hit is not None:
                 verbs = listed(spec.get('verb'))       # a statement role narrowed by its verb (core 4.10)
@@ -630,6 +655,8 @@ class Judge:
         for k in ('why', 'note'):
             if k in r and not isinstance(r[k], str):
                 self.err('form', where, f"`{k}` is prose")
+        if 'during' in r:
+            self.window(where, r)
         if 'while' in r:
             w = r['while']
             if not (isinstance(w, str) and (w in self.L.conditions or self.statement(w, b) is not None)):
@@ -650,6 +677,13 @@ class Judge:
                         if body is not None and body != b.id:
                             self.err('valency', where, f"`{k}: {x}` — what is said of a feature is said in its body's "
                                                        f"bean, {body}")
+
+    def window(self, where, r):
+        """Rule measured, of a statement's window, `during` (core 4.30; core/measures.py `held_window`): asked of each
+        statement alone, so a row of a store is judged by it as a bean's statement is."""
+        from core import measures
+        for w, msg in measures.Measures(self.L, self.G.zone).held_window(f"{where}.during", r['during']):
+            self.err('measured', w, msg)
 
     def keys(self, where, verb, v, r, counted=False):
         """What a statement's keys alone decide, whatever fills them: a key its verb's row `v` does not take; with
@@ -694,10 +728,13 @@ class Judge:
                                            f"feature of it written by its bean, `{b.id}#<feature>`")
                 continue
             key = feat or 'self'
-            if key in seen:
+            if dmparse.ended(r):                      # what it was, kept beside what it is
+                pass
+            elif key in seen:
                 self.err('valency', where, f"`of: {of}` is specified at [{seen[key]}] already: what a body or a feature "
                                            f"is is said once")
-            seen.setdefault(key, i)
+            if not dmparse.ended(r):
+                seen.setdefault(key, i)
             if feat in b.ids:
                 self.err('valency', where, f"`of: {of}` — `{feat}` is the id of statement [{b.ids[feat][0]}]: a bean's "
                                            f"statement ids and its features' names are one set of words, so `{of}` has "
@@ -856,16 +893,17 @@ class Judge:
                 return None
             other, _j, _v, r2 = hit
             return self.norm(r2.get(how['take']), other) if how['take'] in r2 else None
-        hits = [r2 for _j, v2, r2 in b.items if v2 == how['verb']
+        hits = [r2 for _j, v2, r2 in b.current if v2 == how['verb']
                 and all(self.norm(r2.get(theirs), b) == self.norm(r.get(mine), b) for theirs, mine in how['match'].items())]
         return self.norm(hits[0].get(how['take']), b) if len(hits) == 1 and how['take'] in hits[0] else None
 
     def squares(self):
         """Rule `squares`, on two positions of a figure: those that cannot both stand, on one statement through one
-        source, are refused (a reading once a statement's verb is a column a reading reads: parked, core 3.0)."""
+        source, are refused (a reading once a statement's verb is a column a reading reads: parked, core 3.0). Of what
+        holds now: what was obligatory until a day, and is forbidden after it, is no contradiction (core 4.30)."""
         ops = {}
         for b in self.G.beans.values():
-            for i, verb, r in b.items:
+            for i, verb, r in b.current:
                 v = self.L.verbs.get(verb) or {}
                 if v.get('figure'):
                     key = (self.norm(r.get('of'), b), self.norm(r.get('through'), b))
@@ -880,11 +918,12 @@ class Judge:
         """Rule `squares`, on a disagreement (v1 part 12b: today's `answers` and `hearings`): one observer gives one
         verdict on one statement; a `rule` on statements is given once every speaker of them has responded. A response
         that finds a statement benign is of a `fail`, or of a `need` (of each failure of it until the day, core 4.12), and
-        names the day it is looked at again: an `obligatory` of it whose clause falls due (core 4.3)."""
+        names the day it is looked at again: an `obligatory` of it whose clause falls due (core 4.3). A verdict ended is
+        given no more, and leaves its observer free to give the next; who was heard before a ruling was heard (core 4.30)."""
         seen, heard = {}, {}
         reviews = {}                               # an `obligatory` whose clause falls due, by the statement it is of
         for b in self.G.beans.values():
-            for _i, verb, r in b.items:
+            for _i, verb, r in b.current:
                 c = r.get('clause')
                 if verb == 'obligatory' and 'held' not in r and isinstance(c, dict) and \
                         (c.get('due') is not None or c.get('falls_due') is not None):
@@ -893,7 +932,8 @@ class Judge:
             for i, verb, r in b.items:
                 if verb != 'respond' or 'held' in r:
                     continue
-                if r.get('as') == 'benign':
+                over = dmparse.ended(r)
+                if r.get('as') == 'benign' and not over:
                     for s in listed(r.get('of')):
                         hit = self.statement(s, b)
                         if hit and hit[2] not in ('fail', 'need'):
@@ -912,7 +952,7 @@ class Judge:
                     key = (hit[0].id, hit[1])
                     for x in self._beans_in(r.get('by'), b):
                         heard.setdefault(key, set()).add(x)
-                        if r.get('as') is None:
+                        if r.get('as') is None or over:
                             continue
                         if (x, key) in seen:
                             self.err('squares', f"{b.id}[{i}] respond", f"{x} gives a second verdict on `{s}` ({seen[(x, key)]} "
@@ -1031,10 +1071,11 @@ class Judge:
 
     def through_product(self):
         """What rule bearer reads a unit's class through (core 4.22): the products each unit embodies (`embody`), the
-        product each refines (`refine`), and the code each product is classed by in each scheme (`classify`)."""
+        product each refines (`refine`), and the code each product is classed by in each scheme (`classify`): each as it
+        holds now, so a unit whose product changed is classed through the one it embodies, not the one it did (4.30)."""
         embodies, broader, classed = {}, {}, {}
         for b in self.G.beans.values():
-            for _i, verb, r in b.items:
+            for _i, verb, r in b.current:
                 if verb in ('embody', 'refine') and isinstance(r.get('by'), str) and isinstance(r.get('of'), str):
                     if verb == 'embody':
                         embodies.setdefault(self.norm(r['by'], b), []).append(self.norm(r['of'], b))
@@ -1065,10 +1106,10 @@ class Judge:
 
     def refined(self):
         """Rule valency, of `refine` (core 4.22): a product refines one other at most, and no chain of them comes back
-        to where it began."""
+        to where it began, among what holds now (4.30)."""
         broader = {}
         for b in self.G.beans.values():
-            for i, verb, r in b.items:
+            for i, verb, r in b.current:
                 if verb != 'refine' or not isinstance(r.get('by'), str) or not isinstance(r.get('of'), str):
                     continue
                 by, of = self.norm(r['by'], b), self.norm(r['of'], b)
@@ -1130,7 +1171,8 @@ class Judge:
                     continue
                 if as_role.get('table') == 'knowledge' and isinstance(r.get('as'), str):
                     why = self.classed_at(r['as'], kind) or self.concept_root(r['as'], self.norm(r['of'], b)) \
-                        or (self.classed_through(r['as'], self.norm(r['of'], b), through) if verb == 'classify' else '')
+                        or (self.classed_through(r['as'], self.norm(r['of'], b), through)
+                            if verb == 'classify' and not dmparse.ended(r) else '')
                     if why:
                         self.err('bearer', f"{b.id}[{i}] {verb}", f"{r['as']} is stated of {self.norm(r['of'], b)}: {why}")
                 rules = []                                  # (what holds, why it is asked)
@@ -1162,7 +1204,9 @@ class Judge:
         """Rule `names`: a name's form and its scope, a name its namespace gives once naming one being — in the garden,
         or within the scope it is `at` (`once: at`, core 4.28) —, and nothing named within itself by one namespace: over
         git, and with `also`, the names a store gives beside it (bin/store.py), each (namespace, name — None where it is
-        given for its scope alone —, the scope or None, the being it names, its place, where the union reads it)."""
+        given for its scope alone —, the scope or None, the being it names, its place, where the union reads it). A name
+        is in its form whenever it was given; the names compared are the ones that hold now: one ended is free to be
+        given again (core 4.30)."""
         given, within, order = {}, {}, {bid: n for n, bid in enumerate(self.G.beans)}
 
         def give(ns, nm, scope, being, where, at):
@@ -1179,7 +1223,7 @@ class Judge:
                 for x in (why, scope_why):
                     if x:
                         self.err('names', f"{b.id}[{i}] name", x)
-                if bidi or not isinstance(r.get('by'), str) or 'held' in r:
+                if bidi or not isinstance(r.get('by'), str) or 'held' in r or dmparse.ended(r):
                     continue
                 said = r['as'] if isinstance(r.get('as'), str) and r['as'] != 'unknown' else None   # else it names nobody
                 place = (self.norm(r.get('of'), b), f"{b.id}[{i}] name", (0, order[b.id], i))
@@ -1217,11 +1261,12 @@ class Judge:
         """The names `namespace`, which gives them within a scope, gives `being` (a bean, or a feature of one), each read
         whole by following the scopes: a list of [(name, what it names, its scope)], the widest scope's first — a panel
         `P2` in the rack `R7` is [('R7', rack, floor), ('P2', panel, rack)] —, one for each way up. A scope the
-        namespace gives no name ends the way. Read each time it is asked over the garden's beans, and never stored."""
+        namespace gives no name ends the way. Read each time it is asked over the garden's beans, the names that hold
+        now, and never stored."""
         if getattr(self, '_named_in', None) is None:
             self._named_in = {}
             for b in self.G.beans.values():
-                for _i, verb, r in b.items:
+                for _i, verb, r in b.current:
                     if verb == 'name' and 'held' not in r and self.L.scoped(r.get('by')) and isinstance(r.get('as'), str) \
                             and 'unknown' not in (r['as'], r.get('of')):
                         self._named_in.setdefault((r['by'], self.norm(r.get('of'), b)), []).append(
@@ -1281,10 +1326,10 @@ class Judge:
         return named or [(v, rr) for _j, v, rr in b.items if v in self.L.knowing and 'of' not in rr]
 
     def _declined(self):
-        """(bean, index) of every statement a `decline` names: what was declined holds nothing."""
+        """(bean, index) of every statement a `decline` names, while it holds: what was declined holds nothing."""
         out = set()
         for b in self.G.beans.values():
-            for _i, verb, r in b.items:
+            for _i, verb, r in b.current:
                 if verb == 'decline':
                     for x in listed(r.get('of')):
                         hit = self.statement(x, b)
@@ -1302,11 +1347,12 @@ class Judge:
         """{being: the beings it is part of, or at}: one step of each `part` and `be … at`, read once per judge — the
         garden does not change while it is judged, and the room rule asks it of every pair it compares (it was built
         again for each pair, the whole garden walked each time). What is at a feature of a body (`panel#3`) is in that
-        body's room, and read here as at it: a feature takes no room of its own (core 4.27)."""
+        body's room, and read here as at it: a feature takes no room of its own (core 4.27). Where each is now: what was
+        part of another, or at it, is so no more (core 4.30)."""
         if self._up is None:
             up = {}
             for b in self.G.beans.values():
-                for _i, verb, r in b.items:
+                for _i, verb, r in b.current:
                     if (verb == 'part' and 'of' in r) or (verb == 'be' and 'at' in r):
                         on = self._beans_in(r.get('of') if verb == 'part' else r.get('at'), b)
                         if verb == 'be':
@@ -1366,12 +1412,14 @@ class Judge:
         extra = sorted(set(r) - SEALED)
         if extra:
             self.err('harm', where, f"is sealed, and holds {', '.join(extra)} beside it: a sealed statement keeps its verb "
-                                    f"and carries only held, id, while, why and note — what it said is in the held store")
+                                    f"and carries only held, id, while, during, why and note — what it said is in the held store")
         if not (isinstance(r.get('held'), str) and HELD.match(r['held'])):
             self.err('harm', where, "`held` is `root:<root>/<32 lowercase hexadecimal digits>`, a key bin/held.py "
                                     "mints, which says nothing of what it holds")
         if not isinstance(r.get('id'), str):
             self.err('harm', where, "a sealed statement has an id, which the journal names when it is sealed or erased")
+        if 'during' in r:
+            self.window(where, r)
         w = r.get('while')
         if w is not None:
             if not (isinstance(w, str) and (w in self.L.conditions or self.statement(w, b) is not None)):
@@ -1483,7 +1531,8 @@ class Judge:
                                                              "the gardener")
 
     def consent(self):
-        """Another person is kept by name only on their own word."""
+        """Another person is kept by name only on their own word: one they gave, an `agree` since ended among them — what is
+        kept of them was kept on it (core 4.30) —, but an offer that holds now is judged by what they forbid now."""
         g, declined, agreed, kept = self.G.gardener, self._declined(), set(), set()
         for b in self.G.beans.values():
             for i, verb, r in b.items:
@@ -1504,7 +1553,7 @@ class Judge:
                                      "bin/held.py person` mints one, their name held off git")
         self.declining_and_acting_for()
         for b in sorted(self.G.beans.values(), key=lambda x: x.id):
-            for i, verb, r in b.items:
+            for i, verb, r in b.current:
                 if verb == 'propose' and 'held' not in r:
                     for bean, person, garden, agreement in self.barred(self._beans_in(r.get('of'), b),
                                                                        self._beans_in(r.get('to'), b)):
@@ -1526,7 +1575,7 @@ class Judge:
                     if 'held' in r:
                         continue
                     c = r.get('clause')
-                    if v == 'forbidden' and parties and isinstance(c, dict) and c.get('gardens') is not None \
+                    if v == 'forbidden' and not dmparse.ended(r) and parties and isinstance(c, dict) and c.get('gardens') is not None \
                             and str(c.get('state') or 'in-force') == 'in-force':
                         for garden in self._beans_in(c['gardens'], b):
                             for p in parties:
@@ -1615,7 +1664,8 @@ class Judge:
 
     def room(self):
         """Two bodies in one room — at one position that names a point, a sayable taking no room — two listeners at one
-        port, one being in two places in one hour; and what a garden declares exclusive."""
+        port, one being in two places in one hour; and what a garden declares exclusive. Each of what holds now: a place
+        left, a port given up and an attendance ended take nothing (core 4.30)."""
         declined = self._declined()
 
         def once(seen, key, w, where, says):
@@ -1626,7 +1676,7 @@ class Judge:
                 seen.setdefault(key, (w, where))
         rooms, ports = {}, {}
         for b in self.G.beans.values():
-            for i, verb, r in b.items:
+            for i, verb, r in b.current:
                 if 'held' in r or verb not in ('be', 'serve'):
                     continue
                 where, at = f"{b.id}[{i}] {verb}", []
@@ -1653,14 +1703,14 @@ class Judge:
                                                               f"listener's at a time")
         hours = {}
         for b in self.G.beans.values():
-            for i, verb, r in b.items:
+            for i, verb, r in b.current:
                 if verb != 'attend' or 'held' in r or (b.id, i) in declined:
                     continue
                 if r.get('transparency') == 'transparent':   # kept in view, its hours free: it takes no one's time
                     continue
                 sp = self._span(r.get('at'), True)
                 for t in self._beans_in(r.get('of'), b) if sp is None else []:
-                    sp = next((s for _j, v2, r2 in self.G.beans[t].items if v2 == 'be' and 'held' not in r2
+                    sp = next((s for _j, v2, r2 in self.G.beans[t].current if v2 == 'be' and 'held' not in r2
                                for x in listed(r2.get('at')) for s in [self._span(x, True)] if s), None) or sp
                 if sp:
                     for w in self._beans_in(r.get('by'), b):
@@ -1671,7 +1721,7 @@ class Judge:
         for x in self.L.exclusive:
             held = {}
             for b in self.G.beans.values():
-                for i, verb, r in b.items:
+                for i, verb, r in b.current:
                     if verb != x.get('verb') or 'held' in r or (b.id, i) in declined:
                         continue
                     if r.get('transparency') == 'transparent':   # kept in view, holding no one: as above

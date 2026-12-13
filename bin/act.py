@@ -96,20 +96,20 @@ def walk_of(bean, course):
     b = G.beans.get(bean)
     if b is None:
         raise Refused(f"no bean {bean!r} here")
-    placed = next((r for _i, v, r in b.items if v == 'be' and r.get('id') == course and r.get('as') == 'order'), None)
+    placed = next((r for _i, v, r in b.current if v == 'be' and r.get('id') == course and r.get('as') == 'order'), None)
     if not placed:
-        raise Refused(f"{bean} has no course {course!r} (a `be` of it, as order, on a walk)")
+        raise Refused(f"{bean} has no course {course!r} under way (a `be` of it, as order, on a walk, that has not ended)")
     wid = str(placed.get('at'))
     w = G.beans.get(wid)
     if w is None:
         raise Refused(f"{course}'s walk {wid!r} is no bean of this garden")
     steps = {str(r.get('id')): r for _i, v, r in w.items if v == 'step' and r.get('id')}
-    tools = [str(r.get('of')) for _i, v, r in w.items if v == 'use' and isinstance(r.get('of'), str)]
+    tools = [str(r.get('of')) for _i, v, r in w.current if v == 'use' and isinstance(r.get('of'), str)]
     path = None
     hid, hfm, names = dmwhere.here()
     for t in tools:
         tb = G.beans.get(t)
-        for _i, v, r in (tb.items if tb else []):
+        for _i, v, r in (tb.current if tb else []):
             if v == 'be' and r.get('as') == 'location' and isinstance(r.get('at'), str):
                 try:
                     got, _obj, _why = dmwhere.on_host(r['at'], dmwhere.roots_of(hfm), names)
@@ -403,7 +403,7 @@ def ratify(bean, course, who, decline=False):
         raise Refused(f"{bean}'s course {course} is at {step!r}, not waiting to be ratified")
     gardener = dmpass.gardener_of(ROOT)
     _law, G = dmseq.core(ROOT)
-    may = {gardener} | {str(x) for b in G.beans.values() for _i, v, r in b.items
+    may = {gardener} | {str(x) for b in G.beans.values() for _i, v, r in b.current
                         if v == 'grant' and r.get('as') == 'ratify' and 'held' not in r for x in listed(r.get('to'))}
     if who not in may:
         raise Refused(f"{who} may not ratify it: the gardener, or one a `grant … as: ratify` names")

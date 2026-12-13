@@ -95,7 +95,9 @@ def _ref(x, bid):
 
 def read(root=ROOT):
     """Every need of the garden at root that waits: [{about, need, ref, what, whose, for, class, strength, blocked_by,
-    title}], in the beans' order and each bean's statements'; and beside them how many needs are dependencies."""
+    title}], in the beans' order and each bean's statements'; and beside them how many needs are dependencies. It asks
+    what holds now: a need that has ended waits on nobody and blocks nothing, and one whose `meet` has ended waits again
+    (core 4.30)."""
     import seq as dmseq
     L, G = dmseq.core(root)
     gardener = dmpass.gardener_of(root)
@@ -106,7 +108,7 @@ def read(root=ROOT):
 
     def keepers(bid):
         b = G.beans.get(bid)
-        items = b.items if b else []
+        items = b.current if b else []
         kept = [str(x) for _i, v, a in items if v == 'answer' and a.get('as') == 'keeping'
                 and a.get('of') in (None, 'self', bid) for x in listed(a.get('by')) if isinstance(x, str)]
         owned = [str(x) for _i, v, a in items if v == 'own' and a.get('of') in (None, 'self', bid)
@@ -115,7 +117,7 @@ def read(root=ROOT):
 
     met, strength, needs, ratifiers = set(), {}, [], {}
     for bid, b in G.beans.items():
-        for _i, verb, r in b.items:
+        for _i, verb, r in b.current:
             if verb == 'meet':
                 met.update(x for x in (_ref(o, bid) for o in listed(r.get('of'))) if x)
             elif verb in POSITIONS:
@@ -127,7 +129,7 @@ def read(root=ROOT):
                     ratifiers.setdefault(str(c), set()).update(str(x) for x in listed(r.get('to')) if isinstance(x, str))
     dependencies = 0
     for bid, b in sorted(G.beans.items()):
-        for _i, verb, r in b.items:
+        for _i, verb, r in b.current:
             if verb != 'need' or 'held' in r:
                 continue
             if not isinstance(r.get('id'), str):

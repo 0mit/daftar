@@ -88,8 +88,9 @@ class Catalogue:
     each content's size and what made it — in one snapshot, never written."""
 
     def __init__(self, path):
+        import store as dmstore
         self.path = path
-        self.db = sqlite3.connect(f'file:{path}?mode=ro', uri=True, timeout=30)
+        self.db = dmstore.holding(sqlite3.connect(f'file:{path}?mode=ro', uri=True, timeout=30))
         self.db.execute('PRAGMA cache_size = -800000')
         self.db.execute('BEGIN')                               # one snapshot for every read that follows
         self._tree = None
@@ -505,8 +506,9 @@ def cmd_mine(L, C, top, least, as_json):
 def _measure_part(args):
     """One worker's part of `measure`: the folders whose numbers fall in [lo, hi), fitted."""
     path, lo, hi = args
+    import store as dmstore
     L = Law(ROOT)
-    db = sqlite3.connect(f'file:{path}?mode=ro', uri=True, timeout=30)
+    db = dmstore.holding(sqlite3.connect(f'file:{path}?mode=ro', uri=True, timeout=30))
     t_fit = 0.0
     folders = names = groups = known = 0
     items = []

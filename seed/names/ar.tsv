@@ -190,6 +190,7 @@ qualifiers:walk	مَسْلَك	س-ل-ك (to go along a path): how a walk goes at
 qualifiers:weighing	مُقارَنات	ق-ر-ن (to join, to pair): the comparisons, pair by pair — the judgments a weighing writes	proposed	agent (claude opus-5.5), by hand
 beside_roles:id	مُعَرِّف	ع-ر-ف (to know, to recognise): what a statement is known by in its bean, so another can take it as a filler	proposed	agent (claude opus-5.5), by hand
 beside_roles:while	ما دام	د-و-م (to last): as long as — the statement holds while what it names matches	proposed	agent (claude opus-5.5), by hand
+beside_roles:during	خلال	خ-ل-ل (a gap between two things, so: through the space of): the window the statement holds in	proposed	agent (claude opus-5.5), by hand
 beside_roles:why	سَبَب	س-ب-ب (a rope let down, then a cause — what one reaches by): the reason, in prose; التعليل (layers:reasoning) is the law's own	proposed	agent (claude opus-5.5), by hand
 beside_roles:note	مُلاحَظة	ل-ح-ظ (to glance at): a remark, in prose	proposed	agent (claude opus-5.5), by hand
 beside_roles:held	مَحْفوظ	ح-ف-ظ (to guard, to keep): kept off git, in a store a host resolves — this is its pointer; اللوح المحفوظ (the Preserved Tablet)	proposed	agent (claude opus-5.5), by hand

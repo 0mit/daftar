@@ -72,7 +72,7 @@ def books_bean(B):
     """(the bean the entity's bookkeeping is written in, whether a write makes it)."""
     E, counts = B.entity, {}
     for bid, b in sorted(B.G.beans.items()):
-        for _i, v, r in b.items:
+        for _i, v, r in b.current:
             if v == 'open' and str(r.get('by')) == E and r.get('of') == 'self':
                 return bid, False
             if v in ('book', 'match') and str(r.get('by') or B.G.gardener) == E:
@@ -90,7 +90,8 @@ def new_bean(B, bid):
 
 
 def statement(B, ref):
-    """(bean id, verb, roles) of `<bean>#<id>`, or a refusal."""
+    """(bean id, verb, roles) of `<bean>#<id>`, or a refusal — of one that has ended too, which no walk books, matches or
+    shares any more (core 4.30)."""
     if not isinstance(ref, str) or '#' not in ref:
         refuse(f"{ref!r} names no statement: `<bean>#<id>`")
     bid, sid = ref.split('#', 1)
@@ -98,6 +99,8 @@ def statement(B, ref):
     hit = b.ids.get(sid) if b else None
     if not hit:
         refuse(f"{ref} is no statement of this garden")
+    if b.ended(hit[2]):
+        refuse(f"{ref} has ended ({hit[2]['during']['to']}): it is in the books no more")
     return bid, hit[1], hit[2]
 
 
@@ -182,13 +185,15 @@ def kept_known(B, bid, removing):
     """(the ids to take out beside `removing`, the statements to write again): a knowing act of bean `bid` that knows a
     statement taken out goes with all it knew (bin/walktool.py: all, or none), so what else it knew is taken out and
     written again as it was — known now by whoever ratifies the plan."""
+    import parse as dmparse
     b = B.G.beans.get(bid)
     gone, more, again = set(removing), [], []
     if b is None:
         return more, again
     for _i, v, r in b.items:
-        if v in br.KNOWING and gone & set(br._listed(r.get('of'))):
-            for x in br._listed(r.get('of')):
+        ofs = [dmparse.statement_named(x) for x in br._listed(r.get('of'))]     # an act that knew only an end goes too (4.30)
+        if v in br.KNOWING and gone & set(ofs):
+            for x in ofs:
                 if x not in gone and x in b.ids:
                     gone.add(x)
                     more.append(x)
@@ -212,10 +217,10 @@ def book(B, I, today, run=(None, None)):
         if verb != 'pay':
             refuse(f"{ref} is a `{verb}`: the walk books a payment (`entry` books what no payment says)")
         by, to = str(p.get('by')), str(p.get('to') or '')
-        bears = [r for _i, v, r in B.G.beans[bid].items if v == 'bear' and r.get('of') in (p.get('id'), ref)]
+        bears = [r for _i, v, r in B.G.beans[bid].current if v == 'bear' and r.get('of') in (p.get('id'), ref)]
         if E not in (by, to) and E not in {str(r.get('by')) for r in bears}:
             refuse(f"{ref} is no payment of {E}'s: {E} paid, received and bears none of it")
-        matched = [r for b in B.G.beans.values() for _i, v, r in b.items if v == 'match'
+        matched = [r for b in B.G.beans.values() for _i, v, r in b.current if v == 'match'
                    and ref in [x if '#' in str(x) else f"{b.id}#{x}" for x in br._listed(r.get('of'))]]
         if matched and known_as(B, bid, p.get('id')) == 'read':
             refuse(f"{ref} is a line matched with what was said of it: book the payment said, which carries the "
@@ -282,7 +287,7 @@ def _book_to_party(B, I, refs, each, party, today):
             refuse(f"{ref}'s day is in the books closed through {iso(shut)}: reverse it, and book it again on a later day")
         sid = ref.split('#', 1)[1]
         b = B.G.beans[bid]
-        olds = [r for _i, v, r in b.items if v == 'bear' and r.get('of') in (sid, ref)]
+        olds = [r for _i, v, r in b.current if v == 'bear' and r.get('of') in (sid, ref)]
         if any(not isinstance(r.get('id'), str) for r in olds):
             refuse(f"{ref} is borne already by a statement with no id, written by hand: change it there")
         if olds and all(str(r.get('by')) == party for r in olds) and len(olds) == 1:
@@ -292,7 +297,7 @@ def _book_to_party(B, I, refs, each, party, today):
         entry(bid)['add'].append(f'bear: {{ id: {nid}, by: {party}, of: {sid}, share: "1" }}')
         # the entity's own part placed somewhere — to an account, or a plan's code — goes; where it was paid from (a
         # booking naming `from` alone, its means) stays: the person's account is read against it
-        mine = [(b2.id, r) for b2 in B.G.beans.values() for _i, v, r in b2.items if v == 'book'
+        mine = [(b2.id, r) for b2 in B.G.beans.values() for _i, v, r in b2.current if v == 'book'
                 and isinstance(r.get('id'), str) and str(r.get('by') or B.G.gardener) == E
                 and r.get('of') in (ref, sid if b2.id == bid else None) and str(r.get('sense') or '1') == '1'
                 and r.get('to') is not None and r.get('from') is None]
@@ -319,7 +324,7 @@ def _book_one(B, I, ref, bid, p, side, code, books, shut, today, taken, adds, re
     other = 'to' if side == 'from' else 'from'
     pday = br._day(p.get('at'))
     in_closed = shut is not None and pday is not None and pday <= shut
-    mine = [(b.id, r) for b in B.G.beans.values() for _i, v, r in b.items if v == 'book' and isinstance(r.get('id'), str)
+    mine = [(b.id, r) for b in B.G.beans.values() for _i, v, r in b.current if v == 'book' and isinstance(r.get('id'), str)
             and str(r.get('by') or B.G.gardener) == E and r.get('of') in (ref, p.get('id') if b.id == bid else None)
             and str(r.get('sense') or '1') == '1']
     before = [(b_, r) for b_, r in mine if str(r.get(side) or '').startswith(C.scheme + ':') and r.get(other) is None]
@@ -418,7 +423,7 @@ def reverse(B, I, today, run=(None, None)):
     if not str(I.get('reason') or '').strip():
         refuse("reason: say why it is reversed")
     for b in B.G.beans.values():
-        for _i, v, x in b.items:
+        for _i, v, x in b.current:
             if v == 'book' and str(x.get('sense')) == '-1' and (x.get('of') == ref or f"{b.id}#{x.get('of')}" == ref):
                 refuse(f"{ref} is reversed already ({b.id}#{x.get('id')})")
     books, made = books_bean(B)
@@ -451,7 +456,7 @@ def match(B, I, today, run=(None, None)):
                f"movement has one amount")
     E = B.entity
     for bean_ in B.G.beans.values():
-        for _i, v, r in bean_.items:
+        for _i, v, r in bean_.current:
             refs_r = [x if '#' in str(x) else f"{bean_.id}#{x}" for x in br._listed(r.get('of'))]
             if v == 'match' and str(r.get('by') or B.G.gardener) == E and set(refs) & set(refs_r):
                 refuse(f"{', '.join(sorted(set(refs) & set(refs_r)))} is matched already ({bean_.id}#{r.get('id')})")
@@ -653,7 +658,7 @@ def entry(B, I, today, run=(None, None)):
         of = rests.split('#', 1)[1] if rb == books else rests
     else:
         b = B.G.beans.get(books)
-        opened = next((r['id'] for _i, v, r in (b.items if b else []) if v == 'open' and r.get('of') == 'self'
+        opened = next((r['id'] for _i, v, r in (b.current if b else []) if v == 'open' and r.get('of') == 'self'
                        and str(r.get('by')) == B.entity and isinstance(r.get('id'), str)), None)
         if opened is None:
             opened = fresh_id(B, books, 'opened')
@@ -1089,7 +1094,7 @@ def share(B, I, today, run=(None, None)):
         if not re.fullmatch(r'(?:0|[1-9][0-9]{0,11})(?:\.[0-9]{1,8})?', str(x)) or Fraction(str(x)) <= 0:
             refuse(f"share: {x!r} is not a number of parts more than nothing (whole, or with decimals: an amount)")
     b = B.G.beans[bid]
-    olds = [x for _i, v, x in b.items if v == 'bear' and x.get('of') == target]
+    olds = [x for _i, v, x in b.current if v == 'bear' and x.get('of') == target]
     if any(not isinstance(x.get('id'), str) for x in olds):
         refuse(f"{ref} is borne already by a statement with no id, written by hand: change it there")
     removes = [x['id'] for x in olds]
