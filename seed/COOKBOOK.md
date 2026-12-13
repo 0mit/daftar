@@ -1864,6 +1864,56 @@ The machine at the other end says its own port, and the link from it:
   - carry:   { by: "nas#lan1", through: ethernet, to: "panel-a#3/front" }
 ```
 
+## A type's ports, said once: a unit that has them, one built otherwise, and a link's test
+
+A panel's maker says its ports once, on the **product**: each a position of the product's own pattern
+(`panel-24#3`), declared in the product's bean in the words `specify` would say it in. Several alike that need no names of
+their own are one position with a `count`.
+
+<!-- example: beans/panel-24.md -->
+```markdown
+---
+bean: panel-24
+kind: product
+title: "panel-24 — a patch panel's model"
+summary: "The model two of the office's panels are: its ports, and its earth studs."
+statements:
+  - say:     { by: sam, at: now }
+  - declare: { of: "panel-24#1", feature: jack, designation: T568B }
+  - declare: { of: "panel-24#2", feature: jack, designation: T568B }
+  - declare: { of: "panel-24#earth", feature: terminal, count: "2", note: "either of them takes the rack's wire" }
+---
+The model.
+```
+
+A panel that is one of it (`embody`) has `panel-c#1` and `panel-c#2` with nothing written: they are named, linked and
+measured as its own. Its bean specifies a port only where that one is built otherwise, and one that is not there is
+specified with a `count` of 0. A link's test is a reading of the port, `measure`:
+
+<!-- example: beans/panel-c.md -->
+```markdown
+---
+bean: panel-c
+kind: component
+title: "panel-c — the store room's patch panel"
+summary: "A patch panel of the model panel-24, its port 2 wired to the other scheme."
+statements:
+  - read:    { by: sam, at: now }
+  - say:     { by: sam, of: [stays], at: now }
+  - own:     { by: sam, of: self }
+  - embody:  { by: self, of: panel-24 }
+  - name:    { by: sam, of: "panel-c#1", as: C-01 }
+  - measure: { by: sam, of: "panel-c#1", as: length, value: { count: "42.3", unit: m }, at: 2026-10-20, note: "the cable to the desk, by the cabling tester" }
+  - specify: { id: port-2, of: "panel-c#2", feature: jack, designation: T568A }
+  - contingent: { id: stays, of: port-2.as-built, why: "the cable it ends was wired so; it is left" }
+---
+The panel.
+```
+
+The law expects a unit to be as its type declares it (the expectation `as-built`), and never refuses one that is not:
+`python3 bin/waiting.py --expected as-built` tells `panel-c#port-2.as-built`, until the port or the type is mended, or a
+person answers, as here, that it stays so. `python3 bin/cursor.py panel-c` shows the panel's ports, its own and its type's.
+
 ## A label: a name given once within a scope
 
 A label is unique where it is read, and nowhere else: every rack may have a panel `P2`, and every panel a port `03`. So

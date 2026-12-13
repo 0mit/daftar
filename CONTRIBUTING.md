@@ -54,6 +54,7 @@ parts, changes).
    python3 test/core_beings.py
    python3 test/core_mechanics.py
    python3 test/core_features.py
+   python3 test/core_type_features.py
    python3 test/core_scopes.py
    python3 test/core_expectations.py
    python3 test/core_windows.py

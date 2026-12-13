@@ -21,12 +21,15 @@ never guesses. The matcher is a bounded subgraph match: each node of a pattern i
 A DRAWING is what the matcher reads: bodies with what is known of each, the parts of each whole, and the joints. One is
 drawn from a garden (`drawing`) of what its statements say — a body's kind, its parts, its joints, the concepts it is
 said to be, and what `specify` says of it (core 4.12): its compliance, its shape, its section and its designation, each
-feature's kind, side, profile and count, and that a whole is drawn whole; where no `specify` says one of the first
+feature's kind, side, profile and count, and that a whole is drawn whole; the features the product it embodies declares,
+where no `specify` of its own says one as built (core 4.32); where no `specify` says one of the first
 three, a form said of it says what its pattern's root holds. A fact no word of the law says yet (a body's material,
 function or use) is not held. A test or a tool may give a drawing whole.
 """
 import itertools
 import json
+
+from core import features as dmfeatures
 
 LIMITS = ('shape', 'section', 'material', 'use', 'function', 'designation')
 SAID_LIMITS = ('shape', 'section', 'designation')                  # the limits `specify` says (core 4.12)
@@ -507,6 +510,12 @@ def pattern_problems(row, scheme, codes, tables):
 
 
 # ------------------------------------------------------------------------------------------------ a garden's drawing
+def _drawn(r):
+    """A feature as the drawing holds it, of the statement that says it: its kind, side, profile and count."""
+    return {k: str((dmfeatures.counted(r) or r[k]) if k == 'count' else r[k]) for k in ('feature', 'side', 'profile', 'count')
+            if r.get(k) is not None}
+
+
 def drawing(beans, kind_of, said_of, concept_codes):
     """The drawing a garden's statements make. `beans`: [(bean id, kind, [(verb, roles)])]; `kind_of(kind)`: (nature,
     organisation) of a kind; `said_of`: the code of a `classify`'s `as` where it is a concept's, else None;
@@ -515,10 +524,11 @@ def drawing(beans, kind_of, said_of, concept_codes):
     A node is each bean of a body's kind, and each `{ someone: <kind> }` a joint names; a device is a being whose kind
     stands at device on organisation; a part of a component is a fiat part of it (a component holds no made part); a
     feature is each `<body>#<feature>` a joint names at its body, its kind, side, profile and count as `specify` says
-    them (core 4.12); what is said of a body is each concept code it is classified by. A body's compliance, shape,
+    them (core 4.12), or as its type declares them (core 4.32, core/features.py); what is said of a body is each concept code it is classified by. A body's compliance, shape,
     section and designation are what its own `specify` says, and where it says none of the first three, what the root
     of a form said of it holds; a whole is drawn whole where its `specify` says `whole: "true"`."""
     nodes, joints, parts, said, spec, featured = {}, [], [], {}, {}, {}
+    types = dmfeatures.Features()
 
     def add(nid, kind):
         if nid in nodes:
@@ -543,7 +553,9 @@ def drawing(beans, kind_of, said_of, concept_codes):
         add(bid, kind)
     for bid, kind, items in beans:
         for i, (verb, r) in enumerate(items):
-            if verb == 'part':
+            if verb in ('declare', 'embody', 'refine'):
+                types.add(bid, verb, {k: bid if x == 'self' else x for k, x in r.items()})
+            elif verb == 'part':
                 parts.append((being(r.get('by'), bid, f"{bid}[{i}].by"), being(r.get('of'), bid, f"{bid}[{i}].of")))
             elif verb == 'join':
                 x, y = being(r.get('by'), bid, f"{bid}[{i}].by"), being(r.get('to'), bid, f"{bid}[{i}].to")
@@ -567,8 +579,7 @@ def drawing(beans, kind_of, said_of, concept_codes):
                 if frame == 'self':
                     frame = bid
                 if feat:
-                    featured.setdefault((frame, feat), {k: str(r[k]) for k in ('feature', 'side', 'profile', 'count')
-                                                     if r.get(k) is not None})
+                    featured.setdefault((frame, feat), _drawn(r))
                 elif frame:
                     spec.setdefault(frame, r)
     for p, w in parts:
@@ -578,6 +589,9 @@ def drawing(beans, kind_of, said_of, concept_codes):
                 nodes[p].fiat_of = w
             else:
                 nodes[w].parts.append(p)
+    for nid in nodes:
+        for feat, (_p, r) in types.typed(nid).items():              # its type's, where it specifies none of its own
+            featured.setdefault((nid, feat), _drawn(r))
     for j in joints:
         for end, f in (('x', 'xf'), ('y', 'yf')):
             if j[f] and j[end] in nodes:

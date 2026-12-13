@@ -168,10 +168,10 @@ verbs:
 
   # ---------------------------------------------------------------- knowing about a being
   - verb: measure
-    meaning: "to read a property of a being: its value, at a moment, through an instrument (ISO 19156)"
+    meaning: "to read a property of a being, or of a feature of a body (`panel#3`: a cabling tester's reading of the link at that port): its value, at a moment, through an instrument (ISO 19156)"
     roles:
       by:      { shape: being }
-      of:      { shape: being }
+      of:      { shape: [being, feature] }
       as:      { shape: row, table: properties }
       through: { shape: being }
       at:      { shape: position }
@@ -184,18 +184,23 @@ verbs:
     replaces: [observations]
     home: core
   - verb: declare
-    meaning: "to declare a value of a property of a product: who declares it (`by`: its maker, or another that publishes it), of which product (`of`: a line, a series, a model or an orderable variant, a type a maker names), the property it gives a value of (`as`: a quantity of the law or a code of a scheme of properties, as `measure` takes one), in which document (`through`), as of when (`at`); its value a quantity (`value`) or a coded value (`result`). It is what a product is said to be, by whoever says it, never what a unit was read to be: a unit's own reading is `measure`'s, and what a body is by its own make, `specify`'s. A narrower product (`refine`) that declares no value of its own for a property is read as declaring its broader one's, never written again"
+    meaning: "to declare a value of a property of a product: who declares it (`by`: its maker, or another that publishes it), of which product (`of`: a line, a series, a model or an orderable variant, a type a maker names), the property it gives a value of (`as`: a quantity of the law or a code of a scheme of properties, as `measure` takes one), in which document (`through`), as of when (`at`); its value a quantity (`value`) or a coded value (`result`). It is what a product is said to be, by whoever says it, never what a unit was read to be: a unit's own reading is `measure`'s, and what a body is by its own make, `specify`'s. Or what a feature of the product is in every unit of it (`of`, `<product>#<feature>`, a position of its own pattern: a panel's port 3), in the product's own bean and in the words of `specify`: its kind (`feature`), its side and profile where its kind takes them, its designation, and how many alike the position names (`count`) — one position for each, or one for several alike. A narrower product (`refine`) that declares no value of its own for a property, or nothing of a feature, is read as declaring its broader one's, never written again"
     roles:
       by:      { shape: being }
-      of:      { shape: being, nature: [sayable] }
+      of:      { shape: [being, feature], nature: [sayable] }
       as:      { shape: row, table: properties }
       through: { shape: being }
       at:      { shape: position }
     qualifiers:
-      value:   { shape: quantity }
-      result:  { shape: row, table: knowledge }
-    required: [of, as]
-    choice: { one_of: [value, result] }
+      value:       { shape: quantity }
+      result:      { shape: row, table: knowledge }
+      feature:     { shape: row, table: features }
+      side:        { shape: row, table: sides }
+      profile:     { shape: row, table: sections }
+      designation: { shape: text }
+      count:       { shape: quantity }
+    required: [of]                          # and `as`, of a value (rule valency)
+    choice: { one_of: [value, result, feature] }
     replaces: []
     home: core
   - verb: record
@@ -235,13 +240,13 @@ verbs:
     replaces: [classified_as, knowledge]
     home: knowledge
   - verb: refine
-    meaning: "to be a narrower type of a product: a product (`by`) is one kind of another (`of`), as a species is of its genus — a series of its maker's line, a model of its series, an orderable variant of its model. A product refines one other at most, and no chain of them comes back to where it began (rule valency). What the broader is classed as and declares is read of the narrower where the narrower says nothing of its own for that scheme or that property. A physical part of a product is `part`'s, never this verb's"
+    meaning: "to be a narrower type of a product: a product (`by`) is one kind of another (`of`), as a species is of its genus — a series of its maker's line, a model of its series, an orderable variant of its model. A product refines one other at most, and no chain of them comes back to where it began (rule valency). What the broader is classed as and declares is read of the narrower where the narrower says nothing of its own for that scheme, that property or that feature. A physical part of a product is `part`'s, never this verb's"
     roles: { by: { shape: being, nature: [sayable] }, of: { shape: being, nature: [sayable] } }
     required: [by, of]
     replaces: []
     home: core
   - verb: embody
-    meaning: "to be one of a product: a unit, or a lot of units of one product counted as one (`by`, a body), is one of the product it was made as (`of`: the narrowest type it is known as) — a stock device by its serial, a switch installed on a wall, a delivery of forty sockets of one model. What the product is classed as and declares is read of the unit through it, and a code of a scheme that classes the product, or a broader one it refines, is not said of the unit again (rule bearer); what the unit is by its own make (`specify`) and what is read of it (`measure`) are the unit's own"
+    meaning: "to be one of a product: a unit, or a lot of units of one product counted as one (`by`, a body), is one of the product it was made as (`of`: the narrowest type it is known as) — a stock device by its serial, a switch installed on a wall, a delivery of forty sockets of one model. What the product is classed as and declares is read of the unit through it — each feature it declares as the unit's own, `<unit>#<feature>`, until the unit's bean specifies that one itself, as built (the expectation `as-built`) —, and a code of a scheme that classes the product, or a broader one it refines, is not said of the unit again (rule bearer); what the unit is by its own make (`specify`) and what is read of it (`measure`) are the unit's own"
     roles: { by: { shape: being, nature: [body] }, of: { shape: being, nature: [sayable] } }
     required: [by, of]
     replaces: []
@@ -311,7 +316,7 @@ verbs:
     replaces: []
     home: core
   - verb: specify
-    meaning: "to say what a body is by its own make, or what a feature of it is, in the body's own bean: of the body (`of`, the bean's own being), how it gives under load (`compliance`), its shape (`shape`, a row of `outlines`), its section (`section`) and its designation (`designation`, written as a check of core/law/checks.yaml reads one: `6203`, `M10x1.25`); of a feature (`of`, a position of the body's own frame, `hub#bore`), its kind (`feature`), and where its kind takes them its side (`side`) and its profile (`profile`, a row of `sections`), its designation, as of the body (a port's wiring, `T568B`; a thread's, `M10x1.25`), and how many alike the position names (`count`). A whole drawn whole (`whole: \"true\"`) has all its parts and joints written, so what is not written of it is known absent. Each body and each feature is specified once; a form said of a body (`classify`) says what its pattern's root holds where no `specify` says it"
+    meaning: "to say what a body is by its own make, or what a feature of it is, in the body's own bean: of the body (`of`, the bean's own being), how it gives under load (`compliance`), its shape (`shape`, a row of `outlines`), its section (`section`) and its designation (`designation`, written as a check of core/law/checks.yaml reads one: `6203`, `M10x1.25`); of a feature (`of`, a position of the body's own frame, `hub#bore`), its kind (`feature`), and where its kind takes them its side (`side`) and its profile (`profile`, a row of `sections`), its designation, as of the body (a port's wiring, `T568B`; a thread's, `M10x1.25`), and how many alike the position names (`count`). A whole drawn whole (`whole: \"true\"`) has all its parts and joints written, so what is not written of it is known absent. Each body and each feature is specified once; a feature its type declares (`embody`) is read and needs no `specify`, and one written says what that feature is as built: one that is not there, its `count` 0; a form said of a body (`classify`) says what its pattern's root holds where no `specify` says it"
     roles:
       of: { shape: [being, feature], nature: [body] }
     qualifiers:

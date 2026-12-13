@@ -251,6 +251,29 @@ run oldest first and those from 17.0 newest first, as they were written; a new v
   repetitions with no change to the gate. `each` requires `in:`, because a level belongs to its system. An extent may
   name a system too, and then carries a measure where the system is metered and its aspect is not.
 
+- **daftar v4.32.0** (2026-12-13, core 4.32, RULE-CHANGE) — **a type says its features once.** The design ratified by the steward
+  on 2026-12-11 (the second step of 4.27's); the words of `select` on 2026-12-13; the release by the steward's merge. A panel's
+  model could say it has twenty-four ports and name none, so each unit wrote every port before one could be labelled.
+  - **`declare` of a feature** (`declare: { of: "panel-24#3", feature: jack, designation: T568B }`): what a feature of a product
+    is in every unit, in the product's bean, in the words `specify` says it in; one position each, or one for several alike
+    with a `count`. A value of a property is declared of the product, as before, its `as` still required.
+  - **`embody`** gives a unit its type's features as its own: `panel-a#3` is named, linked, measured or filled with no `specify`,
+    through any chain of `refine`, the nearest product that declares one standing. A unit specifies one only as built.
+  - **`as-built`**, an expectation of the law's: a feature a unit specifies that its type does not declare, or declares of another
+    kind, side, profile, designation or count, is told and never refused, until it is mended or a person answers it.
+  - **`measure` of a feature**: a link's test is a reading at its port. Its body bears what is measured of it (rule `bearer`).
+  - **`describe`** gives a feature's columns in any reading: `feature` (a face read as the feature it is a face of), `body`,
+    `declared` (its type's) and `count`, a plain number. No operation is added.
+  - **The words of `select`** say what 4.31 does: a rule's reading and an expectation's begin at every document, a garden's own
+    at those of `beans/` itself, so no release widens what a grant opens.
+  - Found beside them: a reading took a qualifier's value (`feature: jack`) for the statement whose id is that word, in the bean
+    it stood in; a store's SQL never did. It is read as it stands. A garden's rule that reads only a code's scheme
+    (`<as>.scheme`) was given none over a large store.
+  - `bin/cursor.py` shows a being's features, a unit's beside its type's.
+  Refused that passed before: an `id` in a unit's bean that is the name of a feature its type declares, and bytes or money
+  measured of a body's feature. No garden known to the steward has either, since none declares a feature or measures one. A
+  garden needs to change nothing.
+
 - **daftar v4.31.0** (2026-12-13, core 4.31, RULE-CHANGE) — **a garden's own checks, in the grammar of the law's.** The design
   ratified by the steward on 2026-12-11; the sentence of rule `consent` and its expectation on 2026-12-13; the release by the
   steward's merge. A measurement wrote five checks of a design tool's own code as readings: a garden could declare none of

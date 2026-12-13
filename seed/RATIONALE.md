@@ -674,6 +674,10 @@ whom or what a statement is about (`by`, `of`), stands in its body's bean, so a 
 role that only points at it (`to`, `at`) may be anywhere, as a link's far end is. And its name is no statement's `id`
 there.
 
+ONE ITS TYPE DECLARES STANDS TOO (core 4.32; why: `core/law/verbs.yaml: verbs[embody]`). A type's feature is written by its
+product's bean and is a part of no body, so no role but one that takes a sayable takes it: a product's port 3 has no name on
+its label, no cable and no test, and a unit's has.
+
 ## core/law/core.yaml: rules[knowing]
 
 EVERY STATEMENT IS KNOWN BY AN ACT (the core spec §3; ratified with the core's engine, daftar #81–#84, 2026-10-01). A
@@ -7429,6 +7433,13 @@ which says a machine runs a program or an instance, code and not a body; `part`,
 which puts a being in a published class, not under a type a maker names. Its `by` is a body, since a sayable is not one
 of a product; a lot of units counted as one is a body of its own.
 
+A UNIT HAS ITS TYPE'S FEATURES (core 4.32). A hundred panels of one model had a hundred beans to write twenty-four ports in,
+or none, and then no port of theirs could be named. The type declares them and each unit has them, read each time, so a
+port's name or link is the first thing written of it. A unit's own `specify` stands for its type's one feature at a time:
+what is said of port 3 says nothing of port 4. The nearest product that declares a feature stands for it, as with a value.
+A word a type declares is a word no statement of its units has for an id, since `<unit>#<word>` would have two readings;
+that refusal is told at the unit's statement, which is the one to rename.
+
 ## core/law/verbs.yaml: verbs[declare]
 
 (core 4.22) A maker's datasheet says what its product is: a camera's field of view, a drive's capacity, a socket's
@@ -7438,6 +7449,14 @@ two editions' values may disagree, each with its speaker (manifesto: provenance,
 quantity of the law or a code of a scheme of properties (core 4.21), so a value is compared across makers in one
 property's terms. A garden of a market wrote it first and declared 109 values by it. A narrower product that
 declares no value of its own takes its broader one's, read and never written again (manifesto: once).
+
+WHAT A TYPE'S FEATURE IS, IS DECLARED (core 4.32). `declare` says it, and not `specify`: what a product is said to have and
+what a body was found or made with are two facts, with two speakers, and a difference between them is what a reader asks
+for. The words are `specify`'s own, so a port's kind is learnt once. A feature is declared in its product's bean, once: a
+body's features are said where the body is, and a type's are where the type is. A value of a property is still the product's:
+a reader who asks a product for its declared width must never be given its port's, and every such reader asks by the
+property alone. Neighbours weighed: `specify` opened to a product, which leaves one verb for what is promised and what is
+so; `part`, which gives a port a bean; a count of a property (`etim-feature`), which says how many and names none.
 
 ## core/law/verbs.yaml: verbs[refine]
 
@@ -7516,6 +7535,13 @@ expectation takes no name a statement's key has.
 **What an answer covers.** It stands until it ends, for the statement it names. A change ends a statement and states the next
 under an id of its own, so what is new is told anew; a statement corrected in its place keeps the answer it had.
 
+**`as-built`** (core 4.32). A thing is seldom built quite as its type says, and is no less that type for it: a port wired to
+the other scheme, a slot blanked off. Refusing it would make the garden say what is not so, and silence would leave the next
+person to trust the type. So the unit is written as it is, and the difference is told until it is mended or a person says it
+stays. Only what both say is compared: a type that says nothing of a designation is not contradicted by a unit that does. It
+is a reading of statements as they stand, with no operation of its own: a feature's columns (`describe`) give the two sides
+one name to be joined by, and what is left unjoined is the difference.
+
 **`consent-holds`.** A word that keeps a person's name here may end for reasons that say nothing of the name: a job done, a
 sale made. Refusing then would stop a garden's saves at each. Keeping the name in silence would let a withdrawn consent pass
 unseen. So it is told, until the person is written under an opaque id, gives a word again, or somebody answers that it stays.
@@ -7538,3 +7564,20 @@ What a release reads more of, a grant gives more of; that is the gardener's to s
 2026-12-13, core 4.31. Why an end that is a feature is read as its body. A feature is where its body is (core 4.27), so a
 body placed at a feature of its own is placed at itself; read as a name of its own, `panel#5` was no bean, and the edge was
 left out. It is read by the engine's one reader of a feature's name, which the reckoner and the store's SQL both call.
+
+## core/law/lines.yaml: operations[describe]
+
+(core 4.32) WHAT A FEATURE'S NAME SAYS, AS COLUMNS. `panel#3/front`, `panel#3` and its type's `panel-24#3` were three texts
+to every operation, so no reading could ask what is plugged into a port, or whether a port is what its type says. Four
+columns relate them, each read by the one reader of features the gate has: the feature itself, a face read as the one it is
+a face of; its body; what its type calls it; and how many alike it is. The count is a plain number, since a number of things
+is written in `1` by one hand and in `item` by another, and no unit converts one into the other. A comparison of two values
+member by member was weighed as a step of its own, and is not needed: two sets joined on equal columns and the pairs left over
+say it, and a difference of two unlike quantities stays refused.
+
+## core/law/lines.yaml: selection_form.steps
+
+(core 4.32) WHERE A WORD IS A NAME. A role's value may name a being or a statement by a bare word, read in the bean it stands
+in; a qualifier's does only where its row takes one, and no verb of the law's has such. The reckoner read both so, and a kind of feature, `jack`, joined to the same kind in another
+bean, was no match where one of the two beans held a statement whose id is `jack`. A store's SQL read it rightly. What a step
+gives is a value already read, and is not read again.
