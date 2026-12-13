@@ -482,10 +482,12 @@ COLUMNS = ('id', 'walk', 'being', 'host', 'name', 'key', 'parent', 'asked_by', '
 
 def moment_ms(t):
     """An epoch time as a moment to the millisecond, local, with its offset: two moves within one second keep their
-    order."""
-    s = time.strftime('%Y-%m-%dT%H:%M:%S', time.localtime(t)) + f'.{int(round(t * 1000)) % 1000:03d}'
-    z = time.strftime('%z', time.localtime(t))
-    return s + z[:-2] + ':' + z[-2:]
+    order. Rounded to the millisecond first, its second read from that: a time in a second's last half-millisecond is the
+    next second's first."""
+    ms = round(t * 1000)
+    at = time.localtime(ms // 1000)
+    z = time.strftime('%z', at)
+    return time.strftime('%Y-%m-%dT%H:%M:%S', at) + f'.{ms % 1000:03d}' + z[:-2] + ':' + z[-2:]
 
 
 def epoch(m):

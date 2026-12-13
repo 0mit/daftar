@@ -366,7 +366,18 @@ try:
     check("upgrade: a release whose core refuses the garden puts every file back",
           r.returncode == 1 and 'NOT UPGRADED' in r.out and clean() and head() == was
           and f'core@{VERSION}' in text('GARDEN.md'), r.out[-1200:])
-    r = upgrade('v1.0.1')
+    # ...each clone the upgrade makes tells, as git checks it out, how many commits it holds and whether it is shallow
+    told = os.path.join(T, 'cloned')
+    write('hooks/post-checkout', '#!/bin/sh\necho "$(git rev-list --all --count) $(git rev-parse --is-shallow-repository)" '
+          f">> '{told}'\n", os.path.join(T, 'template'))
+    os.chmod(os.path.join(T, 'template', 'hooks', 'post-checkout'), 0o755)
+    r = run(PY, 'bin/dmupgrade.py', 'v1.0.1', '--from', os.path.relpath(REL, G),
+            env={'GIT_TEMPLATE_DIR': os.path.join(T, 'template')})
+    cloned = text(told).split('\n')[:-1] if os.path.exists(told) else []
+    held = run('git', 'rev-list', '--all', '--count', cwd=REL).out.strip()
+    check(f"upgrade: from a release's repository on this machine, named by a path from here, the one commit of the tag is "
+          f"cloned, not the {held} it holds", r.returncode == 0 and int(held) > 1 and cloned == ['1 true'],
+          f"{cloned} {r.out[-800:]}")
     entry = text('log/journal.md').split('\n## ')[-1]
     check("upgrade: a release of the same core brings its files and records the release, the pin as it was, the entry "
           "a RULE-CHANGE for a person to complete",

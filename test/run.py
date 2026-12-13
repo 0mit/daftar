@@ -16,6 +16,7 @@ and runs bin/run.py there against a registry made for the test:
             columns that being's detail; the store's check over git judges every move against the walk; a reader of
             another user opens it read-only, with read permission alone; the export passes the gate
   writers   runs started at once, each supervisor writing its own moves: every move kept, in order
+  moments   a time written to its millisecond, at a second's edge too: never in the second before it
 
 Run: python3 test/run.py   (0 = green; about a minute). Where the machine gives a run no freezer cgroup, a run is its
 own session, as bin/run.py says, and the suite says which it tested.
@@ -301,6 +302,14 @@ check("adopt: a process whose user the machine names none (a container's) is kep
 check("adopt: another user's process is kept by its name alone — `-w <password>` is no flag a mask knows; one's own "
       "is kept masked where a flag's name says secret", other == ['odoo'] and own == ['odoo', '-w', 'not-a-real-one',
                                                                                       '--db_password=***'], (other, own))
+
+# ---- a moment at a second's edge: rounded to its millisecond, then cut into its second
+edge = [1797067829 + x for x in (0.9994, 0.9996, 0.9999, 1, 1.0004)]
+wrote = [R.moment_ms(t) for t in edge]
+check("moments: a time in a second's last half-millisecond is written as the next second's first, never up to a second "
+      "early, so moves about a second's edge read in their order",
+      [round(R.epoch(m) * 1000) - 1797067829000 for m in wrote] == [999, 1000, 1000, 1000, 1000]
+      and wrote == sorted(wrote), wrote)
 
 print(f"\nrun: {len(FAILS)} failed")
 sys.exit(1 if FAILS else 0)
