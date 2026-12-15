@@ -99,9 +99,9 @@ the hub; no gate runs, since nothing there is the garden's; and a garden's branc
 A GARDEN OF THE CORE (v1 part 10) is read at each commit by the law that commit's GARDEN.md pins, so the push that adopts
 the core is judged as the garden stood before it, and the next by the core. There the writer is the bean whose `name`
 the key's namespace gives (`name: { by: ssh, of: self, as: "SHA256:…" }`, or `openpgp`); class F is a change to a name
-that establishes an identity (a namespace that gives a name once); the rights are `grant` statements (bin/pass.py
-`may`); and the gate is `bin/check.py --all`, the gate of the law the pushed tree pins. (`bin/hub.py`, today's name,
-runs this too until v1's part 13.)
+that establishes an identity (a namespace that gives a name once, the core's or the garden's own in its VOCAB.md); the
+rights are `grant` statements (bin/pass.py `may`); and the gate is `bin/check.py --all`, the gate of the law the pushed
+tree pins. (`bin/hub.py`, today's name, runs this too until v1's part 13.)
 """
 import io, json, os, posixpath, re, shutil, subprocess, sys, tarfile, tempfile
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -229,8 +229,13 @@ class Tree:
         g = _fm(self.text('GARDEN.md'), self.core)
         return g.get('gardener') if isinstance(g, dict) else None
 
+    ONCE_FROM = ('GARDEN.md', 'VOCAB.md', 'core/law/namespaces.yaml')      # what `once` is read from
+
     def once(self):
-        """The namespaces this commit's law gives a name in once — a name there establishes an identity (class F)."""
+        """The namespaces this commit's law gives a name in once — a name there establishes an identity (class F): the
+        core's rows and the garden's own (its VOCAB.md), joined by the law's own reader (core/law.py `extend`), as the
+        gate, the store and the view read them. A row it leaves out adds nothing here, and a VOCAB.md that does not read
+        adds none: its commit's gate refuses it."""
         if not self.core:
             return set()
         text = self.text('core/law/namespaces.yaml')
@@ -239,8 +244,15 @@ class Tree:
                       encoding='utf-8') as fh:
                 text = fh.read()
         from core import read
-        return {str(r.get('namespace')) for r in (read.loads(text) or {}).get('namespaces') or []
-                if isinstance(r, dict) and r.get('once') == 'true'}
+        from core.law import GARDEN, TRUE, Law
+
+        def rows(doc):                                # the rows named in a text: the reader looks each up by its name
+            got = (doc or {}).get('namespaces')
+            return {'namespaces': [r for r in got if isinstance(r, dict) and isinstance(r.get('namespace'), str)]
+                    if isinstance(got, list) else []}
+        own = _fm(self.text(GARDEN), self.core) if GARDEN in self.files else None
+        law = Law({}, {}, (('core/law/namespaces.yaml', rows(read.loads(text))), (GARDEN, rows(own))))
+        return {n for n, r in law.namespaces.items() if r.get('once') == TRUE}
 
     def checkout(self, where):
         """The commit's files under `where`: `git archive`, read here, with no shell between — a link or a name that
@@ -351,12 +363,14 @@ def rights(writer, commit, parent, env, tmp, others=()):
         return left[0]
     _c, out, _e = git('diff', '--name-only', '--no-renames', parent, commit, env=env)
     paths = [x for x in out.split('\n') if x]
+    after = Tree(commit, env)
+    once = before.once()                                 # the rows before the commit, and after it where it changed them
+    if any(p in paths for p in Tree.ONCE_FROM):
+        once |= after.once()
     if others:
         def blob(ref, p):
             return git('rev-parse', '-q', '--verify', f"{ref}:{p}", env=env)[1].strip()
         paths = [p for p in paths if all(blob(o, p) != blob(commit, p) for o in others)]
-    after = Tree(commit, env)
-    once = before.once() | after.once()
     m = dmpass.Map.here(root)
     drawn = {d for fm in list(beans.values()) + list(after.beans().values()) for d in [_drawn(fm)] if d}
     missing = []

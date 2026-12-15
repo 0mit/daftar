@@ -251,6 +251,19 @@ run oldest first and those from 17.0 newest first, as they were written; a new v
   repetitions with no change to the gate. `each` requires `in:`, because a level belongs to its system. An extent may
   name a system too, and then carries a measure where the system is metered and its aspect is not.
 
+- **daftar v4.32.3** (2026-12-15, code, core 4.32) — **a hub reads the names a garden's own namespaces give once.** A name in a
+  namespace that gives a name once establishes an identity, and a hub asks `ratify:F` of whoever writes, changes or takes
+  one out. bin/hub.py took those namespaces from core/law/namespaces.yaml alone, never from the garden's own rows in
+  VOCAB.md, which the gate, bin/propose.py, the store and the view all read: a name in one of them was written, changed or
+  taken out with nothing asked. It now reads both, as each commit holds them, joined by the law's own reader
+  (core/law.py), so a row the law leaves out adds nothing. A row that says `once: at` gives a name within a scope and one
+  that says `"false"` gives it many times: neither establishes an identity, and nothing is asked. A change of VOCAB.md
+  itself asks `ratify:G`, as before. A commit's rows are read again after it only where it changed them, so a push costs
+  what it did. A commit a hub has judged is not judged again: its receipt stands as it was written.
+  test/hubreport.py holds it: a name written, changed, taken out, written with its row and changed as its row ends, a
+  merge that brings one and a merge that leaves it out, and the rows no reader takes.
+  No file of the law changed.
+
 - **daftar v4.32.2** (2026-12-15, code, core 4.32) — **who may read a bean, asked of a whole page in a fraction of a second.** Two
   mends.
   (1) bin/pass.py `may` read the statements of every bean of the garden at each ask, and only then asked whether that bean

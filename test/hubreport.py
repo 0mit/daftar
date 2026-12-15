@@ -16,11 +16,15 @@ file, and for a key ssh-keygen reads no fingerprint of. The hub, reporting: a go
 by the hub's key; a commit the gate refuses, pushed with --no-verify, taken and logged as it would be refused, its
 receipt saying so; the agent's commit, its key named on its harness's bean and granted `write`, taken; the agent's
 change to the law reported for `ratify:G`; a forced push over the receipts' ref refused; `report` counting it all,
-`receipts` naming the commits no receipt is on. Refusing: the gate's refusal and the agent's change to the law refused,
-no receipt written, a good commit taken. A merge the agent makes whose second parent brought the gardener's anchor,
-taken (#195), each commit of that push given its own receipt. A receipt where the hub keeps no key, written and said to
-be unsigned. The report's day: `--since <day>` the garden's day, from its midnight in GARDEN.md's zone, and a moment
-compared as an instant, each said with the instant it was read as; in UTC where the garden names no zone, said so.
+`receipts` naming the commits no receipt is on. A name in a namespace the garden's own VOCAB.md says is given once
+establishes an identity as one of the core's does: an agent's new, changed or removed one is reported for `ratify:F`, its
+row read as each commit holds it; one in a namespace that gives many times, or once within a scope, is not. Refusing: the
+gate's refusal and the agent's change to the law refused, no receipt written, a good commit taken. A merge the agent makes
+whose second parent brought the gardener's names, one of the core's and one of the garden's own, taken (#195), each commit
+of that push given its own receipt; the same merge leaving the garden's own one out, refused. A receipt where the hub
+keeps no key, written and said to be unsigned. The report's day: `--since <day>` the garden's day, from its midnight in
+GARDEN.md's zone, and a moment compared as an instant, each said with the instant it was read as; in UTC where the
+garden names no zone, said so.
 
 Run: python3 test/hubreport.py   (0 = green; about three minutes)
 """
@@ -32,6 +36,7 @@ sys.path.insert(0, os.path.join(ROOT, 'bin'))
 import grow  # noqa: E402 — a release of the core, and a garden grown from it
 import safe as dmsafe  # noqa: E402
 import install as dminstall  # noqa: E402 — the harness bean's name, as install proposes it
+import hub as dmhub  # noqa: E402 — what it reads of a commit, asked in this process too
 
 FAILS = []
 PY = sys.executable
@@ -309,6 +314,146 @@ try:
     check("receipts: the commits the hub judged carry one, and those it held before it reported carry none — named, "
           "exit 1", r.returncode == 1 and 'with none' in r.out and 'no receipt' in r.out and good[:10] in r.out, r.out)
 
+    # ---- WHICH NAMESPACES GIVE A NAME ONCE: the core's rows and the garden's own, as each commit's VOCAB.md holds them
+    ROWS = os.path.join(T, 'rows')
+    run('git', 'init', '-q', ROWS, cwd=T)
+    write('GARDEN.md', f'---\ngarden: rows\ngardener: sam\nextends: core@{grow.VERSION}\n---\n', root=ROWS)
+
+    def once_of(vocab):
+        """The namespaces that give a name once, as the hub reads them of a commit whose VOCAB.md is `vocab` (None: none)."""
+        if vocab is None:
+            run('git', 'rm', '-q', '--ignore-unmatch', 'VOCAB.md', cwd=ROWS)
+        else:
+            write('VOCAB.md', vocab, root=ROWS)
+        run('git', 'add', '-A', cwd=ROWS)
+        run('git', 'commit', '-q', '--no-verify', '--allow-empty', '-m', 'rows', cwd=ROWS)
+        try:
+            return dmhub.Tree(head(ROWS), {**os.environ, 'GIT_DIR': os.path.join(ROWS, '.git')}).once()
+        except Exception as x:                                   # a row nobody can read stops nothing
+            return f"{type(x).__name__}: {x}"
+    core = once_of(None)
+    check("once: a garden with no VOCAB.md reads the core's own namespaces — `ssh` among them, `mail` not",
+          isinstance(core, set) and 'ssh' in core and 'mail' not in core, core)
+    said = {what: once_of(v) for what, v in (
+        ('no `namespaces`', '---\nkinds: []\n---\n'), ('none in it', '---\nnamespaces: []\n---\n'),
+        ('a text for them', '---\nnamespaces: shelf\n---\n'), ('no front matter', 'The rows.\n'),
+        ('one that does not parse', '---\nnamespaces: [\n---\n'))}
+    check("once: a VOCAB.md with no `namespaces`, none in it, or none that reads: the core's own, as with no VOCAB.md",
+          all(x == core for x in said.values()), {k: x for k, x in said.items() if x != core})
+    x = once_of('---\nnamespaces:\n- { namespace: shelf, once: "true" }\n- { namespace: nick, once: "false" }\n'
+                '- { namespace: slot, once: at }\n- { namespace: silent }\n---\n')
+    check("once: the garden's own row that says `once: \"true\"` beside the core's — not one that says \"false\", `at` or "
+          "nothing", x == core | {'shelf'}, x if isinstance(x, str) else x ^ core)
+    x = once_of('---\nnamespaces:\n- a text\n- { once: "true" }\n- { namespace: [a, b], once: "true" }\n'
+                '- { namespace: broken, once: "true", pattern: "(" }\n- { namespace: mail, once: "true" }\n'
+                '- { namespace: shelf, once: "true" }\n---\n')
+    check("once: a row the law leaves out — a text, one with no name, a name that is a list, a pattern that does not "
+          "compile, a name the core has — adds nothing, and stops none beside it", x == core | {'shelf'},
+          x if isinstance(x, str) else x ^ core)
+
+    # ---- A NAME IN THE GARDEN'S OWN NAMESPACE THAT GIVES ONCE ESTABLISHES AN IDENTITY (class F): the shop's shelf marks
+    run('git', 'fetch', '-q', 'hub')
+    run('git', 'reset', '-q', '--hard', 'hub/master')
+    write('VOCAB.md', read(os.path.join(G, 'VOCAB.md')).replace('namespaces: []\n', '''namespaces:
+- { namespace: shop-shelf, once: "true", meaning: "the shop's shelf marks: one to a thing, never given again" }
+- { namespace: shop-nick, once: "false", meaning: "what the shop calls a thing" }
+- { namespace: shop-slot, once: at, meaning: "a thing's slot in the box it is kept in" }
+''', 1))
+    dmsafe.add_statements(os.path.join(G, 'beans', 'box.md'),
+                          '- name: { id: shelf, by: shop-shelf, of: self, as: "S-1" }\n'
+                          '- name: { id: nick, by: shop-nick, of: self, as: "the old one" }\n'
+                          '- say: { by: sam, of: [shelf, nick], at: now }\n')
+    dmsafe.add_statements(os.path.join(G, 'beans', 'notes.md'),
+                          '- name: { id: slot, by: shop-slot, of: self, at: box, as: "1" }\n'
+                          '- say: { by: sam, of: [slot], at: now }\n')
+    r0 = save("the shop's shelf marks, nicknames and slots", "- action: RULE-CHANGE: three namespaces of the shop's own, "
+              "ratified by [[sam]]; [[box]] and [[notes]] named in them")
+    r = push()
+    check("own namespaces: the gardener's rows and the names in them are taken",
+          r0.returncode == 0 and r.returncode == 0 and 'WOULD REFUSE' not in r.out, r0.out[-800:] + r.out[-800:])
+
+    def bean(name, *changes, add=''):
+        """A bean or VOCAB.md of the agent's clone, each (old, new) put once, and statements added."""
+        p = os.path.join(A, name if name.endswith('.md') else f'beans/{name}.md')
+        t = read(p)
+        for old, new in changes:
+            assert t.count(old) == 1, (name, old, t.count(old))
+            t = t.replace(old, new)
+        write(os.path.relpath(p, A).replace(os.sep, '/'), t, root=A)
+        if add:
+            dmsafe.add_statements(p, add)
+
+    def alone(what):
+        run('git', 'commit', '-q', '--no-verify', '-a', '-m', what, cwd=A)
+        return head(A)
+    run('git', 'fetch', '-q', 'origin', cwd=A)
+    run('git', 'reset', '-q', '--hard', 'origin/master', cwd=A)
+    bean('notes', ('at: box, as: "1"', 'at: box, as: "2"'),
+         add='- name: { id: nick, by: shop-nick, of: self, as: "the black book" }\n- say: { by: sam, of: [nick, slot], at: now }\n')
+    r0 = save('a nickname, and another slot', '- action: [[notes]]', root=A, who=AGENT, env=AS_AGENT)
+    r = push(A, AS_AGENT)
+    check("own namespaces: the agent's name in one that gives many times (`once: \"false\"`), and its change of one given "
+          "once within a scope (`once: at`), are taken: neither establishes an identity",
+          r0.returncode == 0 and r.returncode == 0 and 'WOULD REFUSE' not in r.out, r0.out[-800:] + r.out[-800:])
+
+    made, SHELF = {}, 'namespace: shop-shelf, once: "true"'
+    bean('notes', add='- name: { id: shelf, by: shop-shelf, of: self, as: "S-2" }\n')
+    made['written'] = alone('the notes, a shelf mark')
+    bean('box', ('as: "S-1"', 'as: "S-9"'))
+    made['changed'] = alone('the box, another shelf mark')
+    bean('box', ('  - name: { id: shelf, by: shop-shelf, of: self, as: "S-9" }\n', ''), ('of: [shelf, nick]', 'of: [nick]'))
+    made['taken out'] = alone('the box, no shelf mark')
+    bean('VOCAB.md', (SHELF, SHELF.replace('true', 'false')))
+    made['the row'] = alone('a shelf mark may be given again')
+    bean('notes', ('as: "S-2"', 'as: "S-3"'))
+    made['after the row'] = alone('the notes, another mark, given many times now')
+    bean('VOCAB.md', ('- { namespace: shop-nick,', '- { namespace: shop-tag, once: "true" }\n- { namespace: shop-nick,'))
+    bean('notes', add='- name: { id: tag, by: shop-tag, of: self, as: "T-1" }\n')
+    made['with its row'] = alone('the notes, a tag, and the row of tags')
+    bean('VOCAB.md', ('namespace: shop-tag, once: "true"', 'namespace: shop-tag, once: "false"'))
+    bean('notes', ('as: "T-1"', 'as: "T-2"'))
+    made['as its row ends'] = alone('the notes, another tag, and tags given many times')
+    r = push(A, AS_AGENT, 'HEAD:refs/heads/shelves')             # a branch of its own: the garden's is not touched
+    asked = {v['commit']: sorted(re.findall(r'(\S+) needs a grant of `([^`]+)`', v['refused'] or ''))
+             for v in last_log().get('commits') or []}
+    F, LAW = ('beans/%s.md', 'ratify:F'), ('VOCAB.md', 'ratify:G')
+    want = {'written': [(F[0] % 'notes', F[1])], 'changed': [(F[0] % 'box', F[1])], 'taken out': [(F[0] % 'box', F[1])],
+            'the row': [LAW], 'after the row': [], 'with its row': [LAW, (F[0] % 'notes', F[1])],
+            'as its row ends': [LAW, (F[0] % 'notes', F[1])]}
+    for what, says in (
+            ('written', "the agent's new name in the garden's own namespace that gives once is reported, `ratify:F`"),
+            ('changed', "its change of one, the gardener's, is reported, `ratify:F`"),
+            ('taken out', "its taking one out is reported, `ratify:F`"),
+            ('the row', "its change of the row itself is reported, `ratify:G`, and no name by it"),
+            ('after the row', "a name changed once its row says it may be given again is not reported: the row is read as "
+                              "the commit's garden holds it"),
+            ('with its row', "a name written in the commit that writes its row is reported, with the row: the rows after it"),
+            ('as its row ends', "a name changed in the commit that ends its row's `once` is reported, with the row: the "
+                                "rows before it")):
+        check(f"own namespaces: {says}", asked.get(made[what]) == sorted(want[what]), (asked.get(made[what]), r.out[-600:]))
+
+    # ...at one more `git show` a commit, and none for one that changes no row: what it reads of the rows, counted
+    shown, real = [], dmhub.git
+
+    def counted(*a, **k):
+        shown.extend(x.split(':', 1)[1] for x in a[1:] if a[0] == 'show' and str(x).endswith(('VOCAB.md', 'namespaces.yaml')))
+        return real(*a, **k)
+    counts = {}
+    dmhub.git = counted
+    try:
+        for what in ('after the row', 'the row'):
+            shown.clear()
+            with tempfile.TemporaryDirectory() as t:
+                dmhub.rights(AGENT, made[what], run('git', 'rev-parse', f'{made[what]}^', cwd=A).out.strip(),
+                             {**os.environ, 'GIT_DIR': os.path.join(A, '.git')}, t)
+            counts[what] = sorted(shown)
+    finally:
+        dmhub.git = real
+    check("own namespaces: a commit's rows are read once, the core's and the garden's, and again only of a commit that "
+          "changed them", counts == {'after the row': ['VOCAB.md', 'core/law/namespaces.yaml'],
+                                     'the row': ['VOCAB.md'] * 2 + ['core/law/namespaces.yaml'] * 2}, counts)
+    run('git', 'reset', '-q', '--hard', 'origin/master', cwd=A)
+
     # ---- THE HUB, REFUSING
     r = run(PY, os.path.join(G, 'bin', 'hub.py'), 'install', HUB)
     check("install without --report: the hook refuses from now on", r.returncode == 0 and '--report' not in
@@ -354,8 +499,10 @@ try:
     run('git', 'reset', '-q', '--hard', 'origin/master', cwd=A)
     uid = '0b6c4e9a-3f1d-4c2b-9a7e-5d8f1e2a3b4c'
     dmsafe.add_statements(os.path.join(G, 'beans', 'notes.md'), f'- name: {{ id: notes-id, by: uuid, of: self, as: '
-                                                                f'"{uid}" }}\n- say: {{ by: sam, of: [notes-id], at: now }}\n')
-    r0 = save("the notes' uuid, the gardener's", '- action: [[notes]] named once')
+                                                                f'"{uid}" }}\n- name: {{ id: notes-shelf, by: shop-shelf, '
+                                                                f'of: self, as: "S-7" }}\n- say: {{ by: sam, of: '
+                                                                f'[notes-id, notes-shelf], at: now }}\n')
+    r0 = save("the notes' uuid and shelf mark, the gardener's", '- action: [[notes]] named once, twice over')
     r1 = push()
     dmsafe.add_statements(os.path.join(A, 'beans', 'notes.md'), '- use: { id: beside-name, by: self, of: box }\n'
                                                                 '- say: { by: sam, of: [beside-name], at: now }\n')
@@ -371,6 +518,20 @@ try:
           and uid not in run('git', 'show', f'{first}:beans/notes.md', cwd=A).out and r3.returncode == 0,
           r0.out[-300:] + r1.out + r2.out[-300:] + r.out[-600:] + r3.out[-800:])
     merged = head(A)
+    # ...and a merge that leaves out what one side named, in the garden's own namespace, decided that itself
+    run('git', 'reset', '-q', '--hard', first, cwd=A)
+    m = run('git', 'merge', '--no-commit', '--no-ff', f'{merged}^2', cwd=A)
+    write('beans/notes.md', run('git', 'show', f'{merged}:beans/notes.md', cwd=A).out, root=A)
+    both = read(os.path.join(A, 'beans', 'notes.md'))
+    bean('notes', ('  - name: { id: notes-shelf, by: shop-shelf, of: self, as: "S-7" }\n', ''),
+         ('of: [notes-id, notes-shelf]', 'of: [notes-id]'))
+    c = run('git', 'commit', '-q', '--no-verify', '-a', '-m', 'merged, the shelf mark left out', cwd=A)
+    r = push(A, AS_AGENT, 'HEAD:refs/heads/left-out')
+    check("hub: the same merge with the gardener's shelf mark left out decided that itself — refused, `ratify:F`, by the "
+          "garden's own namespace", 'notes-shelf' in both and c.returncode == 0
+          and run('git', 'cat-file', 'commit', 'HEAD', cwd=A).out.count('\nparent ') == 2 and r.returncode != 0
+          and 'beans/notes.md needs a grant of `ratify:F`' in r.out, m.out[-300:] + c.out + r.out[-900:])
+    run('git', 'reset', '-q', '--hard', merged, cwd=A)
     r = run(PY, os.path.join(G, 'bin', 'hub.py'), 'receipts', HUB, f'{merged}^2..{merged}')
     check("receipts: a push of two commits — the agent's and its merge — gives each its own receipt, each signed by the "
           "hub's key", r.returncode == 0 and '2 commits: 2 with a receipt, 0 with none' in r.out
