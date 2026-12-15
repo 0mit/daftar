@@ -251,6 +251,20 @@ run oldest first and those from 17.0 newest first, as they were written; a new v
   repetitions with no change to the gate. `each` requires `in:`, because a level belongs to its system. An extent may
   name a system too, and then carries a measure where the system is metered and its aspect is not.
 
+- **daftar v4.32.2** (2026-12-15, code, core 4.32) — **who may read a bean, asked of a whole page in a fraction of a second.** Two
+  mends.
+  (1) bin/pass.py `may` read the statements of every bean of the garden at each ask, and only then asked whether that bean
+  decides anything. A page asks once for each bean it shows, so what it cost grew with the square of the garden: 815 asks
+  over 1,600 beans took between two and six seconds. It now asks first who can decide — the gardener, whom the bean is of
+  or concerns, an agreement, and nobody else — and reads what they say alone: about a fifth of a second. No answer
+  changes, and nothing is kept between asks, so none can be out of date. The walk is older than 4.30, whose window on every
+  statement made each reading dearer; no test had timed an ask. test/core_may.py, new, holds it: each answer and the grant
+  it rests on, that one ask reads no statement more in a garden of a thousand beans more, and that those 815 asks take
+  less than a second.
+  (2) bin/intake.py wrote a moment up to a second early as bin/run.py did until v4.32.1, and is mended the same way: an item
+  could read as extracted before it was fetched. A moment a store already keeps stays as it is. test/intake.py holds it.
+  No file of the law changed.
+
 - **daftar v4.32.1** (2026-12-13, code, core 4.32) — **one commit cloned from a path, and a moment never written in the second
   before it.** Two mends and a test.
   (1) bin/dmupgrade.py and bin/install.py ask for a release by `git clone --depth 1`. Given a path on this machine, git

@@ -219,11 +219,12 @@ def setup(root, by, owner):
 
 # ------------------------------------------------------------------------------------------------ the moment
 def moment(t=None):
-    """A moment to the millisecond, local, with its offset."""
-    t = time.time() if t is None else t
-    s = time.strftime('%Y-%m-%dT%H:%M:%S', time.localtime(t)) + f'.{int(round(t * 1000)) % 1000:03d}'
-    z = time.strftime('%z', time.localtime(t))
-    return s + z[:-2] + ':' + z[-2:]
+    """A moment to the millisecond, local, with its offset. Rounded to the millisecond first, its second read from that:
+    a time in a second's last half-millisecond is the next second's first (as bin/run.py `moment_ms`)."""
+    ms = round((time.time() if t is None else t) * 1000)
+    at = time.localtime(ms // 1000)
+    z = time.strftime('%z', at)
+    return time.strftime('%Y-%m-%dT%H:%M:%S', at) + f'.{ms % 1000:03d}' + z[:-2] + ':' + z[-2:]
 
 
 def epoch(m):

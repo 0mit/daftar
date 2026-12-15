@@ -18,10 +18,12 @@ loopback (http.server, started here: never the internet). Each check is of what 
   again     a feed asked again carries its ETag and Last-Modified; `304` writes nothing
   redirect  each hop judged again: a hop into what the terms forbid is not followed
   wait      `429` with Retry-After: the feed is not asked again before it
+  moments   a time written to its millisecond, at a second's edge too: never in the second before it
 
 Run: python3 test/intake.py   (0 = green)
 """
 import http.server
+import importlib
 import json
 import os
 import shutil
@@ -316,6 +318,15 @@ try:
 finally:
     os.chdir(ROOT)
     shutil.rmtree(T, ignore_errors=True)
+
+# ---- a moment at a second's edge: rounded to its millisecond, then cut into its second, as a run's is (test/run.py)
+I = importlib.import_module('intake')                 # bin/intake.py, whose folder stands before this one's
+edge = [1797067829 + x for x in (0.9994, 0.9996, 0.9999, 1, 1.0004)]
+wrote = [I.moment(t) for t in edge]
+check("moments: a time in a second's last half-millisecond is written as the next second's first, never up to a second "
+      "early, so an item is never read as extracted before it was fetched",
+      [round(I.epoch(m) * 1000) - 1797067829000 for m in wrote] == [999, 1000, 1000, 1000, 1000]
+      and wrote == sorted(wrote), wrote)
 
 print(f"\nintake: {len(FAILS)} failed")
 sys.exit(1 if FAILS else 0)
