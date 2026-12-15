@@ -1268,7 +1268,11 @@ def may_core(actor, act, bean, *, positions=None, at=None, reason=None, root=ROO
             return True
         v, r = verbs_of.get(p, (None, {}))
         return v is not None and (v in parts or f"{v}.{r.get('as')}" in parts)
-    for holder, hfm in sorted(beans.items()):
+    # WHO CAN DECIDE IS ASKED BEFORE WHAT THEY SAY IS READ: the gardener, whom the bean is of, an agreement, and nobody
+    # else. A page asks this of every bean it shows, and an ask that read every bean's statements cost the whole garden
+    # each time.
+    for holder, hfm in sorted((h, f) for h, f in beans.items()
+                              if h == gardener or h in subjects or f.get('kind') == 'contract'):
         hs = current(hfm)
         agreed = {x for _i, v, r in hs if v == 'agree' for x in _list(r.get('by')) if isinstance(x, str)}
         decides = holder == gardener or holder in subjects or (
