@@ -251,6 +251,18 @@ run oldest first and those from 17.0 newest first, as they were written; a new v
   repetitions with no change to the gate. `each` requires `in:`, because a level belongs to its system. An extent may
   name a system too, and then carries a measure where the system is metered and its aspect is not.
 
+- **daftar v4.32.4** (2026-12-18, code, core 4.32) — **a session begins with what concerns it, not with the whole of what
+  waits.** bin/hook.py `start` gave every session, before its first act, the whole of `bin/now.py`: each need that waits on
+  the gardener with its words, each open course, and the latest handover's whole body. In a garden of 278 needs that was
+  98,835 bytes, read again at each of the session's calls; a session that works one line needs none of it. It now gives
+  the standing instructions whole, as before, since they bind; the open sessions whole, since a session works beside them;
+  of what waits on the gardener, what is expected and the open courses, how many, each with the command that reads them;
+  and the latest handover by its bean, when it closed and its title. `python3 bin/now.py` reads every one of them whole,
+  as before, and `python3 bin/now.py --brief` prints what a session is given. The same garden's start is 3,166 bytes.
+  AGENTS.md and the skill say what start gives. test/guard.py holds it: a need and a closed session's handover written,
+  start counting the one and naming the other without their words, `now --brief` the same as start gave, and `now`
+  reading both whole. No file of the law changed.
+
 - **daftar v4.32.3** (2026-12-15, code, core 4.32) — **a hub reads the names a garden's own namespaces give once.** A name in a
   namespace that gives a name once establishes an identity, and a hub asks `ratify:F` of whoever writes, changes or takes
   one out. bin/hub.py took those namespaces from core/law/namespaces.yaml alone, never from the garden's own rows in

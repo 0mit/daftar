@@ -357,7 +357,18 @@ try:
               g.out[-800:])
     agreement(more)
 
-    # ---- III.4: START gives every clause, and where the work stands
+    # ---- III.4: START gives every clause, and where the work stands in brief: a need that waits on the gardener and a
+    # session closed with its handover, on disk, for start to count and to name, and for `now` to read whole
+    NEED = "the colour of the shed's roof, which sam alone chooses"
+    BODY = "The handover's own words: the roof is primed and waits for its colour."
+    with open(os.path.join(G, 'beans', 'shed.md'), 'w', encoding='utf-8', newline='\n') as fh:
+        fh.write("---\nbean: shed\nkind: host\ntitle: \"shed — a machine in the garden\"\nstatements:\n"
+                 "  - read: { by: sam, at: \"2026-12-18 02:00:00+03:00\" }\n  - own: { by: sam, of: self }\n"
+                 f"  - need: {{ id: the-roof, by: self, of: \"{NEED}\", from: sam }}\n---\nA machine.\n")
+    with open(os.path.join(G, 'beans', 'session-s0.md'), 'w', encoding='utf-8', newline='\n') as fh:
+        fh.write("---\nbean: session-s0\nkind: session\ntitle: \"s0 — the shed primed\"\nstatements:\n"
+                 "  - be: { by: self, at: \"2026-12-18 01:00:00+03:00/2026-12-18 02:00:00+03:00\", as: presence }\n"
+                 f"---\n{BODY}\n")
     r = hook('start')
     try:
         said = json.loads(r.out)['hookSpecificOutput']['additionalContext']
@@ -370,9 +381,19 @@ try:
               'own-worktree', 'tmux-targets-exact')) and 'no guard reads it: the session keeps it' in said
           and 'now — where the work stands' in said and 'open sessions: 1' in said and 'session-s1' in said
           and 'waiting on the gardener (sam)' in said and 'the latest handover' in said, r.out[-3000:])
+    check("start: of what waits on the gardener, how many, with the command that reads them, and none of their words; "
+          "of the latest handover, its bean and title, and not its body",
+          'waiting on the gardener (sam): 1 need(s) not met (`python3 bin/waiting.py` reads them all)' in said
+          and NEED not in said and 'shed#the-roof' not in said and 'the latest handover: session-s0' in said
+          and 's0 — the shed primed' in said and BODY not in said, said[-1500:])
+    r = run(PY, os.path.join(G, 'bin', 'now.py'), '--brief')
+    check("ledger step 3: `now` is a tool of the garden, read and never stored, and `now --brief` says the same as "
+          "start gave", r.returncode == 0 and r.out.strip() and r.out.strip() in said, (r.out[-1500:], said[-1500:]))
     r = run(PY, os.path.join(G, 'bin', 'now.py'))
-    check("ledger step 3: `now` is a tool of the garden, read and never stored, and says the same as start gave",
-          r.returncode == 0 and r.out.strip() and r.out.strip() in said, r.out[-1500:])
+    check("...and `now` reads it whole: each need by its bean and id with what it asks, and the handover's body",
+          r.returncode == 0 and 'shed#the-roof' in r.out and NEED in r.out and BODY in r.out, r.out[-1500:])
+    for f in ('shed.md', 'session-s0.md'):
+        os.remove(os.path.join(G, 'beans', f))
     r = run(PY, os.path.join(G, 'bin', 'daftar.py'), 'now', '--json')
     try:
         nj = json.loads(r.out)

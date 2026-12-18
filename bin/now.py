@@ -3,6 +3,7 @@
 handover, read from the garden each time it is asked and never stored (MODEL.md: readings; manifesto: once).
 
     python3 bin/now.py [--json]
+    python3 bin/now.py --brief        # what a session is given as it begins
 
 (`python` on Windows.) Each part is read from what the garden already says, by the reader of what waits
 (bin/leads.py) where it reads it, so no second list can disagree with the garden:
@@ -18,8 +19,11 @@ handover, read from the garden each time it is asked and never stored (MODEL.md:
   handover   the latest session closed in this copy: its bean's title and body, which is its handover — a session's
              handover is its bean's body, never a loose file
 
-A harness that runs daftar's hooks is given this as a session begins (`bin/hook.py start`); an agent whose harness runs
-none reads it first (AGENTS.md).
+A harness that runs daftar's hooks is given this in brief as a session begins (`bin/hook.py start`): the open sessions
+whole, since a session works beside them; of what waits on the gardener, what is expected and the open courses, how many,
+each with the command that reads them, since they are the gardener's to answer and not the session's; and of the latest
+handover its bean, when it closed and its title, the bean being where its body is read. Every one of them is read whole
+on asking: `python3 bin/now.py`. An agent whose harness runs no hook reads that first (AGENTS.md).
 """
 import json
 import os
@@ -115,10 +119,13 @@ def read(root=ROOT):
             'expected': expected, 'expected_unread': unread, 'courses': courses, 'handover': handover(root)}
 
 
-def text(now):
-    """The reading, as a person or a model reads it."""
+def text(now, brief=False):
+    """The reading, as a person or a model reads it; `brief`, as a session begins (bin/hook.py start): the open sessions
+    whole, of what waits, is expected and is on a course how many, each with the command that reads them, and the latest
+    handover by its bean and title."""
     say = dmparse.said
-    out = ["now — where the work stands, read from the garden now and never stored", ""]
+    out = ["now — where the work stands, read from the garden now and never stored"
+           + ("; in brief, as a session begins (`python3 bin/now.py` reads it whole)" if brief else ''), ""]
     out.append(f"open sessions: {len(now['sessions'])}")
     for s in now['sessions']:
         out.append(say(f"  session-{s['slug']} ({s['branch']}, {s['ahead']} commit(s) not yet in the main copy"
@@ -129,7 +136,7 @@ def text(now):
     out.append(f"waiting on the gardener ({now['gardener'] or 'none named'}): {len(now['waiting'])} need(s) not met "
                f"(`python3 bin/waiting.py` reads them all)")
     held = {'contingent': ' — parked: it does not block', 'impossible': ' — it cannot be met'}
-    for w in now['waiting']:
+    for w in ([] if brief else now['waiting']):
         out.append(say(f"  {w['id']}" + (f" (class {w['class']})" if w['class'] else '')
                        + (f" · {w['title']}" if w['title'] else '') + held.get(w['strength'], '')
                        + (f" — blocked by {', '.join(w['blocked_by'])}" if w['blocked_by'] else '')))
@@ -138,26 +145,35 @@ def text(now):
                    f"not moved to needs: `python3 bin/waiting.py migrate` counts them")
     if now['expected'] or now['expected_unread']:
         out.append("")
-        out.append("expected, and not so (told, never refused; `python3 bin/waiting.py --expected` reads each, and how it is "
-                   "answered)")
-        for x in now['expected']:
+        if brief:
+            out.append(f"expected, and not so: {sum(x['count'] for x in now['expected'])} member(s) of "
+                       f"{len(now['expected'])} expectation(s)"
+                       + (f", and {len(now['expected_unread'])} not read here" if now['expected_unread'] else '')
+                       + " (`python3 bin/waiting.py --expected` reads each, and how it is answered)")
+        else:
+            out.append("expected, and not so (told, never refused; `python3 bin/waiting.py --expected` reads each, and how "
+                       "it is answered)")
+        for x in ([] if brief else now['expected']):
             out.append(say(f"  {x['expectation']}: {x['count']} — {', '.join(x['first'])}"
                            + (' …' if x['count'] > len(x['first']) else '')))
-        for n, why in sorted(now['expected_unread'].items()):
+        for n, why in ([] if brief else sorted(now['expected_unread'].items())):
             out.append(say(f"  {n}: not read here — {why}"))
     out.append("")
-    out.append(f"open courses: {len(now['courses'])}")
-    for c in now['courses']:
+    out.append(f"open courses: {len(now['courses'])}"
+               + (" (`python3 bin/now.py` reads them)" if brief and now['courses'] else ''))
+    for c in ([] if brief else now['courses']):
         out.append(say(f"  {c['about']} at {c['step']} of {c['walk'] or 'its walk'}, for {c['for']}"
                        + (f", since {c['since']}" if c.get('since') else '')
                        + (", past its usual time" if c.get('overdue') else '')))
     out.append("")
     h = now['handover']
     if h:
-        out.append(say(f"the latest handover: {h['bean']}, closed {h['closed']}"))
+        out.append(say(f"the latest handover: {h['bean']}, closed {h['closed']}"
+                       + (" (its bean's body, which `python3 bin/now.py` reads whole)" if brief else '')))
         if h['title']:
             out.append(say(f"  {h['title']}"))
-        out += [say(f"  {ln}") if ln else '' for ln in h['body'].splitlines()]
+        if not brief:
+            out += [say(f"  {ln}") if ln else '' for ln in h['body'].splitlines()]
     else:
         out.append("the latest handover: none — no session has closed in this copy")
     return '\n'.join(out).rstrip()
@@ -171,7 +187,7 @@ def main(argv):
     if '--json' in argv:
         print(json.dumps(now, ensure_ascii=False, indent=1))
     else:
-        print(text(now))
+        print(text(now, brief='--brief' in argv))
     return 0
 
 
