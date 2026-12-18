@@ -42,8 +42,10 @@ Then read where the work stands, and what the gardener asks of every agent:
 
 It prints the open sessions, the needs waiting on the gardener, the open courses and the latest handover, read
 each time and never stored: a handover is its session bean's body, not a loose file. A harness that runs daftar's hooks
-gave you this as the session began (`bin/hook.py start`), with every clause of the agents' work agreement
-(`beans/agents-work.md`, or the seed's where the garden has none); one that runs none reads both first.
+gave you this in brief as the session began (`bin/hook.py start`): the open sessions whole, how many needs wait and
+how many courses are open, and the latest handover by its bean and title. It gave every clause of the agents' work
+agreement whole (`beans/agents-work.md`, or the seed's where the garden has none). One that runs none reads both
+first.
 
 ## Before writing: the forms
 

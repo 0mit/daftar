@@ -20,7 +20,9 @@ scans, and refuses the tool whose own input held it (`read_event`).
   start   the session begins: every standing instruction the gardener gave agents, read from the garden — each clause
           of the agents' work agreement, those a guard checks with whether this harness meets it (the shell it runs
           commands in, found by its rule), and those no guard reads, which the session keeps itself — and then where the
-          work stands (bin/now.py), given to the model as context.
+          work stands in brief (`bin/now.py --brief`), given to the model as context: the open sessions whole; of what
+          waits on the gardener, what is expected and the open courses, how many, each with the command that reads
+          them; and the latest handover by its bean and title. `bin/now.py` reads every one of them whole.
   prompt  keeps the person's prompt as the session's `instructions` material, per clone and off git (bin/launch.py's
           store), so the save can trace a said value to it.
   pre     refuses (exit 2, the reason to the model): a commit made past the save (bin/save.py), or with --no-verify, in a
@@ -567,7 +569,8 @@ def guarded(root, command=None, paths=(), ev=None):
 
 def on_start(ev, root):
     """Every standing instruction the gardener gave agents, given to the model as the session begins — those a guard
-    checks, each with whether it is met, and those the session keeps itself — and where the work stands (bin/now.py)."""
+    checks, each with whether it is met, and those the session keeps itself — and where the work stands, in brief
+    (`bin/now.py --brief`)."""
     from core import guards
     holding, table, bad, clauses = standing(root)
     lines = []
@@ -594,7 +597,7 @@ def on_start(ev, root):
                    "shell command and write, and refuses what it forbids:\n" + '\n'.join(lines))
     try:
         import now as dmnow
-        say.append(dmnow.text(dmnow.read(root)))
+        say.append(dmnow.text(dmnow.read(root), brief=True))
     except Exception as e:      # noqa: BLE001 — the session still begins, told that where the work stands was not read
         say.append(f"now: where the work stands could not be read ({type(e).__name__}: {e}); run `{PY} bin/now.py`")
     print(json.dumps({'hookSpecificOutput': {'hookEventName': 'SessionStart', 'additionalContext': '\n\n'.join(say)}}))
