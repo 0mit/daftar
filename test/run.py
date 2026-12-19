@@ -10,6 +10,10 @@ and runs bin/run.py there against a registry made for the test:
             for it started when it is free
   stop      a run stopped, every process it started with it and nothing else; a script kept in its folder, its stdin
             /dev/null so a command inside cannot eat the rest
+  adopted   a process started elsewhere: its watcher told to end lets go of it, nothing signalled, the course saying so,
+            and it is watched again; a pause by signal changes nothing in it; what it leaves as it ends by itself is
+            left alone; a stop asked for by name says what it ends and ends it, with what it leaves; and a run started
+            here still ends with its supervisor
   tasks     a task that raises ends failed (raised); a task whose process died is lost, by reconcile; child runs
   identity  a run's process held by (boot, pid, start ticks): a pid that names another process is refused
   store     the course and the moves are statements of the being the run acts on, known by the run's own act, its
@@ -159,6 +163,134 @@ try:
           step(tree) == 'stopped' and (not kids or not any(alive(p) for p in kids) or cg == 'None'), (kids, cg))
     check("...a script kept in its folder, its stdin /dev/null: a command inside cannot eat the rest",
           step(sc) == 'done' and 'second-step' in tail, tail)
+
+    # ---- adopted: started elsewhere, so its watcher told to end lets go of it, and a stop asked for by name ends it
+    def shown(i):
+        return json.loads(R('show', i, '--json').stdout or '{}')
+
+    def until(cond, s=15):
+        end = time.time() + s
+        while time.time() < end and not cond():
+            time.sleep(0.1)
+        return cond()
+
+    def watcher(i):
+        """The run's supervisor, from the registry: (pid, whether it is that process still)."""
+        o = grow.run(PY, '-c', f"import sys; sys.path.insert(0, 'bin'); import run\nr = run.Run({i!r})\n"
+                               "print(r.c['shim_pid'], r.supervisor())", cwd=G, env=ENV).stdout.split()
+        return (int(o[0]), o[1] == 'alive') if len(o) == 2 and o[0].isdigit() else (0, False)
+
+    def signalled(i, sig):
+        """The run's supervisor sent `sig`, and gone."""
+        pid, up = watcher(i)
+        if not up:
+            return False
+        os.kill(pid, sig)
+        return until(lambda: not alive(pid))
+
+    def service(deaf=False):
+        """A process with a child, in a session of its own, as a service is: neither is started by a run. `deaf`: the
+        child takes no TERM."""
+        child = "(trap '' TERM; exec sleep 120) &" if deaf else 'sleep 120 &'
+        p = subprocess.Popen(['sh', '-c', f'{child} echo $!; wait'], stdout=subprocess.PIPE, text=True, encoding='utf-8',
+                             start_new_session=True)
+        return p, int(p.stdout.readline())
+
+    served = []
+
+    def adopted(env, name, deaf=False):
+        """A service, adopted: its process, its child's pid, its run."""
+        p, kid = service(deaf)
+        served.extend([p.pid, kid])
+        return p, kid, rid(R('adopt', '--pid', str(p.pid), '--name', name, env=env))
+
+    for how, env in ([] if cg == 'None' else [('a freezer cgroup', ENV)]) + \
+            [('its own session', dict(ENV, DAFTAR_RUNS_NO_CGROUP='1'))]:
+        p, kid, i = adopted(env, f'a service ({how})')
+        both = lambda: alive(p.pid) and alive(kid)
+        pid, up = watcher(i)
+        line = lambda: [l.split(None, 1)[1] for l in R('show', i).out.splitlines() if l.startswith('  supervisor ')]
+        said = [line()]
+        told = []
+        for sig in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
+            ended = signalled(i, sig)
+            time.sleep(0.5)
+            d = shown(i)
+            told.append((ended, both(), d.get('step'), d.get('reason'), 'nothing was signalled' in (d.get('why') or '')))
+            R('reconcile', '--adopt', env=env)
+            told[-1] += (until(lambda: watcher(i)[1], 5), shown(i).get('step'))
+        check(f"adopted: its watcher told to end by TERM, INT or HUP lets go — the process and its child live on, the "
+              f"course says lost (supervisor-gone) and that nothing was signalled, and it is watched again ({how})",
+              told == [(True, True, 'lost', 'supervisor-gone', True, True, 'running')] * 3, told)
+        signalled(i, signal.SIGKILL)
+        said.append(line())
+        check(f"...show gives the watcher's pid while it lives, and no number once it is gone ({how})",
+              up and said == [[f'alive, pid {pid}'], ['gone']], said)
+        # a pause is a signal alone: read, and nothing done — not the signal's default either, which ends who gets it
+        p, kid, i = adopted(env, f'a service, its watcher told to pause ({how})')
+        pid, up = watcher(i)
+        if up:
+            os.kill(pid, signal.SIGUSR1)
+        time.sleep(1.5)
+        fz = f'/sys/fs/cgroup/freezer/daftar-runs/{i}/freezer.state'
+        state = open(fz).read().strip() if env is ENV and os.path.exists(fz) else 'THAWED'
+        if state != 'THAWED' and watcher(i)[1]:           # a failure leaves nothing frozen: KILL waits for the thaw
+            os.kill(pid, signal.SIGUSR2)
+        check(f"...USR1 to its watcher is read and nothing done: the process not frozen, the watcher still watching, the "
+              f"course as it was ({how})", up and both() and state == 'THAWED' and watcher(i) == (pid, True) and
+              shown(i).get('step') == 'running', (up, state, watcher(i), shown(i).get('moves')))
+        # a stop written for a watcher that died before it read it is no word to the watcher after it
+        p, kid, i = adopted(env, f'a service, its watcher killed ({how})')
+        signalled(i, signal.SIGKILL)
+        o = grow.run(PY, '-c', f"import sys; sys.path.insert(0, 'bin'); import run\nr = run.Run({i!r})\n"
+                               "r.reg.set(r.id, stop_by='session-t', stop_why='an old word')", cwd=G, env=ENV)
+        R('reconcile', '--adopt', env=env)
+        again = until(lambda: watcher(i)[1], 5) and signalled(i, signal.SIGTERM)
+        time.sleep(0.5)
+        check(f"...a stop asked of a watcher that died is not asked of the next one ({how})",
+              again and both() and shown(i).get('step') == 'lost', (again, both(), shown(i).get('moves'), o.out[-300:]))
+        p, kid, i = adopted(env, f'a service to stop ({how})')
+        r = R('stop', i or '-', '--why', 'a test', '--grace', '3', env=env)
+        d = shown(i)
+        check(f"...a stop asked for by name says first what it ends, ends it, its child too, and says who asked ({how})",
+              r.out.startswith(f"ending a service to stop ({how}): pid {p.pid} (sh, ") and 'adopted' in
+              r.out.splitlines()[0] and until(lambda: not alive(p.pid) and not alive(kid), 5) and (d.get('step'), d.get('reason')) ==
+              ('stopped', 'asked') and [(m['by'], m['why']) for m in d['moves'] if m['step'] == 'stopping'] ==
+              [('session-t', 'a test')], (r.out, d.get('moves')))
+        # its first process leaves at once and its child does not: a stop asked for ends what is left, as before
+        p, kid, i = adopted(env, f'a service that stays ({how})', deaf=True)
+        R('stop', i or '-', '--why', 'a test', '--grace', '3', env=env)
+        d = shown(i)
+        check(f"...a stop asked for by name ends what it leaves behind too ({how})",
+              until(lambda: not alive(p.pid) and not alive(kid), 5) and d.get('step') == 'stopped' and
+              'ended with it' in (d.get('why') or ''), (alive(p.pid), alive(kid), d.get('moves')))
+        # it ends by itself: what it leaves was not started here either
+        p, kid, i = adopted(env, f'a service that ends ({how})')
+        os.kill(p.pid, signal.SIGKILL)
+        p.wait(timeout=10)
+        until(lambda: shown(i).get('step') == 'lost')
+        time.sleep(0.5)
+        d = shown(i)
+        check(f"...as it ends by itself, what it leaves running is left alone, and the course says so ({how})",
+              alive(kid) and (d.get('step'), d.get('reason')) == ('lost', 'exit-unseen') and
+              'left alone' in (d.get('why') or ''), (alive(kid), d.get('moves')))
+    for x in served:
+        if alive(x):
+            os.kill(x, signal.SIGKILL)
+    own = []
+    for again in (False, True):                       # a run started here, its first supervisor's and a later one's
+        i = rid(R('start', '--name', f'a run of ours {again}', '--', 'sh', '-c', 'sleep 120 & wait'))
+        until(lambda: shown(i).get('step') == 'running')
+        if again:
+            signalled(i, signal.SIGKILL)
+            R('reconcile', '--adopt')
+            until(lambda: watcher(i)[1], 5)
+        pid = shown(i).get('pid')
+        was = alive(pid)
+        signalled(i, signal.SIGTERM)
+        own.append((was, alive(pid), shown(i).get('step'), shown(i).get('reason')))
+    check("...a run started here still ends with its supervisor, and with the one that watched it after that one died",
+          own == [(True, False, 'stopped', 'asked')] * 2, own)
 
     # ---- tasks, children, a lost run
     prog = (f"import sys, os; sys.path.insert(0, 'bin'); import run\n"

@@ -56,7 +56,14 @@ nothing else. Where there is no cgroup the run is its own session (setsid), and 
 THE SUPERVISOR is one small process per run, started by `start` and detached (its own session, its own cgroup of
 supervisors), so a tool that stops or restarts does not take its runs with it. It holds the child's pidfd, writes the
 moves, keeps the log (stdin is /dev/null unless --stdin says otherwise: a command inside a heredoc cannot eat the rest
-of the script), kills what the run left behind when it ends, runs its check, and tells the desktop of a failure.
+of the script), kills what the run left behind when it ends, runs its check, and tells the desktop of a failure. Told
+to end (TERM, INT, HUP), it ends its run with it: the run was started here.
+
+AN ADOPTED RUN was started elsewhere — a service, say — and only watched here, so no signal alone reaches it. Its
+supervisor told to end lets go: it signals nothing, writes `lost` (supervisor-gone) with the process still running, and
+`reconcile --adopt` watches it again; a pause by signal (USR1) is read and not done; and what the process leaves
+running as it ends by itself is left alone. What ends it is what somebody wrote: `stop <run>`, which ends the service
+itself and all it started, another user's too, through sudo; or a path given to `adopt --needs`, once it is gone.
 
 KEYS. `--key K` makes a run exclusive: while one holds K no other starts with it (`start` refuses, naming the holder;
 `--wait-key` queues instead), and `holder(K)` gives a restarted tool the run to watch rather than a second one to
@@ -841,7 +848,8 @@ def shim(rid, lockfd=None, wait_key=None, watch=False):
     if cgr:
         with contextlib.suppress(OSError):
             cg_join(f'{cgr}/shims')                       # out of the asker's cgroup: stopping the asker spares this
-    reg.set(rid, shim_pid=os.getpid(), shim_ticks=ticks_of(os.getpid()), boot=BOOT)
+    reg.set(rid, shim_pid=os.getpid(), shim_ticks=ticks_of(os.getpid()), boot=BOOT,
+            **({'stop_by': None, 'stop_why': None} if watch else {}))   # a stop asked of the one before is not asked of it
     flags = {'stop': False, 'pause': None}
     rp, wp = os.pipe()
     for p in (rp, wp):
@@ -907,6 +915,7 @@ def supervise(reg, rid, p, flags, rp, lockfd):
     poll.register(pidfd, select.POLLIN)
     poll.register(rp, select.POLLIN)
     needs = json.loads(c['needs'] or '[]')
+    adopted = c['mode'] == 'adopted'                      # started elsewhere: only what somebody wrote ends it
     began, stopping, kill_at, why_end, last_probe = time.time(), None, None, None, 0
     named = False
     while True:
@@ -922,6 +931,11 @@ def supervise(reg, rid, p, flags, rp, lockfd):
         if stopping is None:
             if flags['stop']:
                 cc = reg.course(rid)
+                if adopted and not cc['stop_by']:         # this watcher told to end, by a signal alone: it lets go
+                    reg.move(rid, 'lost', HOST, 'supervisor-gone', f'its supervisor was told to end and let it go: '
+                             f'nothing was signalled, and pid {pid} still runs; `run.py reconcile --adopt` watches it '
+                             f'again')
+                    return
                 stopping, why_end = 'asked', cc['stop_why']
                 reg.move(rid, 'stopping', cc['stop_by'] or HOST, why=cc['stop_why'])
             elif c['timeout'] and now - began > c['timeout']:
@@ -938,7 +952,7 @@ def supervise(reg, rid, p, flags, rp, lockfd):
                 signal_run(cc, signal.SIGTERM)
                 kill_at = now + (cc['grace'] if cc['grace'] is not None else 10)
             elif flags['pause'] is not None:
-                cg = reg.course(rid)['cgroup']
+                cg = None if adopted else reg.course(rid)['cgroup']
                 if cg and cg_freeze(cg, 'FROZEN' if flags['pause'] else 'THAWED'):
                     reg.move(rid, 'paused' if flags['pause'] else 'running', reg.course(rid)['stop_by'] or HOST,
                              'asked' if flags['pause'] else None)
@@ -951,7 +965,8 @@ def supervise(reg, rid, p, flags, rp, lockfd):
     cc = reg.course(rid)
     left = [x for x in members(cc) if x != pid]
     names = sorted({comm_of(x) or '?' for x in left})
-    if left:                                              # what it left behind is still the run's: ended with it
+    alone = adopted and not stopping                      # it ended by itself, and what it left was not started here
+    if left and not alone:                                # what it left behind is still the run's: ended with it
         # (sudo's PAM session starts a gnome-keyring-daemon here, which would linger a minute or two on its own)
         signal_run(cc, signal.SIGTERM)
         for _ in range(30):
@@ -989,7 +1004,8 @@ def supervise(reg, rid, p, flags, rp, lockfd):
     reg.set(rid, exit_code=rc if rc is not None and rc >= 0 else None, signal=-rc if rc and rc < 0 else None,
             result=json.dumps(result) if result else None)
     if left:
-        why += f"; {len(left)} process(es) it left behind ({', '.join(names)}) ended with it"
+        why += f"; {len(left)} process(es) it left behind ({', '.join(names)}) " + \
+            ('left alone: it was adopted' if alone else 'ended with it')
     reg.move(rid, step, HOST, reason, why)
     if cc['cgroup']:
         with contextlib.suppress(OSError):
@@ -1319,7 +1335,7 @@ def reconcile_one(r):
     elif r.supervisor() not in ('alive', 'zombie'):
         alive = r.process() in ('alive', 'zombie')
         r.reg.move(r.id, 'lost', HOST, 'supervisor-gone', 'its supervisor is gone' +
-                   ('; its process still runs: `runs.py reconcile --adopt` watches it again' if alive else
+                   ('; its process still runs: `run.py reconcile --adopt` watches it again' if alive else
                     ', and so is its process: its end was not seen'))
     return r.step()
 
@@ -1436,7 +1452,9 @@ def describe(r):
             'why': last['why'] if last else None, 'being': c['being'], 'host': c['host'], 'key': c['key'],
             'parent': c['parent'], 'mode': c['mode'], 'user': c['user'] or c['login'], 'asked_by': c['asked_by'],
             'command': json.loads(c['argv'] or '[]'), 'env': json.loads(c['env'] or '{}'), 'cwd': c['cwd'],
-            'pid': c['pid'], 'process': proc, 'supervisor': sup, 'cgroup': c['cgroup'], 'comm': c['comm'],
+            'pid': c['pid'], 'process': proc, 'supervisor': sup,
+            'supervisor_pid': c['shim_pid'] if sup == 'alive' else None,   # a number only while it is that process's
+            'cgroup': c['cgroup'], 'comm': c['comm'],
             'created': c['created'], 'began': began, 'ended': end, 'took': (end or time.time()) - began,
             'exit_code': c['exit_code'], 'signal': c['signal'], 'result': json.loads(c['result'] or 'null'),
             'inputs': json.loads(c['inputs'] or 'null'), 'progress': progress_of(c['progress']), 'log': c['log'],
@@ -1533,7 +1551,8 @@ def main(argv=None):
     s.add_argument('--timeout', type=float), s.add_argument('--grace', type=float, default=10)
     s.add_argument('--check', help='a shell command whose exit 0 is what "done" means, read after the run')
     s.add_argument('--needs', action='append', default=[], metavar='PATH',
-                   help='a path the run needs (a device, a mount): when it is gone, the run is stopped, failed')
+                   help='a path the run needs (a device, a mount): when it is gone, if only for a moment, the run is '
+                        'stopped, failed')
     s.add_argument('--progress'), s.add_argument('--log'), s.add_argument('--stdin'), s.add_argument('--parent')
     s.add_argument('--by'), s.add_argument('--wait-key', action='store_true'), s.add_argument('--notify',
                                                                                               action='store_true')
@@ -1543,7 +1562,10 @@ def main(argv=None):
     s.add_argument('--json', action='store_true')
     s.add_argument('command', nargs=argparse.REMAINDER)
     for c in ('show', 'wait', 'stop', 'tail', 'export'):
-        x = sub.add_parser(c)
+        x = sub.add_parser(c, description={'stop': 'End a run, all of it and nothing else. Of an adopted run that is the '
+                                           "service itself and all it started, another user's too, through sudo; to end "
+                                           'its watching alone, signal its supervisor (the line `supervisor` of `show` '
+                                           'gives its pid), which lets go.'}.get(c))
         x.add_argument('run', nargs='?')
         x.add_argument('--name'), x.add_argument('--key')
         if c == 'show':
@@ -1562,7 +1584,9 @@ def main(argv=None):
     x = sub.add_parser('adopt')
     x.add_argument('--pid', type=int), x.add_argument('--match'), x.add_argument('--name'), x.add_argument('--of')
     x.add_argument('--key'), x.add_argument('--by'), x.add_argument('--check')
-    x.add_argument('--needs', action='append', default=[])
+    x.add_argument('--needs', action='append', default=[], metavar='PATH',
+                   help='a path it needs (a device, a mount): when it is gone, if only for a moment, the adopted process '
+                        'is ended, and all it started')
     x = sub.add_parser('find')
     x.add_argument('pattern'), x.add_argument('--args', action='store_true')
     x = sub.add_parser('progress')
@@ -1680,7 +1704,8 @@ def command(a):
         for k in ('being', 'key', 'parent', 'mode', 'user', 'asked_by', 'cwd', 'pid', 'process', 'supervisor',
                   'cgroup', 'exit_code', 'signal', 'result', 'inputs', 'progress', 'log'):
             if d[k] not in (None, '', {}, []):
-                print(f'  {k:<11} {d[k]}')
+                print(f'  {k:<11} {d[k]}' + (f", pid {d['supervisor_pid']}" if k == 'supervisor' and d['supervisor_pid']
+                                             else ''))
         print(f"  {'command':<11} {' '.join(d['command'])}")
         for k, v in d['env'].items():
             print(f"  {'env':<11} {k}={v}")
@@ -1696,6 +1721,10 @@ def command(a):
         print(f'{r.id} {st}')
         return EXIT.get(st, 1)
     if a.cmd == 'stop':
+        c = r.c
+        if c['mode'] == 'adopted' and r.process() == 'alive':
+            print(f"ending {r.label()}: pid {c['pid']} ({c['comm']}, {c['user']}), adopted, not started by a run; with it "
+                  f"all it started", flush=True)
         st = stop(r, why=a.why, by=a.by, grace=a.grace, tree=a.tree)
         print(f'{r.id} {st or r.step()}')
         return 0 if (st or r.step()) in ENDED else 124

@@ -251,6 +251,24 @@ run oldest first and those from 17.0 newest first, as they were written; a new v
   repetitions with no change to the gate. `each` requires `in:`, because a level belongs to its system. An extent may
   name a system too, and then carries a measure where the system is metered and its aspect is not.
 
+- **daftar v4.32.5** (2026-12-20, code, core 4.32) — **the watcher of an adopted run lets go, and never ends what daftar did
+  not start.** `run.py adopt` watches a process started elsewhere, a service say. Its supervisor took TERM, INT and HUP as
+  a stop of the run, as a started run's does, so ending the watcher ended the service: the process, its session and its
+  whole tree, another user's processes through sudo. On one server the watchers of its services were ended as helpers
+  nobody needed, and the services stopped with them within seconds. For a run of the mode `adopted`, now:
+  (1) a supervisor told to end lets go. It signals nothing and writes `lost` (supervisor-gone), saying that the process
+  still runs; `reconcile --adopt` watches it again. What tells a stop somebody asked for from a signal alone is what is
+  written (`stop_by`), and a new supervisor takes out a word written for the one before it.
+  (2) what the process leaves running as it ends by itself is left alone, and the course says so. It was ended with TERM,
+  then KILL, so a restart of the service could end what it meant to leave.
+  (3) USR1 to the supervisor, a pause, is read and nothing is done. It froze the whole tree where there is a cgroup.
+  Unchanged: `stop <run>` ends an adopted run, all of it, another user's processes too, and its first line now says what
+  it is about to end, and `show` gives the pid of a supervisor that lives; a path given to `adopt --needs`, once gone, ends it, which its help now says; and a run started by
+  daftar ends with its supervisor. No step or reason is added to the walk. A supervisor runs the code it was started
+  with: one from before this release still ends its service when told to end, so end it with KILL, which signals nothing
+  else, and then `reconcile --adopt`.
+  The module's help and the cookbook say it. test/run.py holds it, in a cgroup and without one. No file of the law changed.
+
 - **daftar v4.32.4** (2026-12-18, code, core 4.32) — **a session begins with what concerns it, not with the whole of what
   waits.** bin/hook.py `start` gave every session, before its first act, the whole of `bin/now.py`: each need that waits on
   the gardener with its words, each open course, and the latest handover's whole body. In a garden of 278 needs that was

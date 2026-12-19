@@ -2032,3 +2032,8 @@ the law's kind `procedure`, and saves it. Then:
 A second start with the same key is refused while the first holds it. Each run is a course of what it acts on on
 `walk-run`, kept in the store `runs`; `python3 bin/run.py export <run>` prints its statements for that being's bean,
 where a run worth keeping goes.
+
+A process started elsewhere, a service say, is adopted: `python3 bin/run.py adopt --pid <pid> --name "the mail service"`
+watches it to its end. On an adopted run `stop` ends the service itself, another user's too. A watcher told to end, by a
+signal or as the machine goes down, lets go instead: nothing is signalled, the run stands at `lost` with its process
+still running, and `python3 bin/run.py reconcile --adopt` watches it again.
